@@ -21,13 +21,13 @@ As notas são gravadas sozinhas, meio segundo depois de cada mudança e ao encer
 - macOS 14 ou mais novo.
 - Xcode 26 ou mais novo para compilar (testado com o Xcode 27.2 no macOS 26.6).
 
-## Instalar em ~/Applications
+## Instalar
 
 ```bash
 scripts/instalar.sh --abrir
 ```
 
-O script compila em Release, encerra a cópia aberta (que grava as notas ao sair) e instala em `~/Applications/Bilhetes.app`. Rode de novo para instalar uma versão nova; as notas não são tocadas.
+O script compila em Release, encerra a cópia aberta (que grava as notas ao sair) e instala em `/Applications/Bilhetes.app`, a pasta Aplicativos do Finder (precisa de conta de administrador, sem pedir senha). Rode de novo para instalar uma versão nova; as notas não são tocadas. Se houver uma cópia antiga em `~/Applications`, ela é removida.
 
 ## Compilar e rodar para desenvolvimento
 
@@ -59,6 +59,6 @@ swift scripts/gerar-icone.swift Bilhetes/Assets.xcassets/AppIcon.appiconset
 
 ## Desinstalar
 
-Encerre o app, apague `~/Applications/Bilhetes.app` e, se quiser apagar as notas, `~/Library/Application Support/Bilhetes`. Se tiver ativado "Abrir ao Iniciar Sessão", desative antes (ou remova em Ajustes do Sistema › Geral › Itens de Início).
+Encerre o app, apague `/Applications/Bilhetes.app` e, se quiser apagar as notas, `~/Library/Application Support/Bilhetes`. Se tiver ativado "Abrir ao Iniciar Sessão", desative antes (ou remova em Ajustes do Sistema › Geral › Itens de Início).
 
 Mais detalhes de projeto em [docs/PLANO.md](docs/PLANO.md) e [CLAUDE.md](CLAUDE.md).

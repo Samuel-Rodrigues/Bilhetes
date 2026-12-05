@@ -13,7 +13,7 @@ pkill -x Bilhetes; open build/Build/Products/Debug/Bilhetes.app --args -debugSto
 xcrun xcresulttool get test-results tests --path "$(ls -td build/Logs/Test/*.xcresult | head -1)"
 ```
 
-- Instalar: `scripts/instalar.sh --abrir` (Release em `~/Applications`). **Não rode o build Release sem instalar a pedido do usuário**: ele não aceita `-debugStoreDirectory` e usa as notas reais.
+- Instalar: `scripts/instalar.sh --abrir` (Release em `/Applications`; remove uma cópia antiga em `~/Applications`). **Não rode o build Release sem instalar a pedido do usuário**: ele não aceita `-debugStoreDirectory` e usa as notas reais.
 - Só em Debug: `-debugStoreDirectory <pasta>` usa outra pasta no lugar de `~/Library/Application Support/Bilhetes`. **Use sempre ao testar**, para não mexer nas notas reais do usuário.
 - No zsh, `log` é um builtin: use sempre `/usr/bin/log`.
 - O `xcodebuild test` não imprime a mensagem das falhas do Swift Testing; leia-as com o `xcresulttool` acima.

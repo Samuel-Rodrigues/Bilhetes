@@ -92,7 +92,7 @@ Ao fim de cada uma: compilar sem warnings, rodar os testes, commit e parar com u
 2. **Aparência e controles.** Faixa do topo com controles ao passar o mouse, cores e modo escuro, alfinete (nível da janela), excluir com confirmação, menu Janela com a lista de notas.
 3. **Bolinha.** Recolher/expandir, arrastar × clicar, posições separadas, Recolher/Expandir todas, ajuste à tela e vários monitores. Testes de posicionamento.
 4. **Formatação.** `NoteDocument` e conversor, negrito/itálico, lista com marcador, checklist clicável, regras do Return, colar texto limpo. Testes de ida e volta do conversor e das regras de lista.
-5. **Acabamento.** Abrir ao iniciar sessão, ícone do app (desenhado por `scripts/gerar-icone.swift`), `scripts/instalar.sh` (compila em Release e copia para `~/Applications`, sem `sudo`, como no MacPulse), README e CLAUDE.md, medição de CPU e memória.
+5. **Acabamento.** Abrir ao iniciar sessão, ícone do app (desenhado por `scripts/gerar-icone.swift`), `scripts/instalar.sh` (compila em Release e copia para `/Applications`, sem `sudo`; decisão de 05/12/2026: `/Applications` em vez de `~/Applications`, para aparecer em Aplicativos no Finder), README e CLAUDE.md, medição de CPU e memória.
 
 ## Questões em aberto (com o padrão que vou usar se você não mudar)
 
