@@ -6,6 +6,7 @@ struct NoteActions {
     var togglePin: () -> Void
     var setColor: (NoteColor) -> Void
     var newNote: () -> Void
+    var collapse: () -> Void
     var delete: () -> Void
 }
 

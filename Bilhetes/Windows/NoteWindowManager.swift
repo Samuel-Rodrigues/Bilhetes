@@ -8,15 +8,19 @@ final class NoteWindowManager {
 
     init(store: NoteStore) {
         self.store = store
+        NotificationCenter.default.addObserver(
+            forName: NSApplication.didChangeScreenParametersNotification,
+            object: nil,
+            queue: .main
+        ) { [weak self] _ in
+            MainActor.assumeIsolated { self?.fitToScreens() }
+        }
     }
 
     /// Opens every saved note, moving notes whose screen is gone back onto a visible screen.
     func openAll() {
-        let visibleFrames = NSScreen.screens.map(\.visibleFrame)
-        let fallback = NSScreen.main?.visibleFrame ?? CGRect(x: 0, y: 0, width: 1440, height: 900)
         for note in store.notes {
-            let fitted = ScreenPlacement.fitted(note.frame, visibleFrames: visibleFrames, fallback: fallback)
-            store.setFrame(fitted, of: note)
+            store.setFrame(Screens.fitted(note.frame), of: note)
             controller(for: note).show(focus: false)
         }
         Log.windows.info("Opened \(self.store.notes.count) note window(s)")
@@ -37,6 +41,26 @@ final class NoteWindowManager {
         let note = store.createNote(frame: frame)
         NSApp.activate()
         controller(for: note).show(focus: true)
+    }
+
+    func collapseAll() {
+        for note in store.notes {
+            controllers[note.id]?.collapse()
+        }
+    }
+
+    func expandAll() {
+        for note in store.notes where note.isCollapsed {
+            controllers[note.id]?.expand(focus: false)
+        }
+        NSApp.activate()
+    }
+
+    private func fitToScreens() {
+        Log.windows.info("Screens changed: fitting notes")
+        for controller in controllers.values {
+            controller.fitToScreens()
+        }
     }
 
     func bringAllToFront() {

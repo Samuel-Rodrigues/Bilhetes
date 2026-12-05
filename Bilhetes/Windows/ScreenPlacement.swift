@@ -8,11 +8,56 @@ nonisolated enum ScreenPlacement {
     /// Puts a restored frame back on a screen: the screen it overlaps most, or `fallback`
     /// when it overlaps none. The frame is shrunk if needed and moved fully inside.
     static func fitted(_ frame: CGRect, visibleFrames: [CGRect], fallback: CGRect) -> CGRect {
-        let best = visibleFrames
+        clamped(frame, inside: screen(for: frame, visibleFrames: visibleFrames, fallback: fallback))
+    }
+
+    /// The visible frame `frame` overlaps most, or `fallback` when it overlaps none.
+    static func screen(for frame: CGRect, visibleFrames: [CGRect], fallback: CGRect) -> CGRect {
+        visibleFrames
             .map { ($0, area($0.intersection(frame))) }
             .filter { $0.1 > 0 }
-            .max { $0.1 < $1.1 }?.0
-        return clamped(frame, inside: best ?? fallback)
+            .max { $0.1 < $1.1 }?.0 ?? fallback
+    }
+
+    // MARK: Bubble
+
+    static let bubbleDiameter: CGFloat = 40
+
+    /// Which side of the screen a rect sits on. The bubble goes to the note corner on
+    /// that side, and the note expands from the bubble toward the middle of the screen,
+    /// so collapsing and expanding without moving puts the note back where it was.
+    struct Side: Equatable {
+        var right: Bool
+        var top: Bool
+
+        init(of rect: CGRect, in screen: CGRect) {
+            right = rect.midX > screen.midX
+            top = rect.midY > screen.midY
+        }
+    }
+
+    /// Bubble at the corner of the note on the note's side of the screen.
+    static func bubbleFrame(forNote note: CGRect, in screen: CGRect, diameter: CGFloat = bubbleDiameter) -> CGRect {
+        let side = Side(of: note, in: screen)
+        let frame = CGRect(
+            x: side.right ? note.maxX - diameter : note.minX,
+            y: side.top ? note.maxY - diameter : note.minY,
+            width: diameter,
+            height: diameter
+        )
+        return clamped(frame, inside: screen)
+    }
+
+    /// Note frame that shares the bubble's corner on the bubble's side of the screen.
+    static func expandedFrame(noteSize: CGSize, bubble: CGRect, in screen: CGRect) -> CGRect {
+        let side = Side(of: bubble, in: screen)
+        let frame = CGRect(
+            x: side.right ? bubble.maxX - noteSize.width : bubble.minX,
+            y: side.top ? bubble.maxY - noteSize.height : bubble.minY,
+            width: noteSize.width,
+            height: noteSize.height
+        )
+        return clamped(frame, inside: screen)
     }
 
     /// Frame for a new note: cascaded from `reference` (the note in front) or centered

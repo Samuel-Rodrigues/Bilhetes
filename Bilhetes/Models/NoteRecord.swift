@@ -11,6 +11,10 @@ nonisolated struct NoteRecord: Codable, Equatable, Sendable, Identifiable {
     var isPinned: Bool
     /// Window frame in global screen coordinates (origin at the bottom-left of the main screen).
     var frame: StoredRect
+    /// Shown as a bubble instead of the full note.
+    var isCollapsed: Bool
+    /// Where the user last dragged the bubble; `nil` puts it at a corner of the note.
+    var bubbleOrigin: StoredPoint?
 
     init(
         id: UUID = UUID(),
@@ -19,7 +23,9 @@ nonisolated struct NoteRecord: Codable, Equatable, Sendable, Identifiable {
         text: String = "",
         color: NoteColor = .yellow,
         isPinned: Bool = false,
-        frame: StoredRect
+        frame: StoredRect,
+        isCollapsed: Bool = false,
+        bubbleOrigin: StoredPoint? = nil
     ) {
         self.id = id
         self.createdAt = createdAt
@@ -28,6 +34,8 @@ nonisolated struct NoteRecord: Codable, Equatable, Sendable, Identifiable {
         self.color = color
         self.isPinned = isPinned
         self.frame = frame
+        self.isCollapsed = isCollapsed
+        self.bubbleOrigin = bubbleOrigin
     }
 
     // Fields added in later versions must be optional when decoding, so older files still load.
@@ -40,6 +48,8 @@ nonisolated struct NoteRecord: Codable, Equatable, Sendable, Identifiable {
         color = (try? container.decodeIfPresent(NoteColor.self, forKey: .color)) ?? .yellow
         isPinned = try container.decodeIfPresent(Bool.self, forKey: .isPinned) ?? false
         frame = try container.decode(StoredRect.self, forKey: .frame)
+        isCollapsed = try container.decodeIfPresent(Bool.self, forKey: .isCollapsed) ?? false
+        bubbleOrigin = try? container.decodeIfPresent(StoredPoint.self, forKey: .bubbleOrigin)
     }
 }
 
@@ -62,6 +72,23 @@ nonisolated struct StoredRect: Codable, Equatable, Sendable {
     }
 
     var cgRect: CGRect { CGRect(x: x, y: y, width: width, height: height) }
+}
+
+/// `CGPoint` with readable JSON keys.
+nonisolated struct StoredPoint: Codable, Equatable, Sendable {
+    var x: Double
+    var y: Double
+
+    init(x: Double, y: Double) {
+        self.x = x
+        self.y = y
+    }
+
+    init(_ point: CGPoint) {
+        self.init(x: point.x, y: point.y)
+    }
+
+    var cgPoint: CGPoint { CGPoint(x: x, y: y) }
 }
 
 /// Root of `notes.json`.

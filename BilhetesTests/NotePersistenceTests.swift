@@ -15,6 +15,15 @@ import Testing
         #expect(folder.persistence.load() == notes)
     }
 
+    @Test func collapsedNoteWithBubbleRoundTrips() throws {
+        let folder = try TemporaryDirectory()
+        var note = sampleRecord()
+        note.isCollapsed = true
+        note.bubbleOrigin = StoredPoint(x: 12.5, y: 300)
+        try folder.persistence.save([note])
+        #expect(folder.persistence.load() == [note])
+    }
+
     @Test func saveCreatesTheFolder() throws {
         let folder = try TemporaryDirectory()
         let nested = NotePersistence(directory: folder.url.appendingPathComponent("a/b", isDirectory: true))
@@ -80,6 +89,8 @@ import Testing
         #expect(notes.first?.color == .yellow)
         #expect(notes.first?.isPinned == false)
         #expect(notes.first?.updatedAt == notes.first?.createdAt)
+        #expect(notes.first?.isCollapsed == false)
+        #expect(notes.first?.bubbleOrigin == nil)
     }
 
     @Test func unknownColorFallsBackToYellow() throws {

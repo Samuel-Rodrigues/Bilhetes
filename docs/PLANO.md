@@ -34,7 +34,10 @@ App nativo para macOS de notas adesivas: cada nota é uma janelinha flutuante na
 ### Bolinha (nota recolhida)
 - Círculo de ~40 pt com a cor da nota e a inicial da primeira palavra; ao passar o mouse, dica com a primeira linha.
 - Arrastar move; clique (sem arrastar, limiar de ~3 pt) expande a nota a partir da posição da bolinha, ajustada para caber na tela.
-- Bolinha e nota expandida guardam posições próprias. A bolinha respeita o alfinete da nota.
+- Ao recolher, a bolinha vai para o lugar onde você a deixou da última vez; se nunca foi arrastada, vai para o canto da nota do lado da tela em que a nota está (nota no alto à esquerda → canto superior esquerdo).
+- Ao expandir, a nota divide esse canto com a bolinha e cresce em direção ao meio da tela. Recolher e expandir sem mexer na bolinha devolve a nota exatamente ao lugar de antes.
+- A bolinha respeita o alfinete da nota, não ativa o app ao ser arrastada e não entra no ⌘` nem no menu Janela.
+- Se um monitor for conectado, desconectado ou reorganizado, notas e bolinhas voltam para dentro das telas.
 
 ### Cores
 Amarelo (padrão), laranja, rosa, roxo, azul, verde, cinza, cada uma com variante para o modo escuro. Nova nota usa a última cor escolhida.
@@ -48,7 +51,7 @@ Amarelo (padrão), laranja, rosa, roxo, azul, verde, cinza, cada uma com variant
 - **Arquivo:** Nova nota (⌘N), Excluir nota (⇧⌘⌫; ⌘⌫ fica com o texto, onde apaga até o início da linha).
 - **Nota:** Manter por Cima (⌥⌘P), Cor ▸ (com a cor atual marcada).
 - **Formatar:** Negrito, Itálico, Lista, Checklist.
-- **Janela:** Recolher nota (⌘M), Recolher todas, Expandir todas, e os itens do AppKit (Organizar em Primeiro Plano e a lista das notas pela primeira linha).
+- **Janela:** Recolher Nota (⌘M), Recolher Todas (⌥⌘M), Expandir Todas, Trazer Todas para a Frente (notas e bolinhas), e a lista das notas expandidas pela primeira linha (do AppKit). Escolher nessa lista uma nota que acabou de ser recolhida a mostra expandida.
 - **App:** Abrir ao iniciar sessão (`SMAppService.mainApp`).
 - Clicar no ícone do Dock sem nenhuma nota visível traz todas para frente; sem nenhuma nota, cria uma.
 

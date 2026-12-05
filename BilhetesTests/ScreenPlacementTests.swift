@@ -72,4 +72,60 @@ import Testing
         let frame = ScreenPlacement.newNoteFrame(after: nil, visibleFrame: main, existing: existing)
         #expect(main.contains(frame))
     }
+
+    // MARK: Bubble
+
+    let d = ScreenPlacement.bubbleDiameter
+
+    @Test func bubbleGoesToTheNoteCornerOnTheNoteSideOfTheScreen() {
+        let topLeft = CGRect(x: 100, y: 500, width: 240, height: 220)
+        #expect(ScreenPlacement.bubbleFrame(forNote: topLeft, in: main) == CGRect(x: 100, y: 720 - d, width: d, height: d))
+
+        let bottomRight = CGRect(x: 1000, y: 100, width: 240, height: 220)
+        #expect(ScreenPlacement.bubbleFrame(forNote: bottomRight, in: main) == CGRect(x: 1240 - d, y: 100, width: d, height: d))
+    }
+
+    @Test(arguments: [
+        CGRect(x: 100, y: 500, width: 240, height: 220),
+        CGRect(x: 1000, y: 500, width: 300, height: 200),
+        CGRect(x: 100, y: 50, width: 240, height: 400),
+        CGRect(x: 1100, y: 40, width: 260, height: 220),
+    ])
+    func collapsingAndExpandingInPlaceRestoresTheNote(note: CGRect) {
+        let bubble = ScreenPlacement.bubbleFrame(forNote: note, in: main)
+        #expect(ScreenPlacement.expandedFrame(noteSize: note.size, bubble: bubble, in: main) == note)
+    }
+
+    @Test func noteExpandsTowardTheMiddleOfTheScreen() {
+        let size = CGSize(width: 240, height: 220)
+        let nearTopRight = CGRect(x: main.maxX - d - 5, y: main.maxY - d - 5, width: d, height: d)
+        let frame = ScreenPlacement.expandedFrame(noteSize: size, bubble: nearTopRight, in: main)
+        #expect(frame.maxX == nearTopRight.maxX)
+        #expect(frame.maxY == nearTopRight.maxY)
+        #expect(main.contains(frame))
+    }
+
+    @Test func expandedNoteStaysOnScreenWhenItIsTallerThanTheRoomLeft() {
+        let size = CGSize(width: 240, height: 600)
+        let lowLeft = CGRect(x: 10, y: 300, width: d, height: d) // lower half: grows upward
+        let frame = ScreenPlacement.expandedFrame(noteSize: size, bubble: lowLeft, in: main)
+        #expect(main.contains(frame))
+        #expect(frame.size == size)
+    }
+
+    @Test func bubbleOfANoteHalfOffScreenStaysOnScreen() {
+        let note = CGRect(x: -200, y: 700, width: 240, height: 220)
+        #expect(main.contains(ScreenPlacement.bubbleFrame(forNote: note, in: main)))
+    }
+
+    @Test func bubbleOnTheSecondScreenUsesThatScreen() {
+        let bubble = CGRect(x: 3000, y: 900, width: d, height: d)
+        #expect(ScreenPlacement.screen(for: bubble, visibleFrames: [main, right], fallback: main) == right)
+    }
+
+    @Test func smallMovesAreClicksAndLargerOnesAreDrags() {
+        let start = CGPoint(x: 100, y: 100)
+        #expect(!BubbleView.isDrag(from: start, to: CGPoint(x: 102, y: 102)))
+        #expect(BubbleView.isDrag(from: start, to: CGPoint(x: 104, y: 100)))
+    }
 }

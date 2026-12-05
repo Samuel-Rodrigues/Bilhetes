@@ -79,9 +79,20 @@ enum MainMenu {
     }
 
     private static func windowMenu() -> NSMenu {
-        // AppKit fills this menu ("Organizar em Primeiro Plano", tiling and the note
-        // windows by title) because it is `NSApp.windowsMenu`.
-        NSMenu(title: windowMenuTitle)
+        // AppKit adds tiling and the note windows (by title) below these items, because
+        // this is `NSApp.windowsMenu`. Collapsed notes are not listed: their window is hidden.
+        let menu = NSMenu(title: windowMenuTitle)
+        menu.addItem(item("Recolher Nota", #selector(NoteWindowController.collapseNote(_:)), key: "m"))
+        menu.addItem(item(
+            "Recolher Todas",
+            #selector(AppDelegate.collapseAllNotes(_:)),
+            key: "m",
+            modifiers: [.command, .option]
+        ))
+        menu.addItem(item("Expandir Todas", #selector(AppDelegate.expandAllNotes(_:))))
+        menu.addItem(.separator())
+        menu.addItem(item("Trazer Todas para a Frente", #selector(AppDelegate.bringAllNotesToFront(_:))))
+        return menu
     }
 
     private static func submenu(_ menu: NSMenu, title: String) -> NSMenuItem {

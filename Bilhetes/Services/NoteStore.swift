@@ -2,7 +2,6 @@ import CoreGraphics
 import Foundation
 import Observation
 import os
-import os
 
 /// Live, observable note used by the windows and views. Mutated only through `NoteStore`.
 @Observable
@@ -14,6 +13,8 @@ final class NoteModel: Identifiable {
     fileprivate(set) var color: NoteColor
     fileprivate(set) var isPinned: Bool
     fileprivate(set) var frame: CGRect
+    fileprivate(set) var isCollapsed: Bool
+    fileprivate(set) var bubbleOrigin: CGPoint?
 
     init(record: NoteRecord) {
         id = record.id
@@ -23,6 +24,8 @@ final class NoteModel: Identifiable {
         color = record.color
         isPinned = record.isPinned
         frame = record.frame.cgRect
+        isCollapsed = record.isCollapsed
+        bubbleOrigin = record.bubbleOrigin?.cgPoint
     }
 
     var record: NoteRecord {
@@ -33,7 +36,9 @@ final class NoteModel: Identifiable {
             text: text,
             color: color,
             isPinned: isPinned,
-            frame: StoredRect(frame)
+            frame: StoredRect(frame),
+            isCollapsed: isCollapsed,
+            bubbleOrigin: bubbleOrigin.map(StoredPoint.init)
         )
     }
 
@@ -44,6 +49,12 @@ final class NoteModel: Identifiable {
             .map { $0.trimmingCharacters(in: .whitespaces) }
             .first { !$0.isEmpty }
         return line.map { String($0.prefix(60)) } ?? "Nota vazia"
+    }
+
+    /// First letter or digit of the text, shown on the bubble.
+    var initial: String {
+        guard let character = text.first(where: { $0.isLetter || $0.isNumber }) else { return "" }
+        return String(character).uppercased()
     }
 
     var isBlank: Bool {
@@ -72,6 +83,18 @@ extension NoteModel {
         guard newColor != color else { return false }
         color = newColor
         updatedAt = date
+        return true
+    }
+
+    fileprivate func apply(collapsed newValue: Bool) -> Bool {
+        guard newValue != isCollapsed else { return false }
+        isCollapsed = newValue
+        return true
+    }
+
+    fileprivate func apply(bubbleOrigin newValue: CGPoint) -> Bool {
+        guard newValue != bubbleOrigin else { return false }
+        bubbleOrigin = newValue
         return true
     }
 
@@ -136,6 +159,15 @@ final class NoteStore {
 
     func setPinned(_ pinned: Bool, of note: NoteModel) {
         if note.apply(pinned: pinned) { markChanged() }
+    }
+
+    /// Collapsing and moving the bubble are window settings, not edits.
+    func setCollapsed(_ collapsed: Bool, of note: NoteModel) {
+        if note.apply(collapsed: collapsed) { markChanged() }
+    }
+
+    func setBubbleOrigin(_ origin: CGPoint, of note: NoteModel) {
+        if note.apply(bubbleOrigin: origin) { markChanged() }
     }
 
     func delete(_ note: NoteModel) {

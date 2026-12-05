@@ -45,6 +45,18 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         manager?.newNote()
     }
 
+    @objc func collapseAllNotes(_ sender: Any?) {
+        manager?.collapseAll()
+    }
+
+    @objc func expandAllNotes(_ sender: Any?) {
+        manager?.expandAll()
+    }
+
+    @objc func bringAllNotesToFront(_ sender: Any?) {
+        manager?.bringAllToFront()
+    }
+
     private static func persistence() -> NotePersistence {
         #if DEBUG
         // `open Bilhetes.app --args -debugStoreDirectory /some/folder` keeps the real notes untouched.

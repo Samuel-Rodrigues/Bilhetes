@@ -8,6 +8,7 @@ final class NoteWindowController: NSWindowController, NSWindowDelegate, NSMenuIt
     private let store: NoteStore
     private let requestNewNote: (NoteModel) -> Void
     private let onDelete: (NoteModel) -> Void
+    private let bubble = BubblePanel()
 
     init(
         note: NoteModel,
@@ -28,11 +29,14 @@ final class NoteWindowController: NSWindowController, NSWindowDelegate, NSMenuIt
             togglePin: { [weak self] in self?.togglePin(nil) },
             setColor: { [weak self] in self?.apply(color: $0) },
             newNote: { [weak self] in self?.newNoteBeside(nil) },
+            collapse: { [weak self] in self?.collapseNote(nil) },
             delete: { [weak self] in self?.deleteNote(nil) }
         )
         let hostingView = NoteHostingView(rootView: NoteView(note: note, actions: actions))
         hostingView.sizingOptions = []
         window.contentView = hostingView
+        bubble.bubbleView.onClick = { [weak self] in self?.expand(focus: true) }
+        bubble.bubbleView.onMoved = { [weak self] in self?.bubbleMoved(to: $0) }
         applyColor()
         applyPin()
         updateTitle()
@@ -43,8 +47,13 @@ final class NoteWindowController: NSWindowController, NSWindowDelegate, NSMenuIt
         fatalError("init(coder:) is not supported")
     }
 
+    /// Shows the note as it was left: the full note, or its bubble.
     func show(focus: Bool) {
         guard let window else { return }
+        if note.isCollapsed {
+            showBubble()
+            return
+        }
         if focus {
             window.makeKeyAndOrderFront(nil)
             focusText()
@@ -54,8 +63,46 @@ final class NoteWindowController: NSWindowController, NSWindowDelegate, NSMenuIt
     }
 
     func closeWindow() {
+        bubble.orderOut(nil)
+        bubble.close()
         window?.orderOut(nil)
         window?.close()
+    }
+
+    /// Re-fits whatever is on screen after a display was added, removed or rearranged.
+    func fitToScreens() {
+        if note.isCollapsed {
+            bubble.setFrame(Screens.fitted(bubble.frame), display: true)
+        } else if let window {
+            window.setFrame(Screens.fitted(window.frame), display: true)
+        }
+    }
+
+    func collapse() {
+        guard !note.isCollapsed, let window else { return }
+        saveFrame()
+        store.setCollapsed(true, of: note)
+        window.orderOut(nil)
+        showBubble()
+    }
+
+    /// Opens the note from its bubble, sharing the bubble's corner (see `ScreenPlacement.Side`).
+    func expand(focus: Bool) {
+        guard note.isCollapsed, let window else { return }
+        let bubbleFrame = bubble.frame
+        let frame = ScreenPlacement.expandedFrame(
+            noteSize: note.frame.size,
+            bubble: bubbleFrame,
+            in: Screens.visibleFrame(for: bubbleFrame)
+        )
+        store.setCollapsed(false, of: note)
+        bubble.orderOut(nil)
+        window.setFrame(frame, display: false)
+        saveFrame()
+        if focus {
+            NSApp.activate()
+        }
+        show(focus: focus)
     }
 
     // MARK: Actions (also reached from the main menu through the responder chain)
@@ -71,6 +118,10 @@ final class NoteWindowController: NSWindowController, NSWindowDelegate, NSMenuIt
             guard alert.runModal() == .alertFirstButtonReturn else { return }
         }
         onDelete(note)
+    }
+
+    @objc func collapseNote(_ sender: Any?) {
+        collapse()
     }
 
     @objc func togglePin(_ sender: Any?) {
@@ -112,6 +163,11 @@ final class NoteWindowController: NSWindowController, NSWindowDelegate, NSMenuIt
     }
 
     func windowDidBecomeKey(_ notification: Notification) {
+        // Chosen in the Window menu while collapsed: show it as a full note again.
+        if note.isCollapsed {
+            store.setCollapsed(false, of: note)
+            bubble.orderOut(nil)
+        }
         // Typing must go to the text right away, also after ⌘` or the Window menu.
         if window?.firstResponder === window {
             focusText()
@@ -123,6 +179,25 @@ final class NoteWindowController: NSWindowController, NSWindowDelegate, NSMenuIt
     private func textDidChange(_ text: String) {
         store.setText(text, of: note)
         updateTitle()
+    }
+
+    private func showBubble() {
+        let frame: CGRect
+        if let origin = note.bubbleOrigin {
+            let size = ScreenPlacement.bubbleDiameter
+            frame = Screens.fitted(CGRect(origin: origin, size: CGSize(width: size, height: size)))
+        } else {
+            frame = ScreenPlacement.bubbleFrame(forNote: note.frame, in: Screens.visibleFrame(for: note.frame))
+        }
+        bubble.show(note: note, frame: frame)
+    }
+
+    private func bubbleMoved(to frame: CGRect) {
+        let fitted = Screens.fitted(frame)
+        if fitted != frame {
+            bubble.setFrame(fitted, display: true)
+        }
+        store.setBubbleOrigin(fitted.origin, of: note)
     }
 
     private func apply(color: NoteColor) {
@@ -141,6 +216,10 @@ final class NoteWindowController: NSWindowController, NSWindowDelegate, NSMenuIt
         window.collectionBehavior = note.isPinned
             ? [.canJoinAllSpaces, .fullScreenAuxiliary]
             : [.managed, .fullScreenNone]
+        bubble.level = window.level
+        bubble.collectionBehavior = note.isPinned
+            ? [.canJoinAllSpaces, .fullScreenAuxiliary, .ignoresCycle]
+            : [.managed, .fullScreenNone, .ignoresCycle]
         Log.windows.debug("Note \(self.note.id, privacy: .public) pinned: \(self.note.isPinned)")
     }
 

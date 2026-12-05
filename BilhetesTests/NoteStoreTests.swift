@@ -134,4 +134,34 @@ import Testing
             #expect(NoteColor(rawValue: color.rawValue) == color)
         }
     }
+
+    @Test func collapsingAndMovingTheBubbleAreSavedButAreNotEdits() throws {
+        let folder = try TemporaryDirectory()
+        let store = folder.makeStore()
+        let note = store.createNote(frame: .zero, now: date(0))
+        store.saveNow()
+
+        store.setCollapsed(true, of: note)
+        store.setBubbleOrigin(CGPoint(x: 30, y: 40), of: note)
+        #expect(note.updatedAt == date(0))
+        store.saveNow()
+
+        let saved = try #require(folder.persistence.load().first)
+        #expect(saved.isCollapsed)
+        #expect(saved.bubbleOrigin == StoredPoint(x: 30, y: 40))
+
+        store.setBubbleOrigin(CGPoint(x: 30, y: 40), of: note)
+        #expect(!store.hasUnsavedChanges)
+    }
+
+    @Test func initialIsTheFirstLetterOrDigit() throws {
+        let folder = try TemporaryDirectory()
+        let store = folder.makeStore()
+        let note = store.createNote(frame: .zero)
+        #expect(note.initial == "")
+        store.setText("  — ébano e mais", of: note)
+        #expect(note.initial == "É")
+        store.setText("\n3 coisas", of: note)
+        #expect(note.initial == "3")
+    }
 }
