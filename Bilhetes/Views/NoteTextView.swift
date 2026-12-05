@@ -1,35 +1,31 @@
 import AppKit
 import SwiftUI
 
-/// Plain-text `NSTextView` (formatting comes in stage 4). The text is set once when the
-/// view is made; after that the text view owns it and reports every change.
+/// Hosts the `NoteEditorTextView`. The document is loaded once when the view is made;
+/// after that the editor owns it and reports every change.
 struct NoteTextView: NSViewRepresentable {
-    let initialText: String
-    let onChange: (String) -> Void
+    let initialDocument: NoteDocument
+    let onChange: (NoteDocument) -> Void
 
     func makeCoordinator() -> Coordinator {
         Coordinator(onChange: onChange)
     }
 
     func makeNSView(context: Context) -> NSScrollView {
-        let scrollView = NSTextView.scrollableTextView()
+        let scrollView = NSScrollView()
         scrollView.drawsBackground = false
         scrollView.borderType = .noBorder
         scrollView.hasVerticalScroller = true
         scrollView.autohidesScrollers = true
         scrollView.scrollerStyle = .overlay
 
-        guard let textView = scrollView.documentView as? NSTextView else { return scrollView }
-        textView.drawsBackground = false
-        textView.isRichText = false
-        textView.importsGraphics = false
-        textView.allowsUndo = true
-        textView.font = .systemFont(ofSize: 14)
-        textView.textColor = .labelColor
-        textView.insertionPointColor = .labelColor
-        textView.textContainerInset = NSSize(width: 6, height: 2)
-        textView.string = initialText
+        let textView = NoteEditorTextView.make()
+        textView.frame = CGRect(origin: .zero, size: scrollView.contentSize)
+        textView.minSize = .zero
+        textView.maxSize = NSSize(width: CGFloat.greatestFiniteMagnitude, height: .greatestFiniteMagnitude)
+        textView.load(initialDocument)
         textView.delegate = context.coordinator
+        scrollView.documentView = textView
         return scrollView
     }
 
@@ -38,15 +34,15 @@ struct NoteTextView: NSViewRepresentable {
     }
 
     final class Coordinator: NSObject, NSTextViewDelegate {
-        var onChange: (String) -> Void
+        var onChange: (NoteDocument) -> Void
 
-        init(onChange: @escaping (String) -> Void) {
+        init(onChange: @escaping (NoteDocument) -> Void) {
             self.onChange = onChange
         }
 
         func textDidChange(_ notification: Notification) {
-            guard let textView = notification.object as? NSTextView else { return }
-            onChange(textView.string)
+            guard let textView = notification.object as? NoteEditorTextView else { return }
+            onChange(textView.document)
         }
     }
 }

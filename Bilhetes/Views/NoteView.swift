@@ -2,7 +2,7 @@ import SwiftUI
 
 /// What the note's controls ask the window controller to do.
 struct NoteActions {
-    var textChanged: (String) -> Void
+    var documentChanged: (NoteDocument) -> Void
     var togglePin: () -> Void
     var setColor: (NoteColor) -> Void
     var newNote: () -> Void
@@ -23,7 +23,7 @@ struct NoteView: View {
         VStack(spacing: 0) {
             NoteHeaderView(note: note, actions: actions, isHovering: isHovering)
                 .frame(height: Self.headerHeight)
-            NoteTextView(initialText: note.text, onChange: actions.textChanged)
+            NoteTextView(initialDocument: note.document, onChange: actions.documentChanged)
         }
         .background(Color(nsColor: note.color.background))
         .ignoresSafeArea()

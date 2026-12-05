@@ -9,6 +9,8 @@ final class NoteModel: Identifiable {
     let id: UUID
     let createdAt: Date
     fileprivate(set) var updatedAt: Date
+    fileprivate(set) var document: NoteDocument
+    /// Plain text of `document`, kept for titles and the bubble's initial.
     fileprivate(set) var text: String
     fileprivate(set) var color: NoteColor
     fileprivate(set) var isPinned: Bool
@@ -20,6 +22,7 @@ final class NoteModel: Identifiable {
         id = record.id
         createdAt = record.createdAt
         updatedAt = record.updatedAt
+        document = record.document
         text = record.text
         color = record.color
         isPinned = record.isPinned
@@ -33,7 +36,7 @@ final class NoteModel: Identifiable {
             id: id,
             createdAt: createdAt,
             updatedAt: updatedAt,
-            text: text,
+            document: document,
             color: color,
             isPinned: isPinned,
             frame: StoredRect(frame),
@@ -66,9 +69,10 @@ final class NoteModel: Identifiable {
 
 extension NoteModel {
     /// Returns `true` when something changed.
-    fileprivate func apply(text newText: String, at date: Date) -> Bool {
-        guard newText != text else { return false }
-        text = newText
+    fileprivate func apply(document newDocument: NoteDocument, at date: Date) -> Bool {
+        guard newDocument != document else { return false }
+        document = newDocument
+        text = newDocument.plainText
         updatedAt = date
         return true
     }
@@ -144,8 +148,13 @@ final class NoteStore {
         return note
     }
 
+    func setDocument(_ document: NoteDocument, of note: NoteModel, now: Date = .now) {
+        if note.apply(document: document, at: now) { markChanged() }
+    }
+
+    /// Replaces the content with unformatted text (used by tests).
     func setText(_ text: String, of note: NoteModel, now: Date = .now) {
-        if note.apply(text: text, at: now) { markChanged() }
+        setDocument(NoteDocument(plainText: text), of: note, now: now)
     }
 
     func setFrame(_ frame: CGRect, of note: NoteModel) {

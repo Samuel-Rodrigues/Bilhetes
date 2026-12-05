@@ -6,7 +6,7 @@ nonisolated struct NoteRecord: Codable, Equatable, Sendable, Identifiable {
     var id: UUID
     var createdAt: Date
     var updatedAt: Date
-    var text: String
+    var document: NoteDocument
     var color: NoteColor
     var isPinned: Bool
     /// Window frame in global screen coordinates (origin at the bottom-left of the main screen).
@@ -16,11 +16,16 @@ nonisolated struct NoteRecord: Codable, Equatable, Sendable, Identifiable {
     /// Where the user last dragged the bubble; `nil` puts it at a corner of the note.
     var bubbleOrigin: StoredPoint?
 
+    /// Plain text of the document. Also written to the file, so it stays readable by hand
+    /// and loadable by versions without formatting.
+    var text: String { document.plainText }
+
     init(
         id: UUID = UUID(),
         createdAt: Date,
         updatedAt: Date,
         text: String = "",
+        document: NoteDocument? = nil,
         color: NoteColor = .yellow,
         isPinned: Bool = false,
         frame: StoredRect,
@@ -30,12 +35,16 @@ nonisolated struct NoteRecord: Codable, Equatable, Sendable, Identifiable {
         self.id = id
         self.createdAt = createdAt
         self.updatedAt = updatedAt
-        self.text = text
+        self.document = document ?? NoteDocument(plainText: text)
         self.color = color
         self.isPinned = isPinned
         self.frame = frame
         self.isCollapsed = isCollapsed
         self.bubbleOrigin = bubbleOrigin
+    }
+
+    private enum CodingKeys: String, CodingKey {
+        case id, createdAt, updatedAt, text, document, color, isPinned, frame, isCollapsed, bubbleOrigin
     }
 
     // Fields added in later versions must be optional when decoding, so older files still load.
@@ -44,12 +53,27 @@ nonisolated struct NoteRecord: Codable, Equatable, Sendable, Identifiable {
         id = try container.decode(UUID.self, forKey: .id)
         createdAt = try container.decode(Date.self, forKey: .createdAt)
         updatedAt = try container.decodeIfPresent(Date.self, forKey: .updatedAt) ?? createdAt
-        text = try container.decodeIfPresent(String.self, forKey: .text) ?? ""
+        let text = try container.decodeIfPresent(String.self, forKey: .text) ?? ""
+        document = (try? container.decodeIfPresent(NoteDocument.self, forKey: .document)) ?? NoteDocument(plainText: text)
         color = (try? container.decodeIfPresent(NoteColor.self, forKey: .color)) ?? .yellow
         isPinned = try container.decodeIfPresent(Bool.self, forKey: .isPinned) ?? false
         frame = try container.decode(StoredRect.self, forKey: .frame)
         isCollapsed = try container.decodeIfPresent(Bool.self, forKey: .isCollapsed) ?? false
         bubbleOrigin = try? container.decodeIfPresent(StoredPoint.self, forKey: .bubbleOrigin)
+    }
+
+    func encode(to encoder: any Encoder) throws {
+        var container = encoder.container(keyedBy: CodingKeys.self)
+        try container.encode(id, forKey: .id)
+        try container.encode(createdAt, forKey: .createdAt)
+        try container.encode(updatedAt, forKey: .updatedAt)
+        try container.encode(text, forKey: .text)
+        try container.encode(document, forKey: .document)
+        try container.encode(color, forKey: .color)
+        try container.encode(isPinned, forKey: .isPinned)
+        try container.encode(frame, forKey: .frame)
+        try container.encode(isCollapsed, forKey: .isCollapsed)
+        try container.encodeIfPresent(bubbleOrigin, forKey: .bubbleOrigin)
     }
 }
 

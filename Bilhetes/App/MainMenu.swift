@@ -11,6 +11,7 @@ enum MainMenu {
         main.addItem(submenu(appMenu(), title: "Bilhetes"))
         main.addItem(submenu(fileMenu(), title: "Arquivo"))
         main.addItem(submenu(editMenu(), title: "Editar"))
+        main.addItem(submenu(formatMenu(), title: "Formatar"))
         main.addItem(submenu(noteMenu(), title: "Nota"))
         main.addItem(submenu(windowMenu(), title: windowMenuTitle))
         return main
@@ -56,6 +57,18 @@ enum MainMenu {
         menu.addItem(item("Colar", #selector(NSText.paste(_:)), key: "v"))
         menu.addItem(item("Apagar", #selector(NSText.delete(_:))))
         menu.addItem(item("Selecionar Tudo", #selector(NSText.selectAll(_:)), key: "a"))
+        return menu
+    }
+
+    private static func formatMenu() -> NSMenu {
+        let menu = NSMenu(title: "Formatar")
+        menu.addItem(item("Negrito", #selector(NoteEditorTextView.toggleBold(_:)), key: "b"))
+        menu.addItem(item("Itálico", #selector(NoteEditorTextView.toggleItalic(_:)), key: "i"))
+        menu.addItem(.separator())
+        // ⇧⌘7 is also caught by the editor by physical key, for keyboards where it would not match.
+        menu.addItem(item("Lista com Marcadores", #selector(NoteEditorTextView.toggleBulletList(_:)), key: "7", modifiers: [.command, .shift]))
+        menu.addItem(item("Checklist", #selector(NoteEditorTextView.toggleChecklist(_:)), key: "l", modifiers: [.command, .shift]))
+        menu.addItem(item("Marcar Item", #selector(NoteEditorTextView.toggleChecked(_:)), key: "u", modifiers: [.command, .shift]))
         return menu
     }
 

@@ -43,14 +43,15 @@ App nativo para macOS de notas adesivas: cada nota é uma janelinha flutuante na
 Amarelo (padrão), laranja, rosa, roxo, azul, verde, cinza, cada uma com variante para o modo escuro. Nova nota usa a última cor escolhida.
 
 ### Formatação
-- ⌘B negrito, ⌘I itálico, ⌘⇧7 lista com marcador, ⌘⇧L checklist (mesmos atalhos do app Notas).
-- Return continua a lista; Return num item vazio sai da lista. Clique na caixinha marca/desmarca (item marcado fica riscado e esmaecido).
-- Colar traz só texto (mantendo negrito/itálico), sem fontes e cores de fora.
+- ⌘B negrito, ⌘I itálico, ⇧⌘7 lista com marcador, ⇧⌘L checklist, ⇧⌘U marcar/desmarcar item (mesmos atalhos do app Notas). Os comandos de lista valem para todos os parágrafos selecionados; repetir o comando tira a lista.
+- Return continua a lista (item novo de checklist nasce desmarcado); Return num item vazio sai da lista; Backspace no início de um item tira o marcador antes de juntar as linhas. Clique na caixinha marca/desmarca (item marcado fica riscado e esmaecido, caixinha na cor de destaque do sistema).
+- Colar e arrastar texto trazem só o texto (mantendo negrito/itálico), sem fontes, cores e imagens de fora; o texto colado entra no tipo do item onde caiu.
+- Limitação conhecida: as caixinhas não aparecem para o VoiceOver (ele lê só o texto).
 
 ### Menu principal
 - **Arquivo:** Nova nota (⌘N), Excluir nota (⇧⌘⌫; ⌘⌫ fica com o texto, onde apaga até o início da linha).
 - **Nota:** Manter por Cima (⌥⌘P), Cor ▸ (com a cor atual marcada).
-- **Formatar:** Negrito, Itálico, Lista, Checklist.
+- **Formatar:** Negrito (⌘B), Itálico (⌘I), Lista com Marcadores (⇧⌘7), Checklist (⇧⌘L), Marcar Item (⇧⌘U).
 - **Janela:** Recolher Nota (⌘M), Recolher Todas (⌥⌘M), Expandir Todas, Trazer Todas para a Frente (notas e bolinhas), e a lista das notas expandidas pela primeira linha (do AppKit). Escolher nessa lista uma nota que acabou de ser recolhida a mostra expandida.
 - **App:** Abrir ao iniciar sessão (`SMAppService.mainApp`).
 - Clicar no ícone do Dock sem nenhuma nota visível traz todas para frente; sem nenhuma nota, cria uma.

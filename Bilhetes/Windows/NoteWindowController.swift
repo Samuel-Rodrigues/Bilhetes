@@ -25,7 +25,7 @@ final class NoteWindowController: NSWindowController, NSWindowDelegate, NSMenuIt
 
         window.delegate = self
         let actions = NoteActions(
-            textChanged: { [weak self] in self?.textDidChange($0) },
+            documentChanged: { [weak self] in self?.documentDidChange($0) },
             togglePin: { [weak self] in self?.togglePin(nil) },
             setColor: { [weak self] in self?.apply(color: $0) },
             newNote: { [weak self] in self?.newNoteBeside(nil) },
@@ -176,8 +176,8 @@ final class NoteWindowController: NSWindowController, NSWindowDelegate, NSMenuIt
 
     // MARK: Private
 
-    private func textDidChange(_ text: String) {
-        store.setText(text, of: note)
+    private func documentDidChange(_ document: NoteDocument) {
+        store.setDocument(document, of: note)
         updateTitle()
     }
 
