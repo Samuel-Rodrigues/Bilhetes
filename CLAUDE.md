@@ -13,6 +13,7 @@ pkill -x Bilhetes; open build/Build/Products/Debug/Bilhetes.app --args -debugSto
 xcrun xcresulttool get test-results tests --path "$(ls -td build/Logs/Test/*.xcresult | head -1)"
 ```
 
+- Instalar: `scripts/instalar.sh --abrir` (Release em `~/Applications`). **Não rode o build Release sem instalar a pedido do usuário**: ele não aceita `-debugStoreDirectory` e usa as notas reais.
 - Só em Debug: `-debugStoreDirectory <pasta>` usa outra pasta no lugar de `~/Library/Application Support/Bilhetes`. **Use sempre ao testar**, para não mexer nas notas reais do usuário.
 - No zsh, `log` é um builtin: use sempre `/usr/bin/log`.
 - O `xcodebuild test` não imprime a mensagem das falhas do Swift Testing; leia-as com o `xcresulttool` acima.
@@ -23,13 +24,14 @@ xcrun xcresulttool get test-results tests --path "$(ls -td build/Logs/Test/*.xcr
 ## Projeto
 - `Bilhetes.xcodeproj` escrito à mão (derivado do MacPulse), com pastas sincronizadas: arquivos novos em `Bilhetes/` e `BilhetesTests/` entram nos targets sem editar o `project.pbxproj`. Mude-o só com edições pontuais de build settings; nunca o reescreva. Esquema `Bilhetes` compartilhado, roda os testes.
 - Bundle ID `com.samuelrodrigues.Bilhetes` (também subsystem do `os.Logger`). Testes: `com.samuelrodrigues.BilhetesTests`, hospedados no app (`TEST_HOST`).
-- `MACOSX_DEPLOYMENT_TARGET = 14.0`, `SWIFT_VERSION = 6.0`, `SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor`, `SWIFT_APPROACHABLE_CONCURRENCY = YES`, `SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES` (importe explicitamente `os`, `CoreGraphics` etc. onde usar), sem App Sandbox / Hardened Runtime, `CODE_SIGN_IDENTITY = "-"`. Ainda sem catálogo de assets (ícone na etapa 5).
+- `MACOSX_DEPLOYMENT_TARGET = 14.0`, `SWIFT_VERSION = 6.0`, `SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor`, `SWIFT_APPROACHABLE_CONCURRENCY = YES`, `SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES` (importe explicitamente `os`, `CoreGraphics` etc. onde usar), sem App Sandbox / Hardened Runtime, `CODE_SIGN_IDENTITY = "-"`. Ícone em `Assets.xcassets/AppIcon.appiconset`, gerado por `swift scripts/gerar-icone.swift Bilhetes/Assets.xcassets/AppIcon.appiconset` (não edite os PNGs à mão). O `AppDelegate` define `NSApp.applicationIconImage` a partir do catálogo: sem isso os alertas mostravam o ícone genérico no macOS 26.
 - App **regular com ícone no Dock** (sem `LSUIElement`). Entrada em `App/main.swift` (AppKit puro, sem `App` SwiftUI); como host dos testes o app não abre janelas nem lê as notas reais.
 - Tipos puros (`NoteRecord`, `NotePersistence`, `ScreenPlacement`, `NoteColor`) são `nonisolated`; o target de testes não tem isolamento padrão (testes do `NoteStore` usam `@MainActor`).
 
 ## Arquitetura
 - `Models/`: `NoteRecord` (o que vai para o disco; campos novos devem ser opcionais no `init(from:)`; inclui `isCollapsed` e `bubbleOrigin`, que só é gravado quando o usuário arrasta a bolinha), `StoredRect`, `StoredPoint`, `NotesFile` (com `version`), `NoteColor` (paleta clara/escura).
 - `Services/NoteStore.swift`: `NoteModel` (`@Observable`, alterado só pelo store) e `NoteStore` (grava ~0,5 s após a última mudança e ao encerrar; mover, fixar, recolher e mover a bolinha não mudam `updatedAt`, cor muda; a última cor escolhida fica em `UserDefaults` `lastNoteColor` e vale para notas novas). Nos testes use `TemporaryDirectory.makeStore()`, que usa um `UserDefaults` próprio.
+- `Services/LoginItem`: "Abrir ao Iniciar Sessão" via `SMAppService.mainApp`, só para cópias em `/Applications` ou `~/Applications` (alerta explicando como instalar; pede aprovação nos Ajustes se preciso).
 - `Services/NotePersistence`: `notes.json` atômico; antes de cada gravação copia o atual para `notes.json.bak`. Arquivo ilegível é renomeado para `notes-unreadable-<data>.json` (nunca sobrescrito) e o backup é usado.
 - `Windows/`: `NoteWindow` (janela com barra de título transparente e oculta: mantém redimensionamento nativo, cantos, sombra e ⌘`), `NoteWindowController` (uma por nota; ações do menu chegam pela cadeia de responders e o `validateMenuItem` marca alfinete e cor; alfinete = nível `.floating` + `.canJoinAllSpaces`/`.fullScreenAuxiliary`; `NoteHostingView` aceita o primeiro clique; também cuida de recolher/expandir), `BubblePanel`/`BubbleView` (bolinha: `NSPanel` sem borda, não ativa o app, desenhada em AppKit; o `BubbleView` move a janela ele mesmo para separar clique de arraste), `NoteWindowManager` (abre tudo, Recolher/Expandir Todas, reencaixa ao mudar de monitores), `Screens` (telas atuais) e `ScreenPlacement` (cálculos puros: encaixe na tela, cascata, canto da bolinha e expansão pelo lado da tela, ver `Side`).
 - `Models/NoteDocument`: parágrafos (`ParagraphKind`: `text`, `bullet`, `todo`, `done`) com trechos (`TextRun`: negrito/itálico). O JSON omite valores padrão. `NoteRecord` grava `document` e também `text` (texto puro, para leitura à mão e compatibilidade); arquivo sem `document` é lido a partir de `text`.
@@ -43,7 +45,7 @@ xcrun xcresulttool get test-results tests --path "$(ls -td build/Logs/Test/*.xcr
 ## Restrições
 - Swift 6 estrito, SwiftUI nas views, AppKit nas janelas e no editor. Mínimo macOS 14; APIs do macOS 26 só com `if #available`.
 - Sem dependências de terceiros, sem permissões de privacidade, sem processos externos no código do app.
-- Orçamento: 0% de CPU parado (sem timers) e < 50 MB com 10 notas abertas.
+- Orçamento: 0% de CPU parado (sem timers) e < 50 MB com 10 notas abertas. Medido em 05/12/2026 (Debug, 10 notas formatadas, 2 min parado): 0,0% de CPU e 38 MB na coluna "Memória" (`top -stats mem`).
 - Interface em português do Brasil; código e comentários em inglês.
 
 ## Decisões do usuário

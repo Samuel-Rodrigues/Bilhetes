@@ -2,10 +2,14 @@ import AppKit
 import os
 
 /// Regular Dock app: the Dock icon and the main menu are how notes are created and shown.
-final class AppDelegate: NSObject, NSApplicationDelegate {
+final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
     private var manager: NoteWindowManager?
 
     func applicationDidFinishLaunching(_ notification: Notification) {
+        // Alerts showed the generic icon on macOS 26 even with AppIcon in the bundle.
+        if let icon = NSImage(named: "AppIcon") {
+            NSApp.applicationIconImage = icon
+        }
         NSApp.mainMenu = MainMenu.make()
         NSApp.windowsMenu = NSApp.mainMenu?.item(withTitle: MainMenu.windowMenuTitle)?.submenu
 
@@ -43,6 +47,17 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     @objc func newNote(_ sender: Any?) {
         manager?.newNote()
+    }
+
+    @objc func toggleOpenAtLogin(_ sender: Any?) {
+        LoginItem.toggle()
+    }
+
+    func validateMenuItem(_ menuItem: NSMenuItem) -> Bool {
+        if menuItem.action == #selector(toggleOpenAtLogin(_:)) {
+            menuItem.state = LoginItem.isEnabled ? .on : .off
+        }
+        return true
     }
 
     @objc func collapseAllNotes(_ sender: Any?) {

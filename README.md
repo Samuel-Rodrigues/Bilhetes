@@ -1,0 +1,64 @@
+# Bilhetes
+
+Notas adesivas para o Mac: cada nota é uma janelinha colorida que fica na tela, onde você escreve direto. Dá para ter quantas quiser, fixar por cima das outras janelas e recolher cada uma numa bolinha que você arrasta para onde quiser. Feito em Swift 6, SwiftUI e AppKit, sem dependências de terceiros e sem pedir nenhuma permissão de privacidade.
+
+## Como usar
+
+- **Nova nota:** ⌘N, o **+** no topo de uma nota, ou clique no ícone do Dock quando não houver nenhuma.
+- **Mover e redimensionar:** arraste pela faixa do topo; redimensione pelas bordas.
+- **Controles:** passe o mouse sobre a nota para ver, no topo, o alfinete, a cor, o **+**, o **−** (recolher) e a lixeira.
+- **Alfinete** (⌥⌘P): a nota fica por cima de todas as janelas, em todas as mesas e sobre apps em tela cheia. Sem alfinete ela é uma janela comum.
+- **Cores:** amarelo, laranja, rosa, roxo, azul, verde e cinza, com versão para o modo escuro. Notas novas usam a última cor escolhida.
+- **Recolher** (⌘M ou **−**): a nota vira uma bolinha com a cor dela e a primeira letra do texto. Arraste a bolinha para onde quiser; um clique abre a nota de novo, crescendo em direção ao meio da tela. **Janela › Recolher Todas** (⌥⌘M) e **Expandir Todas** fazem isso com todas.
+- **Formatação:** ⌘B negrito, ⌘I itálico, ⇧⌘7 lista com marcadores, ⇧⌘L checklist, ⇧⌘U marcar item. Clique na caixinha para marcar. Return continua a lista; Return num item vazio sai dela.
+- **Excluir:** lixeira no topo ou ⇧⌘⌫ (pede confirmação se a nota tiver texto; não há lixeira para recuperar).
+- **Abrir ao iniciar a sessão:** menu **Bilhetes › Abrir ao Iniciar Sessão** (só na cópia instalada, veja abaixo).
+
+As notas são gravadas sozinhas, meio segundo depois de cada mudança e ao encerrar o app, em `~/Library/Application Support/Bilhetes/notes.json`. A versão anterior fica em `notes.json.bak`. Se o arquivo estragar, o app o guarda como `notes-unreadable-<data>.json` e abre a cópia anterior.
+
+## Requisitos
+
+- macOS 14 ou mais novo.
+- Xcode 26 ou mais novo para compilar (testado com o Xcode 27.2 no macOS 26.6).
+
+## Instalar em ~/Applications
+
+```bash
+scripts/instalar.sh --abrir
+```
+
+O script compila em Release, encerra a cópia aberta (que grava as notas ao sair) e instala em `~/Applications/Bilhetes.app`. Rode de novo para instalar uma versão nova; as notas não são tocadas.
+
+## Compilar e rodar para desenvolvimento
+
+```bash
+xcodebuild -project Bilhetes.xcodeproj -scheme Bilhetes -configuration Debug -destination 'platform=macOS' -derivedDataPath build build
+```
+
+```bash
+open build/Build/Products/Debug/Bilhetes.app --args -debugStoreDirectory /tmp/bilhetes-teste
+```
+
+Em Debug, `-debugStoreDirectory` usa outra pasta para as notas, sem mexer nas suas. Testes:
+
+```bash
+xcodebuild -project Bilhetes.xcodeproj -scheme Bilhetes -destination 'platform=macOS' -derivedDataPath build test
+```
+
+O ícone é desenhado por código; para refazê-lo depois de mudar o desenho:
+
+```bash
+swift scripts/gerar-icone.swift Bilhetes/Assets.xcassets/AppIcon.appiconset
+```
+
+## Diagnóstico
+
+```bash
+/usr/bin/log stream --level debug --predicate 'subsystem == "com.samuelrodrigues.Bilhetes"'
+```
+
+## Desinstalar
+
+Encerre o app, apague `~/Applications/Bilhetes.app` e, se quiser apagar as notas, `~/Library/Application Support/Bilhetes`. Se tiver ativado "Abrir ao Iniciar Sessão", desative antes (ou remova em Ajustes do Sistema › Geral › Itens de Início).
+
+Mais detalhes de projeto em [docs/PLANO.md](docs/PLANO.md) e [CLAUDE.md](CLAUDE.md).

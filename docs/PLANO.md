@@ -53,7 +53,7 @@ Amarelo (padrão), laranja, rosa, roxo, azul, verde, cinza, cada uma com variant
 - **Nota:** Manter por Cima (⌥⌘P), Cor ▸ (com a cor atual marcada).
 - **Formatar:** Negrito (⌘B), Itálico (⌘I), Lista com Marcadores (⇧⌘7), Checklist (⇧⌘L), Marcar Item (⇧⌘U).
 - **Janela:** Recolher Nota (⌘M), Recolher Todas (⌥⌘M), Expandir Todas, Trazer Todas para a Frente (notas e bolinhas), e a lista das notas expandidas pela primeira linha (do AppKit). Escolher nessa lista uma nota que acabou de ser recolhida a mostra expandida.
-- **App:** Abrir ao iniciar sessão (`SMAppService.mainApp`).
+- **App:** Abrir ao Iniciar Sessão (`SMAppService.mainApp`; só na cópia instalada em Aplicativos, senão explica como instalar).
 - Clicar no ícone do Dock sem nenhuma nota visível traz todas para frente; sem nenhuma nota, cria uma.
 
 ### Telas e Spaces
@@ -92,7 +92,7 @@ Ao fim de cada uma: compilar sem warnings, rodar os testes, commit e parar com u
 2. **Aparência e controles.** Faixa do topo com controles ao passar o mouse, cores e modo escuro, alfinete (nível da janela), excluir com confirmação, menu Janela com a lista de notas.
 3. **Bolinha.** Recolher/expandir, arrastar × clicar, posições separadas, Recolher/Expandir todas, ajuste à tela e vários monitores. Testes de posicionamento.
 4. **Formatação.** `NoteDocument` e conversor, negrito/itálico, lista com marcador, checklist clicável, regras do Return, colar texto limpo. Testes de ida e volta do conversor e das regras de lista.
-5. **Acabamento.** Abrir ao iniciar sessão, ícone do app, `scripts/instalar.sh` (copia para `/Applications`), README e CLAUDE.md, medição de CPU e memória.
+5. **Acabamento.** Abrir ao iniciar sessão, ícone do app (desenhado por `scripts/gerar-icone.swift`), `scripts/instalar.sh` (compila em Release e copia para `~/Applications`, sem `sudo`, como no MacPulse), README e CLAUDE.md, medição de CPU e memória.
 
 ## Questões em aberto (com o padrão que vou usar se você não mudar)
 
