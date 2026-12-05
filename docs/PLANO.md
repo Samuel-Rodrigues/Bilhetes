@@ -28,7 +28,7 @@ App nativo para macOS de notas adesivas: cada nota é uma janelinha flutuante na
 ### Nota expandida
 - Janela sem moldura, cantos arredondados, sombra leve, fundo na cor da nota. Arrasta-se pela faixa do topo; redimensiona pelas bordas (mínimo ~160×120 pt).
 - A faixa do topo mostra os controles só com o mouse em cima: **alfinete** (à esquerda; numa nota fixada fica sempre visível, esmaecido), **cor** (popover com as 7 cores), **recolher** (vira bolinha, etapa 3), **+** (nova nota ao lado) e **excluir**. Os botões funcionam no primeiro clique, mesmo com a nota em segundo plano.
-- Excluir pede confirmação se a nota tiver texto.
+- Excluir manda a nota para a Lixeira, sem confirmação (ver "Lixeira").
 - Clicar na nota a ativa para digitar (painel que pode virar `key`), sem trazer as outras notas junto.
 
 ### Bolinha (nota recolhida)
@@ -38,6 +38,13 @@ App nativo para macOS de notas adesivas: cada nota é uma janelinha flutuante na
 - Ao expandir, a nota divide esse canto com a bolinha e cresce em direção ao meio da tela. Recolher e expandir sem mexer na bolinha devolve a nota exatamente ao lugar de antes.
 - A bolinha respeita o alfinete da nota, não ativa o app ao ser arrastada e não entra no ⌘` nem no menu Janela.
 - Se um monitor for conectado, desconectado ou reorganizado, notas e bolinhas voltam para dentro das telas.
+
+### Lixeira (decisões de 05/12/2026)
+- Apagar uma nota (lixeira no topo, ⇧⌘⌫ "Mover para a Lixeira") a manda para a Lixeira **sem confirmação**; ⌘Z logo em seguida a traz de volta ("Desfazer Excluir Nota").
+- Notas vazias (só espaços) não vão para a Lixeira: são apagadas direto.
+- A Lixeira **nunca apaga sozinha**. Uma nota só some de vez quando você a apaga na Lixeira ("Apagar Permanentemente…", ou ⌫ na lista) ou usa "Esvaziar Lixeira…", ambos com confirmação.
+- Janela Lixeira (Janela › Lixeira, ⌥⌘⌫, ou o menu do ícone no Dock): lista da mais recente para a mais antiga (cor, primeira linha, quando foi apagada) e prévia só de leitura da selecionada, com formatação. "Recuperar" devolve a nota expandida, no lugar e com a cor e o alfinete de antes (ajustada à tela, se aquela tela sumiu).
+- As notas da Lixeira ficam no mesmo `notes.json`, com `deletedAt`.
 
 ### Cores
 Amarelo (padrão), laranja, rosa, roxo, azul, verde, cinza, cada uma com variante para o modo escuro. Nova nota usa a última cor escolhida.
@@ -49,10 +56,10 @@ Amarelo (padrão), laranja, rosa, roxo, azul, verde, cinza, cada uma com variant
 - Limitação conhecida: as caixinhas não aparecem para o VoiceOver (ele lê só o texto).
 
 ### Menu principal
-- **Arquivo:** Nova nota (⌘N), Excluir nota (⇧⌘⌫; ⌘⌫ fica com o texto, onde apaga até o início da linha).
+- **Arquivo:** Nova nota (⌘N), Mover para a Lixeira (⇧⌘⌫; ⌘⌫ fica com o texto, onde apaga até o início da linha).
 - **Nota:** Manter por Cima (⌥⌘P), Cor ▸ (com a cor atual marcada).
 - **Formatar:** Negrito (⌘B), Itálico (⌘I), Lista com Marcadores (⇧⌘7), Checklist (⇧⌘L), Marcar Item (⇧⌘U).
-- **Janela:** Recolher Nota (⌘M), Recolher Todas (⌥⌘M), Expandir Todas, Trazer Todas para a Frente (notas e bolinhas), e a lista das notas expandidas pela primeira linha (do AppKit). Escolher nessa lista uma nota que acabou de ser recolhida a mostra expandida.
+- **Janela:** Recolher Nota (⌘M), Recolher Todas (⌥⌘M), Expandir Todas, Trazer Todas para a Frente (notas e bolinhas), Lixeira (⌥⌘⌫), e a lista das notas expandidas pela primeira linha (do AppKit). Escolher nessa lista uma nota que acabou de ser recolhida a mostra expandida.
 - **App:** Abrir ao Iniciar Sessão (`SMAppService.mainApp`; só na cópia instalada em Aplicativos, senão explica como instalar).
 - Clicar no ícone do Dock sem nenhuma nota visível traz todas para frente; sem nenhuma nota, cria uma.
 
@@ -99,4 +106,4 @@ Ao fim de cada uma: compilar sem warnings, rodar os testes, commit e parar com u
 - **Nome:** Bilhetes.
 - **Spaces (implementado na etapa 2):** nota fixada aparece em todas as mesas e sobre apps em tela cheia; nota solta fica só na mesa dela.
 - **Bolinha:** cor + inicial da primeira palavra (alternativa: só a cor, ou um emoji escolhido por nota).
-- **Excluir:** confirmação quando há texto, sem lixeira (alternativa: lixeira com "Notas apagadas" por 30 dias).
+- **Excluir:** resolvido em 05/12/2026 com a Lixeira (ver acima).

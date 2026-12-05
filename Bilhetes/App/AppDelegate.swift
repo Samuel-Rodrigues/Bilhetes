@@ -49,13 +49,44 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
         manager?.newNote()
     }
 
+    @objc func showTrash(_ sender: Any?) {
+        manager?.showTrash()
+    }
+
+    /// Reached only when no window handles Undo: undoes a deletion made with no note left.
+    @objc func undo(_ sender: Any?) {
+        manager?.appUndoManager.undo()
+    }
+
+    @objc func redo(_ sender: Any?) {
+        manager?.appUndoManager.redo()
+    }
+
+    func applicationDockMenu(_ sender: NSApplication) -> NSMenu? {
+        let menu = NSMenu()
+        menu.addItem(NSMenuItem(title: "Nova Nota", action: #selector(newNote(_:)), keyEquivalent: ""))
+        menu.addItem(NSMenuItem(title: "Lixeira", action: #selector(showTrash(_:)), keyEquivalent: ""))
+        return menu
+    }
+
     @objc func toggleOpenAtLogin(_ sender: Any?) {
         LoginItem.toggle()
     }
 
     func validateMenuItem(_ menuItem: NSMenuItem) -> Bool {
-        if menuItem.action == #selector(toggleOpenAtLogin(_:)) {
+        switch menuItem.action {
+        case #selector(toggleOpenAtLogin(_:)):
             menuItem.state = LoginItem.isEnabled ? .on : .off
+        case #selector(undo(_:)):
+            guard let undoManager = manager?.appUndoManager else { return false }
+            menuItem.title = undoManager.undoMenuItemTitle
+            return undoManager.canUndo
+        case #selector(redo(_:)):
+            guard let undoManager = manager?.appUndoManager else { return false }
+            menuItem.title = undoManager.redoMenuItemTitle
+            return undoManager.canRedo
+        default:
+            break
         }
         return true
     }

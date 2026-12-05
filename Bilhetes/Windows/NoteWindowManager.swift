@@ -5,6 +5,10 @@ import os
 final class NoteWindowManager {
     let store: NoteStore
     private var controllers: [UUID: NoteWindowController] = [:]
+    private lazy var trashWindow = TrashWindowController(manager: self)
+
+    /// Undo for deletions made when no note window is left to hold it (see `AppDelegate.undo(_:)`).
+    let appUndoManager = UndoManager()
 
     init(store: NoteStore) {
         self.store = store
@@ -70,9 +74,49 @@ final class NoteWindowManager {
         NSApp.activate()
     }
 
-    private func delete(_ note: NoteModel) {
+    /// Sends a note to the Trash (blank notes are deleted) and registers ⌘Z to bring it back,
+    /// in the undo manager of the note window that comes to the front.
+    func delete(_ note: NoteModel, undoManager given: UndoManager? = nil) {
         controllers.removeValue(forKey: note.id)?.closeWindow()
-        store.delete(note)
+        guard store.moveToTrash(note) else { return }
+        Log.store.info("Note moved to the Trash")
+        let undoManager = given ?? undoManagerAfterDeletion()
+        undoManager.registerUndo(withTarget: self) { manager in
+            manager.restore(note, undoManager: undoManager)
+        }
+        undoManager.setActionName("Excluir Nota")
+    }
+
+    /// Brings a note back from the Trash, expanded and in front, where it was (fitted to the screens).
+    func restore(_ note: NoteModel, undoManager: UndoManager? = nil) {
+        guard store.restore(note) else { return }
+        store.setFrame(Screens.fitted(note.frame), of: note)
+        NSApp.activate()
+        controller(for: note).show(focus: true)
+        if let undoManager {
+            undoManager.registerUndo(withTarget: self) { manager in
+                manager.delete(note, undoManager: undoManager)
+            }
+            undoManager.setActionName("Excluir Nota")
+        }
+    }
+
+    func deletePermanently(_ note: NoteModel) {
+        store.deletePermanently(note)
+    }
+
+    func emptyTrash() {
+        store.emptyTrash()
+    }
+
+    func showTrash() {
+        trashWindow.show()
+    }
+
+    private func undoManagerAfterDeletion() -> UndoManager {
+        let next = NSApp.orderedWindows.first { $0 is NoteWindow && $0.isVisible }
+        next?.makeKey()
+        return next?.undoManager ?? appUndoManager
     }
 
     private func controller(for note: NoteModel) -> NoteWindowController {

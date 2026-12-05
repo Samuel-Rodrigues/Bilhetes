@@ -58,7 +58,7 @@ import Testing
         let store = folder.makeStore()
         let keep = store.createNote(frame: .zero)
         let drop = store.createNote(frame: .zero)
-        store.delete(drop)
+        store.deletePermanently(drop)
         store.saveNow()
         #expect(folder.persistence.load().map(\.id) == [keep.id])
     }
@@ -163,5 +163,84 @@ import Testing
         #expect(note.initial == "É")
         store.setText("\n3 coisas", of: note)
         #expect(note.initial == "3")
+    }
+
+    // MARK: Trash
+
+    @Test func deletedNoteGoesToTheTrashAndIsSaved() throws {
+        let folder = try TemporaryDirectory()
+        let store = folder.makeStore()
+        let note = store.createNote(frame: .zero)
+        store.setText("Lista do mercado", of: note)
+
+        #expect(store.moveToTrash(note, now: date(100)))
+        #expect(store.notes.isEmpty)
+        #expect(store.trash.map(\.id) == [note.id])
+        #expect(note.deletedAt == date(100))
+        store.saveNow()
+
+        let reloaded = folder.makeStore()
+        #expect(reloaded.notes.isEmpty)
+        #expect(reloaded.trash.first?.text == "Lista do mercado")
+        #expect(reloaded.trash.first?.deletedAt == date(100))
+    }
+
+    @Test func blankNotesSkipTheTrash() throws {
+        let folder = try TemporaryDirectory()
+        let store = folder.makeStore()
+        let note = store.createNote(frame: .zero)
+        store.setText("  \n ", of: note)
+        #expect(!store.moveToTrash(note))
+        #expect(store.notes.isEmpty)
+        #expect(store.trash.isEmpty)
+    }
+
+    @Test func trashIsNewestFirstAndKeepsThatOrderAfterReload() throws {
+        let folder = try TemporaryDirectory()
+        let store = folder.makeStore()
+        let older = store.createNote(frame: .zero)
+        let newer = store.createNote(frame: .zero)
+        store.setText("velha", of: older)
+        store.setText("nova", of: newer)
+        store.moveToTrash(older, now: date(10))
+        store.moveToTrash(newer, now: date(20))
+        #expect(store.trash.map(\.text) == ["nova", "velha"])
+        store.saveNow()
+        #expect(folder.makeStore().trash.map(\.text) == ["nova", "velha"])
+    }
+
+    @Test func restoreBringsTheNoteBackExpanded() throws {
+        let folder = try TemporaryDirectory()
+        let store = folder.makeStore()
+        let note = store.createNote(frame: CGRect(x: 10, y: 20, width: 240, height: 220), now: date(0))
+        store.setText("volta", of: note, now: date(1))
+        store.setCollapsed(true, of: note)
+        store.moveToTrash(note, now: date(5))
+
+        #expect(store.restore(note))
+        #expect(store.trash.isEmpty)
+        #expect(store.notes.map(\.id) == [note.id])
+        #expect(note.deletedAt == nil)
+        #expect(!note.isCollapsed)
+        #expect(note.frame == CGRect(x: 10, y: 20, width: 240, height: 220))
+        #expect(note.updatedAt == date(1))
+        #expect(!store.restore(note))
+    }
+
+    @Test func onlyPermanentDeleteAndEmptyTrashRemoveNotesForGood() throws {
+        let folder = try TemporaryDirectory()
+        let store = folder.makeStore()
+        let notes = (0..<3).map { index in
+            let note = store.createNote(frame: .zero)
+            store.setText("nota \(index)", of: note)
+            store.moveToTrash(note, now: date(Double(index)))
+            return note
+        }
+        store.deletePermanently(notes[0])
+        #expect(store.trash.count == 2)
+        store.emptyTrash()
+        #expect(store.trash.isEmpty)
+        store.saveNow()
+        #expect(folder.persistence.load().isEmpty)
     }
 }

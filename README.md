@@ -11,7 +11,8 @@ Notas adesivas para o Mac: cada nota é uma janelinha colorida que fica na tela,
 - **Cores:** amarelo, laranja, rosa, roxo, azul, verde e cinza, com versão para o modo escuro. Notas novas usam a última cor escolhida.
 - **Recolher** (⌘M ou **−**): a nota vira uma bolinha com a cor dela e a primeira letra do texto. Arraste a bolinha para onde quiser; um clique abre a nota de novo, crescendo em direção ao meio da tela. **Janela › Recolher Todas** (⌥⌘M) e **Expandir Todas** fazem isso com todas.
 - **Formatação:** ⌘B negrito, ⌘I itálico, ⇧⌘7 lista com marcadores, ⇧⌘L checklist, ⇧⌘U marcar item. Clique na caixinha para marcar. Return continua a lista; Return num item vazio sai dela.
-- **Excluir:** lixeira no topo ou ⇧⌘⌫ (pede confirmação se a nota tiver texto; não há lixeira para recuperar).
+- **Apagar:** lixeira no topo ou ⇧⌘⌫ manda a nota para a **Lixeira**, sem perguntar; ⌘Z logo em seguida a traz de volta. Notas em branco são apagadas direto.
+- **Lixeira** (Janela › Lixeira, ⌥⌘⌫, ou clique direito no ícone do Dock): lista as notas apagadas com uma prévia. **Recuperar** devolve a nota ao lugar de antes. A Lixeira nunca se esvazia sozinha: uma nota só some de vez com **Apagar Permanentemente…** ou **Esvaziar Lixeira…**, que pedem confirmação.
 - **Abrir ao iniciar a sessão:** menu **Bilhetes › Abrir ao Iniciar Sessão** (só na cópia instalada, veja abaixo).
 
 As notas são gravadas sozinhas, meio segundo depois de cada mudança e ao encerrar o app, em `~/Library/Application Support/Bilhetes/notes.json`. A versão anterior fica em `notes.json.bak`. Se o arquivo estragar, o app o guarda como `notes-unreadable-<data>.json` e abre a cópia anterior.

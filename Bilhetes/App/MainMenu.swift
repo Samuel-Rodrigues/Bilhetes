@@ -41,7 +41,7 @@ enum MainMenu {
         menu.addItem(.separator())
         // ⇧⌘⌫ instead of ⌘⌫: in a text view ⌘⌫ deletes to the start of the line.
         menu.addItem(item(
-            "Excluir Nota",
+            "Mover para a Lixeira",
             #selector(NoteWindowController.deleteNote(_:)),
             key: "\u{8}",
             modifiers: [.command, .shift]
@@ -107,6 +107,8 @@ enum MainMenu {
         menu.addItem(item("Expandir Todas", #selector(AppDelegate.expandAllNotes(_:))))
         menu.addItem(.separator())
         menu.addItem(item("Trazer Todas para a Frente", #selector(AppDelegate.bringAllNotesToFront(_:))))
+        menu.addItem(.separator())
+        menu.addItem(item("Lixeira", #selector(AppDelegate.showTrash(_:)), key: "\u{8}", modifiers: [.command, .option]))
         return menu
     }
 

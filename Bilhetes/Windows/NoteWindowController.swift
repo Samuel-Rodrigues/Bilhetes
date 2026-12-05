@@ -107,16 +107,8 @@ final class NoteWindowController: NSWindowController, NSWindowDelegate, NSMenuIt
 
     // MARK: Actions (also reached from the main menu through the responder chain)
 
+    /// Sends the note to the Trash (no confirmation: it can be restored, and ⌘Z brings it back).
     @objc func deleteNote(_ sender: Any?) {
-        if !note.isBlank {
-            let alert = NSAlert()
-            alert.messageText = "Excluir esta nota?"
-            alert.informativeText = "“\(note.title)” será apagada. Esta ação não pode ser desfeita."
-            let deleteButton = alert.addButton(withTitle: "Excluir")
-            deleteButton.hasDestructiveAction = true
-            alert.addButton(withTitle: "Cancelar")
-            guard alert.runModal() == .alertFirstButtonReturn else { return }
-        }
         onDelete(note)
     }
 

@@ -91,6 +91,7 @@ import Testing
         #expect(notes.first?.updatedAt == notes.first?.createdAt)
         #expect(notes.first?.isCollapsed == false)
         #expect(notes.first?.bubbleOrigin == nil)
+        #expect(notes.first?.deletedAt == nil)
     }
 
     @Test func unknownColorFallsBackToYellow() throws {

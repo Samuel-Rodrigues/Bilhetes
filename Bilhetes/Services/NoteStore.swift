@@ -17,6 +17,8 @@ final class NoteModel: Identifiable {
     fileprivate(set) var frame: CGRect
     fileprivate(set) var isCollapsed: Bool
     fileprivate(set) var bubbleOrigin: CGPoint?
+    /// Set while the note is in the Trash.
+    fileprivate(set) var deletedAt: Date?
 
     init(record: NoteRecord) {
         id = record.id
@@ -29,6 +31,7 @@ final class NoteModel: Identifiable {
         frame = record.frame.cgRect
         isCollapsed = record.isCollapsed
         bubbleOrigin = record.bubbleOrigin?.cgPoint
+        deletedAt = record.deletedAt
     }
 
     var record: NoteRecord {
@@ -41,7 +44,8 @@ final class NoteModel: Identifiable {
             isPinned: isPinned,
             frame: StoredRect(frame),
             isCollapsed: isCollapsed,
-            bubbleOrigin: bubbleOrigin.map(StoredPoint.init)
+            bubbleOrigin: bubbleOrigin.map(StoredPoint.init),
+            deletedAt: deletedAt
         )
     }
 
@@ -111,9 +115,15 @@ extension NoteModel {
 }
 
 /// Owns the notes and saves them to disk a short while after each change.
+///
+/// Deleted notes go to `trash` and stay there until deleted permanently from the Trash
+/// window; blank notes skip the Trash. Both lists are saved in the same file.
 @Observable
 final class NoteStore {
+    /// Notes on screen (expanded or as bubbles).
     private(set) var notes: [NoteModel]
+    /// Notes in the Trash, most recently deleted first.
+    private(set) var trash: [NoteModel]
 
     @ObservationIgnored private let persistence: NotePersistence
     @ObservationIgnored private var saveTask: Task<Void, Never>?
@@ -126,8 +136,10 @@ final class NoteStore {
     init(persistence: NotePersistence, preferences: UserDefaults = .standard) {
         self.persistence = persistence
         self.preferences = preferences
-        notes = persistence.load().map(NoteModel.init(record:))
-        Log.store.info("Loaded \(self.notes.count) note(s)")
+        let all = persistence.load().map(NoteModel.init(record:))
+        notes = all.filter { $0.deletedAt == nil }
+        trash = Self.sortedTrash(all.filter { $0.deletedAt != nil })
+        Log.store.info("Loaded \(self.notes.count) note(s), \(self.trash.count) in the Trash")
     }
 
     /// Color for new notes: the last one the user picked.
@@ -179,9 +191,48 @@ final class NoteStore {
         if note.apply(bubbleOrigin: origin) { markChanged() }
     }
 
-    func delete(_ note: NoteModel) {
+    /// Moves a note to the Trash; a blank note is deleted instead. Returns `true` when
+    /// the note went to the Trash.
+    @discardableResult
+    func moveToTrash(_ note: NoteModel, now: Date = .now) -> Bool {
+        guard notes.contains(where: { $0.id == note.id }) else { return false }
         notes.removeAll { $0.id == note.id }
+        defer { markChanged() }
+        if note.isBlank {
+            return false
+        }
+        note.deletedAt = now
+        trash = Self.sortedTrash(trash + [note])
+        return true
+    }
+
+    /// Brings a note back from the Trash, expanded. Returns `false` if it is not in the Trash.
+    @discardableResult
+    func restore(_ note: NoteModel) -> Bool {
+        guard trash.contains(where: { $0.id == note.id }) else { return false }
+        trash.removeAll { $0.id == note.id }
+        note.deletedAt = nil
+        note.isCollapsed = false
+        notes.append(note)
         markChanged()
+        return true
+    }
+
+    /// Deletes a note for good, from the screen or from the Trash.
+    func deletePermanently(_ note: NoteModel) {
+        notes.removeAll { $0.id == note.id }
+        trash.removeAll { $0.id == note.id }
+        markChanged()
+    }
+
+    func emptyTrash() {
+        guard !trash.isEmpty else { return }
+        trash.removeAll()
+        markChanged()
+    }
+
+    private static func sortedTrash(_ notes: [NoteModel]) -> [NoteModel] {
+        notes.sorted { ($0.deletedAt ?? .distantPast) > ($1.deletedAt ?? .distantPast) }
     }
 
     /// Writes pending changes right away (used on quit and by tests).
@@ -190,7 +241,7 @@ final class NoteStore {
         saveTask = nil
         guard hasUnsavedChanges else { return }
         do {
-            try persistence.save(notes.map(\.record))
+            try persistence.save((notes + trash).map(\.record))
             hasUnsavedChanges = false
         } catch {
             Log.store.error("Save failed: \(error.localizedDescription, privacy: .public)")

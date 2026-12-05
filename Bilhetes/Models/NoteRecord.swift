@@ -15,6 +15,8 @@ nonisolated struct NoteRecord: Codable, Equatable, Sendable, Identifiable {
     var isCollapsed: Bool
     /// Where the user last dragged the bubble; `nil` puts it at a corner of the note.
     var bubbleOrigin: StoredPoint?
+    /// When the note went to the Trash; `nil` for notes on screen.
+    var deletedAt: Date?
 
     /// Plain text of the document. Also written to the file, so it stays readable by hand
     /// and loadable by versions without formatting.
@@ -30,7 +32,8 @@ nonisolated struct NoteRecord: Codable, Equatable, Sendable, Identifiable {
         isPinned: Bool = false,
         frame: StoredRect,
         isCollapsed: Bool = false,
-        bubbleOrigin: StoredPoint? = nil
+        bubbleOrigin: StoredPoint? = nil,
+        deletedAt: Date? = nil
     ) {
         self.id = id
         self.createdAt = createdAt
@@ -41,10 +44,11 @@ nonisolated struct NoteRecord: Codable, Equatable, Sendable, Identifiable {
         self.frame = frame
         self.isCollapsed = isCollapsed
         self.bubbleOrigin = bubbleOrigin
+        self.deletedAt = deletedAt
     }
 
     private enum CodingKeys: String, CodingKey {
-        case id, createdAt, updatedAt, text, document, color, isPinned, frame, isCollapsed, bubbleOrigin
+        case id, createdAt, updatedAt, text, document, color, isPinned, frame, isCollapsed, bubbleOrigin, deletedAt
     }
 
     // Fields added in later versions must be optional when decoding, so older files still load.
@@ -60,6 +64,7 @@ nonisolated struct NoteRecord: Codable, Equatable, Sendable, Identifiable {
         frame = try container.decode(StoredRect.self, forKey: .frame)
         isCollapsed = try container.decodeIfPresent(Bool.self, forKey: .isCollapsed) ?? false
         bubbleOrigin = try? container.decodeIfPresent(StoredPoint.self, forKey: .bubbleOrigin)
+        deletedAt = try container.decodeIfPresent(Date.self, forKey: .deletedAt)
     }
 
     func encode(to encoder: any Encoder) throws {
@@ -74,6 +79,7 @@ nonisolated struct NoteRecord: Codable, Equatable, Sendable, Identifiable {
         try container.encode(frame, forKey: .frame)
         try container.encode(isCollapsed, forKey: .isCollapsed)
         try container.encodeIfPresent(bubbleOrigin, forKey: .bubbleOrigin)
+        try container.encodeIfPresent(deletedAt, forKey: .deletedAt)
     }
 }
 
