@@ -1,0 +1,85 @@
+import AppKit
+
+/// Main menu built in code (no storyboard). Note actions use a nil target and reach the
+/// key note's `NoteWindowController` through the responder chain, so they are disabled
+/// when no note is in front.
+enum MainMenu {
+    static let windowMenuTitle = "Janela"
+
+    static func make() -> NSMenu {
+        let main = NSMenu()
+        main.addItem(submenu(appMenu(), title: "Bilhetes"))
+        main.addItem(submenu(fileMenu(), title: "Arquivo"))
+        main.addItem(submenu(editMenu(), title: "Editar"))
+        main.addItem(submenu(windowMenu(), title: windowMenuTitle))
+        return main
+    }
+
+    private static func appMenu() -> NSMenu {
+        let menu = NSMenu(title: "Bilhetes")
+        menu.addItem(item("Sobre o Bilhetes", #selector(NSApplication.orderFrontStandardAboutPanel(_:))))
+        menu.addItem(.separator())
+        let services = NSMenu(title: "Serviços")
+        NSApp.servicesMenu = services
+        menu.addItem(submenu(services, title: "Serviços"))
+        menu.addItem(.separator())
+        menu.addItem(item("Ocultar Bilhetes", #selector(NSApplication.hide(_:)), key: "h"))
+        menu.addItem(item("Ocultar Outros", #selector(NSApplication.hideOtherApplications(_:)), key: "h", modifiers: [.command, .option]))
+        menu.addItem(item("Mostrar Tudo", #selector(NSApplication.unhideAllApplications(_:))))
+        menu.addItem(.separator())
+        menu.addItem(item("Encerrar Bilhetes", #selector(NSApplication.terminate(_:)), key: "q"))
+        return menu
+    }
+
+    private static func fileMenu() -> NSMenu {
+        let menu = NSMenu(title: "Arquivo")
+        menu.addItem(item("Nova Nota", #selector(AppDelegate.newNote(_:)), key: "n"))
+        menu.addItem(.separator())
+        // ⇧⌘⌫ instead of ⌘⌫: in a text view ⌘⌫ deletes to the start of the line.
+        menu.addItem(item(
+            "Excluir Nota",
+            #selector(NoteWindowController.deleteNote(_:)),
+            key: "\u{8}",
+            modifiers: [.command, .shift]
+        ))
+        return menu
+    }
+
+    private static func editMenu() -> NSMenu {
+        let menu = NSMenu(title: "Editar")
+        menu.addItem(item("Desfazer", Selector(("undo:")), key: "z"))
+        menu.addItem(item("Refazer", Selector(("redo:")), key: "z", modifiers: [.command, .shift]))
+        menu.addItem(.separator())
+        menu.addItem(item("Recortar", #selector(NSText.cut(_:)), key: "x"))
+        menu.addItem(item("Copiar", #selector(NSText.copy(_:)), key: "c"))
+        menu.addItem(item("Colar", #selector(NSText.paste(_:)), key: "v"))
+        menu.addItem(item("Apagar", #selector(NSText.delete(_:))))
+        menu.addItem(item("Selecionar Tudo", #selector(NSText.selectAll(_:)), key: "a"))
+        return menu
+    }
+
+    private static func windowMenu() -> NSMenu {
+        // AppKit fills this menu ("Organizar em Primeiro Plano", tiling and the note
+        // windows by title) because it is `NSApp.windowsMenu`.
+        NSMenu(title: windowMenuTitle)
+    }
+
+    private static func submenu(_ menu: NSMenu, title: String) -> NSMenuItem {
+        let item = NSMenuItem(title: title, action: nil, keyEquivalent: "")
+        item.submenu = menu
+        return item
+    }
+
+    private static func item(
+        _ title: String,
+        _ action: Selector,
+        key: String = "",
+        modifiers: NSEvent.ModifierFlags = .command
+    ) -> NSMenuItem {
+        let item = NSMenuItem(title: title, action: action, keyEquivalent: key)
+        if !key.isEmpty {
+            item.keyEquivalentModifierMask = modifiers
+        }
+        return item
+    }
+}

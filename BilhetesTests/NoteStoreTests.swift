@@ -1,0 +1,90 @@
+import CoreGraphics
+import Foundation
+import Testing
+@testable import Bilhetes
+
+@MainActor
+@Suite struct NoteStoreTests {
+    @Test func loadsWhatIsOnDisk() throws {
+        let folder = try TemporaryDirectory()
+        try folder.persistence.save([sampleRecord()])
+        let store = NoteStore(persistence: folder.persistence)
+        #expect(store.notes.map(\.record) == [sampleRecord()].map { record in
+            var copy = record
+            copy.id = store.notes[0].id
+            return copy
+        })
+    }
+
+    @Test func changesAreSavedOnSaveNow() throws {
+        let folder = try TemporaryDirectory()
+        let store = NoteStore(persistence: folder.persistence)
+        let note = store.createNote(frame: CGRect(x: 10, y: 20, width: 240, height: 220), now: date(0))
+        store.setText("Ligar para o dentista", of: note, now: date(30))
+        store.setFrame(CGRect(x: 50, y: 60, width: 300, height: 200), of: note)
+        #expect(store.hasUnsavedChanges)
+
+        store.saveNow()
+        #expect(!store.hasUnsavedChanges)
+
+        let saved = try #require(folder.persistence.load().first)
+        #expect(saved.text == "Ligar para o dentista")
+        #expect(saved.updatedAt == date(30))
+        #expect(saved.frame == StoredRect(x: 50, y: 60, width: 300, height: 200))
+    }
+
+    @Test func movingDoesNotChangeTheEditDate() throws {
+        let folder = try TemporaryDirectory()
+        let store = NoteStore(persistence: folder.persistence)
+        let note = store.createNote(frame: .zero, now: date(0))
+        store.setFrame(CGRect(x: 1, y: 1, width: 200, height: 200), of: note)
+        #expect(note.updatedAt == date(0))
+    }
+
+    @Test func sameValueIsNotAChange() throws {
+        let folder = try TemporaryDirectory()
+        let store = NoteStore(persistence: folder.persistence)
+        let note = store.createNote(frame: CGRect(x: 1, y: 1, width: 200, height: 200), now: date(0))
+        store.saveNow()
+
+        store.setText("", of: note, now: date(99))
+        store.setFrame(CGRect(x: 1, y: 1, width: 200, height: 200), of: note)
+        #expect(!store.hasUnsavedChanges)
+        #expect(note.updatedAt == date(0))
+    }
+
+    @Test func deleteRemovesFromDisk() throws {
+        let folder = try TemporaryDirectory()
+        let store = NoteStore(persistence: folder.persistence)
+        let keep = store.createNote(frame: .zero)
+        let drop = store.createNote(frame: .zero)
+        store.delete(drop)
+        store.saveNow()
+        #expect(folder.persistence.load().map(\.id) == [keep.id])
+    }
+
+    @Test func debouncedSaveHappensAfterTheDelay() async throws {
+        let folder = try TemporaryDirectory()
+        let store = NoteStore(persistence: folder.persistence)
+        store.saveDelay = .milliseconds(20)
+        store.createNote(frame: .zero)
+        #expect(folder.persistence.load().isEmpty)
+
+        for _ in 0..<100 where store.hasUnsavedChanges {
+            try await Task.sleep(for: .milliseconds(10))
+        }
+        #expect(folder.persistence.load().count == 1)
+    }
+
+    @Test func titleIsTheFirstNonEmptyLine() throws {
+        let folder = try TemporaryDirectory()
+        let store = NoteStore(persistence: folder.persistence)
+        let note = store.createNote(frame: .zero)
+        #expect(note.title == "Nota vazia")
+        #expect(note.isBlank)
+
+        store.setText("\n   \n  Mercado  \nleite", of: note)
+        #expect(note.title == "Mercado")
+        #expect(!note.isBlank)
+    }
+}

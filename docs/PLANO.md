@@ -1,0 +1,97 @@
+# Bilhetes — plano
+
+App nativo para macOS de notas adesivas: cada nota é uma janelinha flutuante na tela, que você edita direto, arrasta, redimensiona, fixa por cima das outras janelas e recolhe para uma bolinha colorida.
+
+> Nome provisório: **Bilhetes** (evitei "Post-it", que é marca registrada da 3M). Dá para trocar antes da etapa 1.
+
+## Decisões já tomadas (05/12/2026)
+
+| Tema | Decisão |
+|---|---|
+| Tipo | Janelas flutuantes próprias (`NSWindow` com barra de título oculta), não WidgetKit: widget nativo não aceita digitação. |
+| Camada | Por nota: com alfinete = sempre por cima (`.floating`); sem alfinete = janela normal. |
+| Minimizar | A nota vira uma **bolinha flutuante** com a cor dela, que pode ser arrastada; clique expande de volta. |
+| V1 | Cores por nota e formatação básica (negrito, itálico, lista com marcador, checklist). |
+| Fora da V1 | Ícone na barra de menus, atalho global, sincronização via iCloud. |
+
+## Base técnica (igual ao MacPulse)
+
+- Swift 6 com concorrência estrita, SwiftUI nas views, AppKit nas janelas e no editor de texto. Mínimo macOS 14; APIs do macOS 26 só com `if #available` e alternativa.
+- `Bilhetes.xcodeproj` escrito à mão, com pastas sincronizadas; esquema compartilhado; testes com Swift Testing.
+- `MACOSX_DEPLOYMENT_TARGET = 14.0`, `SWIFT_VERSION = 6.0`, `SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor`, sem App Sandbox / Hardened Runtime, assinatura local (`CODE_SIGN_IDENTITY = "-"`).
+- Bundle ID `com.samuelrodrigues.Bilhetes` (também subsystem do `os.Logger`).
+- Sem dependências de terceiros. Interface em português do Brasil; código e comentários em inglês.
+- **App com ícone no Dock** (não `LSUIElement`), já que não haverá ícone na barra de menus: é por ele e pelo menu principal que se cria nota e se mostram as notas. Fechar/recolher todas as notas não encerra o app.
+
+## Comportamento
+
+### Nota expandida
+- Janela sem moldura, cantos arredondados, sombra leve, fundo na cor da nota. Arrasta-se pela faixa do topo; redimensiona pelas bordas (mínimo ~160×120 pt).
+- A faixa do topo mostra os controles só com o mouse em cima: **alfinete**, **cor**, **recolher** (vira bolinha), **+** (nova nota ao lado) e **excluir**.
+- Excluir pede confirmação se a nota tiver texto.
+- Clicar na nota a ativa para digitar (painel que pode virar `key`), sem trazer as outras notas junto.
+
+### Bolinha (nota recolhida)
+- Círculo de ~40 pt com a cor da nota e a inicial da primeira palavra; ao passar o mouse, dica com a primeira linha.
+- Arrastar move; clique (sem arrastar, limiar de ~3 pt) expande a nota a partir da posição da bolinha, ajustada para caber na tela.
+- Bolinha e nota expandida guardam posições próprias. A bolinha respeita o alfinete da nota.
+
+### Cores
+Amarelo (padrão), laranja, rosa, roxo, azul, verde, cinza, cada uma com variante para o modo escuro. Nova nota usa a última cor escolhida.
+
+### Formatação
+- ⌘B negrito, ⌘I itálico, ⌘⇧7 lista com marcador, ⌘⇧L checklist (mesmos atalhos do app Notas).
+- Return continua a lista; Return num item vazio sai da lista. Clique na caixinha marca/desmarca (item marcado fica riscado e esmaecido).
+- Colar traz só texto (mantendo negrito/itálico), sem fontes e cores de fora.
+
+### Menu principal
+- **Arquivo:** Nova nota (⌘N), Excluir nota (⇧⌘⌫; ⌘⌫ fica com o texto, onde apaga até o início da linha).
+- **Formatar:** Negrito, Itálico, Lista, Checklist.
+- **Janela:** Recolher nota (⌘M), Recolher todas, Expandir todas, e os itens do AppKit (Organizar em Primeiro Plano e a lista das notas pela primeira linha).
+- **App:** Abrir ao iniciar sessão (`SMAppService.mainApp`).
+- Clicar no ícone do Dock sem nenhuma nota visível traz todas para frente; sem nenhuma nota, cria uma.
+
+### Telas e Spaces
+- A posição é salva junto com a tela em que a nota está. Se aquela tela não existir mais ao abrir, a nota vai para a tela principal, dentro da área visível.
+- Nota fixada aparece em todas as mesas (Spaces); nota solta fica na mesa onde está (ver questões em aberto).
+
+## Arquitetura
+
+```
+Bilhetes/
+  App/        BilhetesApp (main), AppDelegate, MainMenu
+  Models/     Note, NoteColor, NoteState, NoteDocument (parágrafos e trechos)
+  Services/   NoteStore (@Observable), NotePersistence (JSON em disco), LoginItem
+  Text/       DocumentConverter (NoteDocument ⇄ NSAttributedString), ListEditing, ChecklistAttachment
+  Windows/    NoteWindowController, NotePanel, BubblePanel, ScreenPlacement
+  Views/      NoteView, NoteHeaderView, BubbleView, ColorPicker, RichTextView (NSViewRepresentable)
+BilhetesTests/
+```
+
+- **Modelo próprio para o conteúdo**, não RTF: `NoteDocument` = lista de parágrafos (`texto`, `marcador`, `checklist(marcado)`), cada um com trechos (`texto`, `negrito`, `itálico`). É `Codable`, testável e não perde as caixinhas da checklist (RTF não guarda anexos personalizados).
+- **Editor:** `NSTextView` com TextKit 1 dentro de um `NSViewRepresentable`. O `TextEditor` do SwiftUI no macOS 14 não tem texto formatado, e anexos clicáveis (caixinhas) são mais simples e estáveis no TextKit 1.
+- **Janelas:** um `NoteWindowController` por nota, alternando entre a janela da nota e a da bolinha. Nível `.floating` ou `.normal` conforme o alfinete.
+- **Persistência:** `~/Library/Application Support/Bilhetes/notes.json`, gravação atômica com espera de ~0,5 s após a última mudança, gravação ao encerrar e cópia da versão anterior (`notes.json.bak`). Por nota: id, datas, cor, alfinete, estado (expandida/bolinha), quadro expandido, origem da bolinha, tela, documento.
+- **Cálculos puros separados** (posição na tela, conversão do documento, regras de lista) para testes sem janela.
+
+## Orçamento
+
+- 0% de CPU parado (sem timers; nada roda sem interação além da gravação após editar).
+- < 50 MB na coluna "Memória" do Monitor de Atividade com 10 notas abertas.
+
+## Etapas
+
+Ao fim de cada uma: compilar sem warnings, rodar os testes, commit e parar com um resumo (feito, verificado, o que testar à mão). Só seguir depois do seu OK.
+
+1. **Esqueleto.** Projeto Xcode, app no Dock com menu principal, ⌘N cria nota com texto simples numa janela própria, mover/redimensionar, salvar e restaurar notas e posições. Testes da persistência.
+2. **Aparência e controles.** Faixa do topo com controles ao passar o mouse, cores e modo escuro, alfinete (nível da janela), excluir com confirmação, menu Janela com a lista de notas.
+3. **Bolinha.** Recolher/expandir, arrastar × clicar, posições separadas, Recolher/Expandir todas, ajuste à tela e vários monitores. Testes de posicionamento.
+4. **Formatação.** `NoteDocument` e conversor, negrito/itálico, lista com marcador, checklist clicável, regras do Return, colar texto limpo. Testes de ida e volta do conversor e das regras de lista.
+5. **Acabamento.** Abrir ao iniciar sessão, ícone do app, `scripts/instalar.sh` (copia para `/Applications`), README e CLAUDE.md, medição de CPU e memória.
+
+## Questões em aberto (com o padrão que vou usar se você não mudar)
+
+- **Nome:** Bilhetes.
+- **Spaces:** nota fixada aparece em todas as mesas; nota solta fica só na mesa dela.
+- **Bolinha:** cor + inicial da primeira palavra (alternativa: só a cor, ou um emoji escolhido por nota).
+- **Excluir:** confirmação quando há texto, sem lixeira (alternativa: lixeira com "Notas apagadas" por 30 dias).
