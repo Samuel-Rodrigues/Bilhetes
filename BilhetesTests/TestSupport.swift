@@ -16,6 +16,14 @@ final class TemporaryDirectory {
     }
 
     var persistence: NotePersistence { NotePersistence(directory: url) }
+
+    /// Preferences that never touch the app's real defaults.
+    let preferences = UserDefaults(suiteName: "BilhetesTests-\(UUID().uuidString)")!
+
+    @MainActor
+    func makeStore() -> NoteStore {
+        NoteStore(persistence: persistence, preferences: preferences)
+    }
 }
 
 /// Whole seconds, since ISO 8601 dates are stored without fractions.

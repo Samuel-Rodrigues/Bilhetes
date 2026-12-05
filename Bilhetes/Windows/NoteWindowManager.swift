@@ -22,9 +22,12 @@ final class NoteWindowManager {
         Log.windows.info("Opened \(self.store.notes.count) note window(s)")
     }
 
-    func newNote() {
-        let keyFrame = (NSApp.keyWindow as? NoteWindow)?.frame
-        let screen = NSApp.keyWindow?.screen ?? NSScreen.main
+    /// New note cascaded from `reference` (the note whose "+" was clicked) or from the
+    /// note in front.
+    func newNote(after reference: NoteModel? = nil) {
+        let referenceWindow = reference.flatMap { controllers[$0.id]?.window } ?? (NSApp.keyWindow as? NoteWindow)
+        let keyFrame = referenceWindow?.frame
+        let screen = referenceWindow?.screen ?? NSScreen.main
         let visibleFrame = screen?.visibleFrame ?? CGRect(x: 0, y: 0, width: 1440, height: 900)
         let frame = ScreenPlacement.newNoteFrame(
             after: keyFrame,
@@ -52,9 +55,12 @@ final class NoteWindowManager {
         if let existing = controllers[note.id] {
             return existing
         }
-        let controller = NoteWindowController(note: note, store: store) { [weak self] note in
-            self?.delete(note)
-        }
+        let controller = NoteWindowController(
+            note: note,
+            store: store,
+            requestNewNote: { [weak self] in self?.newNote(after: $0) },
+            onDelete: { [weak self] in self?.delete($0) }
+        )
         controllers[note.id] = controller
         return controller
     }

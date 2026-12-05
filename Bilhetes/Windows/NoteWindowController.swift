@@ -1,29 +1,40 @@
 import AppKit
 import os
 import SwiftUI
-import os
 
-/// One note on screen: owns its window and pushes text and frame changes to the store.
-final class NoteWindowController: NSWindowController, NSWindowDelegate {
+/// One note on screen: owns its window and pushes changes to the store.
+final class NoteWindowController: NSWindowController, NSWindowDelegate, NSMenuItemValidation {
     let note: NoteModel
     private let store: NoteStore
+    private let requestNewNote: (NoteModel) -> Void
     private let onDelete: (NoteModel) -> Void
 
-    init(note: NoteModel, store: NoteStore, onDelete: @escaping (NoteModel) -> Void) {
+    init(
+        note: NoteModel,
+        store: NoteStore,
+        requestNewNote: @escaping (NoteModel) -> Void,
+        onDelete: @escaping (NoteModel) -> Void
+    ) {
         self.note = note
         self.store = store
+        self.requestNewNote = requestNewNote
         self.onDelete = onDelete
         let window = NoteWindow(frame: note.frame)
         super.init(window: window)
 
         window.delegate = self
-        window.backgroundColor = note.color.background
-        let rootView = NoteView(note: note) { [weak self] text in
-            self?.textDidChange(text)
-        }
-        let hostingView = NSHostingView(rootView: rootView)
+        let actions = NoteActions(
+            textChanged: { [weak self] in self?.textDidChange($0) },
+            togglePin: { [weak self] in self?.togglePin(nil) },
+            setColor: { [weak self] in self?.apply(color: $0) },
+            newNote: { [weak self] in self?.newNoteBeside(nil) },
+            delete: { [weak self] in self?.deleteNote(nil) }
+        )
+        let hostingView = NoteHostingView(rootView: NoteView(note: note, actions: actions))
         hostingView.sizingOptions = []
         window.contentView = hostingView
+        applyColor()
+        applyPin()
         updateTitle()
     }
 
@@ -47,7 +58,7 @@ final class NoteWindowController: NSWindowController, NSWindowDelegate {
         window?.close()
     }
 
-    // MARK: Actions
+    // MARK: Actions (also reached from the main menu through the responder chain)
 
     @objc func deleteNote(_ sender: Any?) {
         if !note.isBlank {
@@ -60,6 +71,34 @@ final class NoteWindowController: NSWindowController, NSWindowDelegate {
             guard alert.runModal() == .alertFirstButtonReturn else { return }
         }
         onDelete(note)
+    }
+
+    @objc func togglePin(_ sender: Any?) {
+        store.setPinned(!note.isPinned, of: note)
+        applyPin()
+    }
+
+    /// Menu items carry the color's raw value in `representedObject`.
+    @objc func setNoteColor(_ sender: Any?) {
+        guard let raw = (sender as? NSMenuItem)?.representedObject as? String,
+              let color = NoteColor(rawValue: raw) else { return }
+        apply(color: color)
+    }
+
+    @objc func newNoteBeside(_ sender: Any?) {
+        requestNewNote(note)
+    }
+
+    func validateMenuItem(_ menuItem: NSMenuItem) -> Bool {
+        switch menuItem.action {
+        case #selector(togglePin(_:)):
+            menuItem.state = note.isPinned ? .on : .off
+        case #selector(setNoteColor(_:)):
+            menuItem.state = (menuItem.representedObject as? String) == note.color.rawValue ? .on : .off
+        default:
+            break
+        }
+        return true
     }
 
     // MARK: NSWindowDelegate
@@ -86,6 +125,25 @@ final class NoteWindowController: NSWindowController, NSWindowDelegate {
         updateTitle()
     }
 
+    private func apply(color: NoteColor) {
+        store.setColor(color, of: note)
+        applyColor()
+    }
+
+    private func applyColor() {
+        window?.backgroundColor = note.color.background
+    }
+
+    /// Pinned: above other windows, on every Space and over full-screen apps.
+    private func applyPin() {
+        guard let window else { return }
+        window.level = note.isPinned ? .floating : .normal
+        window.collectionBehavior = note.isPinned
+            ? [.canJoinAllSpaces, .fullScreenAuxiliary]
+            : [.managed, .fullScreenNone]
+        Log.windows.debug("Note \(self.note.id, privacy: .public) pinned: \(self.note.isPinned)")
+    }
+
     private func saveFrame() {
         guard let window else { return }
         store.setFrame(window.frame, of: note)
@@ -99,6 +157,11 @@ final class NoteWindowController: NSWindowController, NSWindowDelegate {
         guard let window, let textView = window.contentView?.firstDescendant(of: NSTextView.self) else { return }
         window.makeFirstResponder(textView)
     }
+}
+
+/// Lets the header buttons work on the first click, even when the note is not in front.
+final class NoteHostingView<Content: View>: NSHostingView<Content> {
+    override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
 }
 
 extension NSView {

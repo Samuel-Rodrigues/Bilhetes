@@ -11,6 +11,7 @@ enum MainMenu {
         main.addItem(submenu(appMenu(), title: "Bilhetes"))
         main.addItem(submenu(fileMenu(), title: "Arquivo"))
         main.addItem(submenu(editMenu(), title: "Editar"))
+        main.addItem(submenu(noteMenu(), title: "Nota"))
         main.addItem(submenu(windowMenu(), title: windowMenuTitle))
         return main
     }
@@ -55,6 +56,25 @@ enum MainMenu {
         menu.addItem(item("Colar", #selector(NSText.paste(_:)), key: "v"))
         menu.addItem(item("Apagar", #selector(NSText.delete(_:))))
         menu.addItem(item("Selecionar Tudo", #selector(NSText.selectAll(_:)), key: "a"))
+        return menu
+    }
+
+    private static func noteMenu() -> NSMenu {
+        let menu = NSMenu(title: "Nota")
+        menu.addItem(item(
+            "Manter por Cima",
+            #selector(NoteWindowController.togglePin(_:)),
+            key: "p",
+            modifiers: [.command, .option]
+        ))
+        let colors = NSMenu(title: "Cor")
+        for color in NoteColor.allCases {
+            let colorItem = item(color.displayName, #selector(NoteWindowController.setNoteColor(_:)))
+            colorItem.representedObject = color.rawValue
+            colorItem.image = color.swatch()
+            colors.addItem(colorItem)
+        }
+        menu.addItem(submenu(colors, title: "Cor"))
         return menu
     }
 

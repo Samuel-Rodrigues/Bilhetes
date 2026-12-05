@@ -1,20 +1,31 @@
 import SwiftUI
 
-/// Content of a note window: a header strip (drag area for now; controls come in stage 2)
-/// and the text.
+/// What the note's controls ask the window controller to do.
+struct NoteActions {
+    var textChanged: (String) -> Void
+    var togglePin: () -> Void
+    var setColor: (NoteColor) -> Void
+    var newNote: () -> Void
+    var delete: () -> Void
+}
+
+/// Content of a note window: the header strip (drag area and controls) and the text.
 struct NoteView: View {
     static let headerHeight: CGFloat = 28
 
     let note: NoteModel
-    let onTextChange: (String) -> Void
+    let actions: NoteActions
+
+    @State private var isHovering = false
 
     var body: some View {
         VStack(spacing: 0) {
-            WindowDragArea()
+            NoteHeaderView(note: note, actions: actions, isHovering: isHovering)
                 .frame(height: Self.headerHeight)
-            NoteTextView(initialText: note.text, onChange: onTextChange)
+            NoteTextView(initialText: note.text, onChange: actions.textChanged)
         }
         .background(Color(nsColor: note.color.background))
         .ignoresSafeArea()
+        .onHover { isHovering = $0 }
     }
 }

@@ -67,6 +67,20 @@ extension NoteModel {
         frame = newFrame
         return true
     }
+
+    fileprivate func apply(color newColor: NoteColor, at date: Date) -> Bool {
+        guard newColor != color else { return false }
+        color = newColor
+        updatedAt = date
+        return true
+    }
+
+    /// Pinning is a window setting, not an edit: `updatedAt` stays.
+    fileprivate func apply(pinned newValue: Bool) -> Bool {
+        guard newValue != isPinned else { return false }
+        isPinned = newValue
+        return true
+    }
 }
 
 /// Owns the notes and saves them to disk a short while after each change.
@@ -78,11 +92,20 @@ final class NoteStore {
     @ObservationIgnored private var saveTask: Task<Void, Never>?
     @ObservationIgnored private(set) var hasUnsavedChanges = false
     @ObservationIgnored var saveDelay: Duration = .milliseconds(500)
+    @ObservationIgnored private let preferences: UserDefaults
 
-    init(persistence: NotePersistence) {
+    private static let lastColorKey = "lastNoteColor"
+
+    init(persistence: NotePersistence, preferences: UserDefaults = .standard) {
         self.persistence = persistence
+        self.preferences = preferences
         notes = persistence.load().map(NoteModel.init(record:))
         Log.store.info("Loaded \(self.notes.count) note(s)")
+    }
+
+    /// Color for new notes: the last one the user picked.
+    var lastColor: NoteColor {
+        preferences.string(forKey: Self.lastColorKey).flatMap(NoteColor.init(rawValue:)) ?? .yellow
     }
 
     func note(id: UUID) -> NoteModel? {
@@ -90,8 +113,9 @@ final class NoteStore {
     }
 
     @discardableResult
-    func createNote(frame: CGRect, color: NoteColor = .yellow, now: Date = .now) -> NoteModel {
-        let note = NoteModel(record: NoteRecord(createdAt: now, updatedAt: now, color: color, frame: StoredRect(frame)))
+    func createNote(frame: CGRect, color: NoteColor? = nil, now: Date = .now) -> NoteModel {
+        let record = NoteRecord(createdAt: now, updatedAt: now, color: color ?? lastColor, frame: StoredRect(frame))
+        let note = NoteModel(record: record)
         notes.append(note)
         markChanged()
         return note
@@ -103,6 +127,15 @@ final class NoteStore {
 
     func setFrame(_ frame: CGRect, of note: NoteModel) {
         if note.apply(frame: frame) { markChanged() }
+    }
+
+    func setColor(_ color: NoteColor, of note: NoteModel, now: Date = .now) {
+        preferences.set(color.rawValue, forKey: Self.lastColorKey)
+        if note.apply(color: color, at: now) { markChanged() }
+    }
+
+    func setPinned(_ pinned: Bool, of note: NoteModel) {
+        if note.apply(pinned: pinned) { markChanged() }
     }
 
     func delete(_ note: NoteModel) {

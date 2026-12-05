@@ -27,7 +27,7 @@ App nativo para macOS de notas adesivas: cada nota é uma janelinha flutuante na
 
 ### Nota expandida
 - Janela sem moldura, cantos arredondados, sombra leve, fundo na cor da nota. Arrasta-se pela faixa do topo; redimensiona pelas bordas (mínimo ~160×120 pt).
-- A faixa do topo mostra os controles só com o mouse em cima: **alfinete**, **cor**, **recolher** (vira bolinha), **+** (nova nota ao lado) e **excluir**.
+- A faixa do topo mostra os controles só com o mouse em cima: **alfinete** (à esquerda; numa nota fixada fica sempre visível, esmaecido), **cor** (popover com as 7 cores), **recolher** (vira bolinha, etapa 3), **+** (nova nota ao lado) e **excluir**. Os botões funcionam no primeiro clique, mesmo com a nota em segundo plano.
 - Excluir pede confirmação se a nota tiver texto.
 - Clicar na nota a ativa para digitar (painel que pode virar `key`), sem trazer as outras notas junto.
 
@@ -46,6 +46,7 @@ Amarelo (padrão), laranja, rosa, roxo, azul, verde, cinza, cada uma com variant
 
 ### Menu principal
 - **Arquivo:** Nova nota (⌘N), Excluir nota (⇧⌘⌫; ⌘⌫ fica com o texto, onde apaga até o início da linha).
+- **Nota:** Manter por Cima (⌥⌘P), Cor ▸ (com a cor atual marcada).
 - **Formatar:** Negrito, Itálico, Lista, Checklist.
 - **Janela:** Recolher nota (⌘M), Recolher todas, Expandir todas, e os itens do AppKit (Organizar em Primeiro Plano e a lista das notas pela primeira linha).
 - **App:** Abrir ao iniciar sessão (`SMAppService.mainApp`).
@@ -92,6 +93,6 @@ Ao fim de cada uma: compilar sem warnings, rodar os testes, commit e parar com u
 ## Questões em aberto (com o padrão que vou usar se você não mudar)
 
 - **Nome:** Bilhetes.
-- **Spaces:** nota fixada aparece em todas as mesas; nota solta fica só na mesa dela.
+- **Spaces (implementado na etapa 2):** nota fixada aparece em todas as mesas e sobre apps em tela cheia; nota solta fica só na mesa dela.
 - **Bolinha:** cor + inicial da primeira palavra (alternativa: só a cor, ou um emoji escolhido por nota).
 - **Excluir:** confirmação quando há texto, sem lixeira (alternativa: lixeira com "Notas apagadas" por 30 dias).

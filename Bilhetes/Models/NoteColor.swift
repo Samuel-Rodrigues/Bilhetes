@@ -13,6 +13,34 @@ nonisolated enum NoteColor: String, Codable, CaseIterable, Sendable {
         }
     }
 
+    var displayName: String {
+        switch self {
+        case .yellow: "Amarelo"
+        case .orange: "Laranja"
+        case .pink: "Rosa"
+        case .purple: "Roxo"
+        case .blue: "Azul"
+        case .green: "Verde"
+        case .gray: "Cinza"
+        }
+    }
+
+    /// Small filled circle for menus, drawn in the current appearance.
+    func swatch(diameter: CGFloat = 12) -> NSImage {
+        let fill = background
+        let image = NSImage(size: NSSize(width: diameter, height: diameter), flipped: false) { rect in
+            let circle = NSBezierPath(ovalIn: rect.insetBy(dx: 0.5, dy: 0.5))
+            fill.setFill()
+            circle.fill()
+            NSColor.separatorColor.setStroke()
+            circle.lineWidth = 1
+            circle.stroke()
+            return true
+        }
+        image.accessibilityDescription = displayName
+        return image
+    }
+
     private var hexes: (light: UInt32, dark: UInt32) {
         switch self {
         case .yellow: (0xFFF4A8, 0x5C5222)
