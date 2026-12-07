@@ -82,7 +82,7 @@ O usuário escolheu CloudKit (opção 2) em vez de uma pasta no iCloud Drive. Se
 
 **Distribuição para qualquer Mac (decisão de 07/12/2026):** o usuário quer copiar o mesmo app para qualquer MacBook, sem compilar em cada um. O app instalado/distribuído é assinado com **Developer ID** (perfil de distribuição direta, vale para qualquer Mac), com hardened runtime e notarização, e usa o CloudKit de **produção**; builds de teste continuam no ambiente de desenvolvimento. Cada pessoa usa o iCloud conectado no próprio Mac (banco privado dela); sem conta, o app funciona só local. A estrutura do registro `Note` foi publicada em produção pelo CloudKit Console e daqui para frente **só pode ganhar campos** (nunca remover ou mudar o tipo de um campo existente).
 
-Etapas da distribuição: (D1) Developer ID, hardened runtime, estado de sincronização por ambiente — feita; (D2) publicar o esquema em produção (usuário, no CloudKit Console) e instalar aqui; (D3) notarização e `scripts/distribuir.sh` gerando um zip para qualquer Mac.
+Etapas da distribuição: (D1) Developer ID, hardened runtime, estado de sincronização por ambiente — feita; (D2) publicar o esquema em produção — feita em 07/12/2026 pelo CloudKit Console (tipo `Note`, 8 campos, 19 índices, papéis padrão), app de produção instalado aqui e sincronizando; (D3) notarização e `scripts/distribuir.sh` gerando um zip para qualquer Mac.
 
 Etapas:
 1. **Assinatura e iCloud** (feita em 07/12/2026): time, entitlements em `Config/Bilhetes.entitlements`, container e push funcionando; `Bilhetes --cloud-check` testa a conta e o container sem abrir janelas.
