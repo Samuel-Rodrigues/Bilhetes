@@ -24,7 +24,15 @@ As notas são gravadas sozinhas, meio segundo depois de cada mudança e ao encer
 - macOS 14 ou mais novo.
 - Xcode 26 ou mais novo para compilar (testado com o Xcode 27.2 no macOS 26.6).
 
-## Instalar
+## Instalar em outros Macs (sem compilar)
+
+```bash
+scripts/distribuir.sh
+```
+
+Gera `dist/Bilhetes.zip`: o app assinado com Developer ID e notarizado pela Apple. Copie o zip para qualquer Mac com macOS 14 ou mais novo, descompacte e arraste o Bilhetes para Aplicativos; ele abre sem aviso de segurança. O app não leva notas nem configurações: no Mac novo ele usa o iCloud conectado ali e baixa as notas sozinho. `scripts/distribuir.sh --instalar` também instala a cópia notarizada neste Mac.
+
+## Instalar neste Mac
 
 ```bash
 scripts/instalar.sh --abrir

@@ -34,6 +34,8 @@ final class CloudSync: CKSyncEngineDelegate {
     /// Changes from other Macs, for the windows.
     var onRemoteChanges: ([RemoteChange]) -> Void = { _ in }
     var onStatusChange: (SyncStatus) -> Void = { _ in }
+    /// Called once, when the sync started at launch has finished (or found no account).
+    var onFirstSyncFinished: () -> Void = {}
     private(set) var status: SyncStatus = .starting {
         didSet {
             if status != oldValue { onStatusChange(status) }
@@ -84,6 +86,8 @@ final class CloudSync: CKSyncEngineDelegate {
         if automatic {
             Task {
                 await refreshAccountStatus()
+                onFirstSyncFinished()
+                onFirstSyncFinished = {}
             }
         }
     }

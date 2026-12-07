@@ -38,7 +38,30 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
             Log.sync.info("Sync off for this run")
         }
         if store.notes.isEmpty {
+            createFirstNoteUnlessSyncBringsSome(store: store, manager: manager)
+        }
+    }
+
+    /// On a Mac with no notes (e.g. the app was just copied here) the notes may be on
+    /// their way from iCloud: wait for the first sync (at most a few seconds) and create
+    /// a blank note only if there is still none.
+    private func createFirstNoteUnlessSyncBringsSome(store: NoteStore, manager: NoteWindowManager) {
+        guard let sync else {
             manager.newNote()
+            return
+        }
+        var decided = false
+        let decide = {
+            guard !decided else { return }
+            decided = true
+            if store.notes.isEmpty {
+                manager.newNote()
+            }
+        }
+        sync.onFirstSyncFinished = decide
+        Task {
+            try? await Task.sleep(for: .seconds(8))
+            decide()
         }
     }
 
