@@ -67,6 +67,24 @@ Amarelo (padrão), laranja, rosa, roxo, azul, verde, cinza, cada uma com variant
 - A posição é salva junto com a tela em que a nota está. Se aquela tela não existir mais ao abrir, a nota vai para a tela principal, dentro da área visível.
 - Nota fixada aparece em todas as mesas (Spaces); nota solta fica na mesa onde está (ver questões em aberto).
 
+## Sincronização entre Macs via CloudKit (decisões de 07/12/2026)
+
+O usuário escolheu CloudKit (opção 2) em vez de uma pasta no iCloud Drive. Sem login no app: vale a conta do iCloud conectada em cada Mac (mesmo Apple ID e iCloud ligado nos dois).
+
+- **Assinatura:** o app deixa de ser assinado só localmente e passa a usar o time pago individual `UD9LSJAYDC` (Apple Development, assinatura automática), com o container `iCloud.com.samuelrodrigues.Bilhetes` e push. O Xcode registrou este Mac no time e criou App ID, container (permanente) e perfil, com autorização do usuário. Cada Mac que for rodar o app precisa estar registrado no time; isso acontece ao compilar nele com `scripts/instalar.sh`. Ambiente do CloudKit: Development (os dois Macs usam builds de desenvolvimento).
+- **O que sincroniza:** texto e formatação, cor, alfinete, Lixeira (apagar, recuperar, apagar de vez, esvaziar).
+- **O que fica em cada Mac:** posição, tamanho, recolhida/expandida e posição da bolinha (as telas são diferentes). Nota nova vinda do outro Mac aparece no centro da tela principal, em cascata.
+- **Conflito** (mesma nota editada nos dois Macs antes de sincronizar): fica a versão editada por último; a outra, se o texto for diferente, vira uma nota na Lixeira, para nada se perder.
+- **Nota aberta mudada no outro Mac:** o texto é atualizado na tela, exceto se você estiver digitando nela naquele momento (aí a sua edição, mais nova, prevalece).
+- **Sem internet:** as mudanças ficam na fila e vão quando a conexão voltar.
+- **Conta:** sair do iCloud ou trocar de conta nunca apaga notas locais; o app só para de sincronizar e mostra isso no menu.
+- **Menu:** Bilhetes › Sincronização mostra o estado (ativa, sem conta do iCloud, erro) e tem "Sincronizar Agora".
+
+Etapas:
+1. **Assinatura e iCloud** (feita em 07/12/2026): time, entitlements em `Config/Bilhetes.entitlements`, container e push funcionando; `Bilhetes --cloud-check` testa a conta e o container sem abrir janelas.
+2. **Sincronização** com `CKSyncEngine` (macOS 14+): zona própria no banco privado, um registro `Note` por nota (id = UUID da nota), estado do motor e metadados dos registros salvos em Application Support; aplicar mudanças remotas nas janelas abertas; conflitos; indicador no menu. Testes do mapeamento nota ⇄ registro e da regra de conflito.
+3. **Dois Macs:** levar o projeto para o outro MacBook (o repositório ainda não tem remoto), instalar lá e testar criar, editar, apagar, recuperar e conflito.
+
 ## Arquitetura
 
 ```

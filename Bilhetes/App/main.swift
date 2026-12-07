@@ -4,6 +4,10 @@ import os
 // Custom entry point: when the app hosts the unit tests it runs a bare
 // NSApplication (no menu, no note windows, the real notes file is never touched).
 
+if CommandLine.arguments.contains("--cloud-check") {
+    CloudProbe.runFromCommandLine()
+}
+
 let application = NSApplication.shared
 
 if TestHostDetector.isHostingTests(environment: ProcessInfo.processInfo.environment) {

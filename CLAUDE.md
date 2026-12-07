@@ -6,13 +6,14 @@ O plano e a fonte da verdade é [docs/PLANO.md](docs/PLANO.md) (decisões, etapa
 ## Comandos (a partir desta pasta)
 
 ```bash
-xcodebuild -project Bilhetes.xcodeproj -scheme Bilhetes -configuration Debug -destination 'platform=macOS' -derivedDataPath build build
-xcodebuild -project Bilhetes.xcodeproj -scheme Bilhetes -destination 'platform=macOS' -derivedDataPath build test
+xcodebuild -project Bilhetes.xcodeproj -scheme Bilhetes -configuration Debug -destination 'platform=macOS,arch=arm64' -derivedDataPath build -allowProvisioningUpdates build
+xcodebuild -project Bilhetes.xcodeproj -scheme Bilhetes -destination 'platform=macOS,arch=arm64' -derivedDataPath build -allowProvisioningUpdates test
 pkill -x Bilhetes; open build/Build/Products/Debug/Bilhetes.app --args -debugStoreDirectory /caminho/de/teste
 /usr/bin/log stream --level debug --predicate 'subsystem == "com.samuelrodrigues.Bilhetes"'
 xcrun xcresulttool get test-results tests --path "$(ls -td build/Logs/Test/*.xcresult | head -1)"
 ```
 
+- CloudKit: `build/Build/Products/Debug/Bilhetes.app/Contents/MacOS/Bilhetes --cloud-check` imprime se a conta do iCloud e o container respondem e sai (0 = ok), sem abrir janelas. "BadContainer" logo depois de criar o container é atraso de propagação (minutos). Funções chamadas fora da main thread em modo de linha de comando precisam ser `nonisolated` (o isolamento padrão é `MainActor`).
 - Instalar: `scripts/instalar.sh --abrir` (Release em `/Applications`; remove uma cópia antiga em `~/Applications`). **Não rode o build Release sem instalar a pedido do usuário**: ele não aceita `-debugStoreDirectory` e usa as notas reais.
 - Só em Debug: `-debugStoreDirectory <pasta>` usa outra pasta no lugar de `~/Library/Application Support/Bilhetes`. **Use sempre ao testar**, para não mexer nas notas reais do usuário.
 - No zsh, `log` é um builtin: use sempre `/usr/bin/log`.
@@ -24,7 +25,7 @@ xcrun xcresulttool get test-results tests --path "$(ls -td build/Logs/Test/*.xcr
 ## Projeto
 - `Bilhetes.xcodeproj` escrito à mão (derivado do MacPulse), com pastas sincronizadas: arquivos novos em `Bilhetes/` e `BilhetesTests/` entram nos targets sem editar o `project.pbxproj`. Mude-o só com edições pontuais de build settings; nunca o reescreva. Esquema `Bilhetes` compartilhado, roda os testes.
 - Bundle ID `com.samuelrodrigues.Bilhetes` (também subsystem do `os.Logger`). Testes: `com.samuelrodrigues.BilhetesTests`, hospedados no app (`TEST_HOST`).
-- `MACOSX_DEPLOYMENT_TARGET = 14.0`, `SWIFT_VERSION = 6.0`, `SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor`, `SWIFT_APPROACHABLE_CONCURRENCY = YES`, `SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES` (importe explicitamente `os`, `CoreGraphics` etc. onde usar), sem App Sandbox / Hardened Runtime, `CODE_SIGN_IDENTITY = "-"`. Ícone em `Assets.xcassets/AppIcon.appiconset`, gerado por `swift scripts/gerar-icone.swift Bilhetes/Assets.xcassets/AppIcon.appiconset` (não edite os PNGs à mão). O `AppDelegate` define `NSApp.applicationIconImage` a partir do catálogo: sem isso os alertas mostravam o ícone genérico no macOS 26.
+- `MACOSX_DEPLOYMENT_TARGET = 14.0`, `SWIFT_VERSION = 6.0`, `SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor`, `SWIFT_APPROACHABLE_CONCURRENCY = YES`, `SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES` (importe explicitamente `os`, `CoreGraphics` etc. onde usar), sem App Sandbox / Hardened Runtime. Desde 07/12/2026 o app é assinado com o time pago `UD9LSJAYDC` (`CODE_SIGN_IDENTITY = "Apple Development"`, assinatura automática, `CODE_SIGN_ENTITLEMENTS = Config/Bilhetes.entitlements`: CloudKit no container `iCloud.com.samuelrodrigues.Bilhetes` e push de desenvolvimento). **Todo `xcodebuild` precisa de `-allowProvisioningUpdates`** (e `-destination 'platform=macOS,arch=arm64'`); num Mac novo, também `-allowProvisioningDeviceRegistration` (o usuário autorizou registrar os Macs dele). O target de testes continua com assinatura local. Ícone em `Assets.xcassets/AppIcon.appiconset`, gerado por `swift scripts/gerar-icone.swift Bilhetes/Assets.xcassets/AppIcon.appiconset` (não edite os PNGs à mão). O `AppDelegate` define `NSApp.applicationIconImage` a partir do catálogo: sem isso os alertas mostravam o ícone genérico no macOS 26.
 - App **regular com ícone no Dock** (sem `LSUIElement`). Entrada em `App/main.swift` (AppKit puro, sem `App` SwiftUI); como host dos testes o app não abre janelas nem lê as notas reais.
 - Tipos puros (`NoteRecord`, `NotePersistence`, `ScreenPlacement`, `NoteColor`) são `nonisolated`; o target de testes não tem isolamento padrão (testes do `NoteStore` usam `@MainActor`).
 

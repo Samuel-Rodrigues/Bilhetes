@@ -14,7 +14,8 @@ fi
 
 echo "Compilando (Release)…"
 xcodebuild -project Bilhetes.xcodeproj -scheme Bilhetes -configuration Release \
-  -destination 'platform=macOS' -derivedDataPath build build -quiet
+  -destination 'platform=macOS,arch=arm64' -derivedDataPath build \
+  -allowProvisioningUpdates -allowProvisioningDeviceRegistration build -quiet
 
 # Encerra a cópia aberta (ela grava as notas ao encerrar) antes de substituir o app.
 if pgrep -x Bilhetes >/dev/null; then

@@ -8,4 +8,5 @@ nonisolated enum Log {
     static let app = Logger(subsystem: subsystem, category: "app")
     static let store = Logger(subsystem: subsystem, category: "store")
     static let windows = Logger(subsystem: subsystem, category: "windows")
+    static let sync = Logger(subsystem: subsystem, category: "sync")
 }

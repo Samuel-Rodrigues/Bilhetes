@@ -17,9 +17,22 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
         let manager = NoteWindowManager(store: store)
         self.manager = manager
         manager.openAll()
+        Task {
+            let result = await CloudProbe.check()
+            Log.sync.info("\(result.message, privacy: .public)")
+        }
+        NSApp.registerForRemoteNotifications()
         if store.notes.isEmpty {
             manager.newNote()
         }
+    }
+
+    func application(_ application: NSApplication, didRegisterForRemoteNotificationsWithDeviceToken deviceToken: Data) {
+        Log.sync.info("Registered for push (\(deviceToken.count) byte token)")
+    }
+
+    func application(_ application: NSApplication, didFailToRegisterForRemoteNotificationsWithError error: Error) {
+        Log.sync.error("Push registration failed: \(error.localizedDescription, privacy: .public)")
     }
 
     func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool {
