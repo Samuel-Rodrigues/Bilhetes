@@ -33,6 +33,7 @@ App nativo para macOS de notas adesivas: cada nota é uma janelinha flutuante na
 
 ### Bolinha (nota recolhida)
 - Círculo de ~40 pt com a cor da nota e a inicial da primeira palavra; ao passar o mouse, dica com a primeira linha.
+- Com o mouse parado em cima (~0,15 s), a bolinha cresce para o lado do meio da tela e vira uma pílula na cor da nota com o título e um resumo (as linhas seguintes separadas por " · "); a parte redonda não sai do lugar. Ao tirar o mouse, volta a ser bolinha. Decisão de 07/12/2026 (substitui a dica com a primeira linha).
 - Arrastar move; clique (sem arrastar, limiar de ~3 pt) expande a nota a partir da posição da bolinha, ajustada para caber na tela.
 - Ao recolher, a bolinha vai para o lugar onde você a deixou da última vez; se nunca foi arrastada, vai para o canto da nota do lado da tela em que a nota está (nota no alto à esquerda → canto superior esquerdo).
 - Ao expandir, a nota divide esse canto com a bolinha e cresce em direção ao meio da tela. Recolher e expandir sem mexer na bolinha devolve a nota exatamente ao lugar de antes.
@@ -75,6 +76,7 @@ O usuário escolheu CloudKit (opção 2) em vez de uma pasta no iCloud Drive. Se
 - **O que sincroniza:** texto e formatação, cor, alfinete, Lixeira (apagar, recuperar, apagar de vez, esvaziar).
 - **O que fica em cada Mac:** posição, tamanho, recolhida/expandida e posição da bolinha (as telas são diferentes). Nota nova vinda do outro Mac aparece no centro da tela principal, em cascata.
 - **Conflito** (mesma nota editada nos dois Macs antes de sincronizar): fica a versão editada por último; a outra, se o texto for diferente, vira uma nota na Lixeira, para nada se perder.
+- **Nota nova no outro Mac (07/12/2026):** o card sobe assim que é criado, mesmo vazio, e no outro Mac abre na frente das janelas mesmo com o Bilhetes em segundo plano (sem tirar o foco do app em uso).
 - **Nota aberta mudada no outro Mac:** o texto é atualizado na tela, exceto se você estiver digitando nela naquele momento (aí a sua edição, mais nova, prevalece).
 - **Sem internet:** as mudanças ficam na fila e vão quando a conexão voltar.
 - **Conta:** sair do iCloud ou trocar de conta nunca apaga notas locais; o app só para de sincronizar e mostra isso no menu.

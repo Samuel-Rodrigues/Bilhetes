@@ -116,14 +116,14 @@ final class NoteWindowManager {
             case .inserted(let note):
                 if note.deletedAt == nil {
                     place(note)
-                    controller(for: note).show(focus: false)
+                    controller(for: note).show(focus: false, inFront: true)
                 }
             case .updated(let note, let wasInTrash):
                 if note.deletedAt != nil {
                     controllers.removeValue(forKey: note.id)?.closeWindow()
                 } else if wasInTrash {
                     place(note)
-                    controller(for: note).show(focus: false)
+                    controller(for: note).show(focus: false, inFront: true)
                 } else {
                     controllers[note.id]?.refreshFromModel()
                 }

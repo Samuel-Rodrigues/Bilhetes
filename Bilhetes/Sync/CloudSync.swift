@@ -134,18 +134,14 @@ final class CloudSync: CKSyncEngineDelegate {
         return engine?.state.pendingRecordZoneChanges.contains(.saveRecord(recordID)) ?? false
     }
 
-    /// The record to send for a note, or `nil` to drop the pending change (note gone, or a
-    /// blank note that was never sent).
+    /// The record to send for a note, or `nil` to drop the pending change (note gone).
+    /// Blank notes are sent too, so a new card shows up on the other Macs right away.
     private func record(for recordID: CKRecord.ID) -> CKRecord? {
         guard let id = UUID(uuidString: recordID.recordName), let note = store.anyNote(id: id) else {
             engine?.state.remove(pendingRecordZoneChanges: [.saveRecord(recordID)])
             return nil
         }
         let saved = file.systemFields[id.uuidString].flatMap(NoteCloudRecord.record(fromSystemFields:))
-        if saved == nil, note.isBlank, note.deletedAt == nil {
-            engine?.state.remove(pendingRecordZoneChanges: [.saveRecord(recordID)])
-            return nil
-        }
         let record = saved ?? CKRecord(recordType: NoteCloudRecord.recordType, recordID: recordID)
         NoteCloudRecord.write(note.synced, to: record)
         return record

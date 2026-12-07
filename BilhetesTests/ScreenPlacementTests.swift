@@ -128,4 +128,39 @@ import Testing
         #expect(!BubbleView.isDrag(from: start, to: CGPoint(x: 102, y: 102)))
         #expect(BubbleView.isDrag(from: start, to: CGPoint(x: 104, y: 100)))
     }
+
+    // MARK: Bubble summary pill
+
+    @Test func pillGrowsTowardTheMiddleOfTheScreen() {
+        let leftCircle = CGRect(x: 100, y: 400, width: d, height: d)
+        let left = ScreenPlacement.bubblePill(circle: leftCircle, width: 200, in: main)
+        #expect(!left.extendsLeft)
+        #expect(left.frame == CGRect(x: 100, y: 400, width: 200, height: d))
+
+        let rightCircle = CGRect(x: 1300, y: 400, width: d, height: d)
+        let right = ScreenPlacement.bubblePill(circle: rightCircle, width: 200, in: main)
+        #expect(right.extendsLeft)
+        #expect(right.frame.maxX == rightCircle.maxX)
+        #expect(right.frame.width == 200)
+    }
+
+    @Test func circleStaysWhereItWasInsideThePill() {
+        for circle in [CGRect(x: 100, y: 400, width: d, height: d), CGRect(x: 1300, y: 50, width: d, height: d)] {
+            let pill = ScreenPlacement.bubblePill(circle: circle, width: 220, in: main)
+            #expect(ScreenPlacement.bubbleCircle(inPill: pill.frame, extendsLeft: pill.extendsLeft) == circle)
+        }
+    }
+
+    @Test func pillFlipsSidesInsteadOfLeavingTheScreen() {
+        let narrow = CGRect(x: 0, y: 0, width: 300, height: 400)
+        let circle = CGRect(x: 200, y: 100, width: d, height: d) // right half, but no room on the left for 280
+        let pill = ScreenPlacement.bubblePill(circle: circle, width: 280, in: narrow)
+        #expect(!pill.extendsLeft)
+    }
+
+    @Test func pillWidthStaysWithinLimits() {
+        #expect(ScreenPlacement.bubblePillWidth(textWidth: 10) == ScreenPlacement.bubblePillMinWidth)
+        #expect(ScreenPlacement.bubblePillWidth(textWidth: 900) == ScreenPlacement.bubblePillMaxWidth)
+        #expect(ScreenPlacement.bubblePillWidth(textWidth: 150) == d + 150 + 16)
+    }
 }

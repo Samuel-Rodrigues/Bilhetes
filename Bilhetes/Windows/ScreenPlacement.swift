@@ -48,6 +48,36 @@ nonisolated enum ScreenPlacement {
         return clamped(frame, inside: screen)
     }
 
+    // MARK: Bubble summary pill
+
+    static let bubblePillMinWidth: CGFloat = 150
+    static let bubblePillMaxWidth: CGFloat = 280
+
+    /// Pill width for a text of `textWidth`: circle + text + end padding, within limits.
+    static func bubblePillWidth(textWidth: CGFloat, diameter: CGFloat = bubbleDiameter) -> CGFloat {
+        min(max(diameter + ceil(textWidth) + 16, bubblePillMinWidth), bubblePillMaxWidth)
+    }
+
+    /// The hovered bubble grows toward the middle of the screen; the circle stays put. If there
+    /// is no room on that side, it grows the other way; it never leaves the screen.
+    static func bubblePill(circle: CGRect, width: CGFloat, in screen: CGRect) -> (frame: CGRect, extendsLeft: Bool) {
+        var extendsLeft = circle.midX > screen.midX
+        if extendsLeft, circle.maxX - width < screen.minX {
+            extendsLeft = false
+        } else if !extendsLeft, circle.minX + width > screen.maxX {
+            extendsLeft = true
+        }
+        let x = extendsLeft ? circle.maxX - width : circle.minX
+        return (CGRect(x: x, y: circle.minY, width: width, height: circle.height), extendsLeft)
+    }
+
+    /// The circle inside a pill (or the pill itself when it is just a circle).
+    static func bubbleCircle(inPill pill: CGRect, extendsLeft: Bool) -> CGRect {
+        let diameter = pill.height
+        let x = extendsLeft ? pill.maxX - diameter : pill.minX
+        return CGRect(x: x, y: pill.minY, width: diameter, height: diameter)
+    }
+
     /// Note frame that shares the bubble's corner on the bubble's side of the screen.
     static func expandedFrame(noteSize: CGSize, bubble: CGRect, in screen: CGRect) -> CGRect {
         let side = Side(of: bubble, in: screen)

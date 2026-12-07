@@ -48,15 +48,19 @@ final class NoteWindowController: NSWindowController, NSWindowDelegate, NSMenuIt
     }
 
     /// Shows the note as it was left: the full note, or its bubble.
-    func show(focus: Bool) {
+    /// `inFront` puts the window in front even while the app is in the background (notes
+    /// arriving from another Mac), without taking focus from the app in use.
+    func show(focus: Bool, inFront: Bool = false) {
         guard let window else { return }
         if note.isCollapsed {
-            showBubble()
+            showBubble(inFront: inFront)
             return
         }
         if focus {
             window.makeKeyAndOrderFront(nil)
             focusText()
+        } else if inFront {
+            window.orderFrontRegardless()
         } else {
             window.orderFront(nil)
         }
@@ -72,7 +76,8 @@ final class NoteWindowController: NSWindowController, NSWindowDelegate, NSMenuIt
     /// Re-fits whatever is on screen after a display was added, removed or rearranged.
     func fitToScreens() {
         if note.isCollapsed {
-            bubble.setFrame(Screens.fitted(bubble.frame), display: true)
+            bubble.setExpanded(false, animated: false)
+            bubble.setFrame(Screens.fitted(bubble.circleFrame), display: true)
         } else if let window {
             window.setFrame(Screens.fitted(window.frame), display: true)
         }
@@ -89,7 +94,7 @@ final class NoteWindowController: NSWindowController, NSWindowDelegate, NSMenuIt
     /// Opens the note from its bubble, sharing the bubble's corner (see `ScreenPlacement.Side`).
     func expand(focus: Bool) {
         guard note.isCollapsed, let window else { return }
-        let bubbleFrame = bubble.frame
+        let bubbleFrame = bubble.circleFrame
         let frame = ScreenPlacement.expandedFrame(
             noteSize: note.frame.size,
             bubble: bubbleFrame,
@@ -184,7 +189,7 @@ final class NoteWindowController: NSWindowController, NSWindowDelegate, NSMenuIt
         }
     }
 
-    private func showBubble() {
+    private func showBubble(inFront: Bool = false) {
         let frame: CGRect
         if let origin = note.bubbleOrigin {
             let size = ScreenPlacement.bubbleDiameter
@@ -192,7 +197,7 @@ final class NoteWindowController: NSWindowController, NSWindowDelegate, NSMenuIt
         } else {
             frame = ScreenPlacement.bubbleFrame(forNote: note.frame, in: Screens.visibleFrame(for: note.frame))
         }
-        bubble.show(note: note, frame: frame)
+        bubble.show(note: note, frame: frame, inFront: inFront)
     }
 
     private func bubbleMoved(to frame: CGRect) {

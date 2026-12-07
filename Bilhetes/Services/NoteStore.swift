@@ -78,6 +78,14 @@ final class NoteModel: Identifiable {
         return line.map { String($0.prefix(60)) } ?? "Nota vazia"
     }
 
+    /// The lines after the title, joined by " · " (shown when hovering the bubble).
+    var summary: String {
+        let lines = text.split(whereSeparator: \.isNewline)
+            .map { $0.trimmingCharacters(in: .whitespaces) }
+            .filter { !$0.isEmpty }
+        return String(lines.dropFirst().joined(separator: " · ").prefix(140))
+    }
+
     /// First letter or digit of the text, shown on the bubble.
     var initial: String {
         guard let character = text.first(where: { $0.isLetter || $0.isNumber }) else { return "" }

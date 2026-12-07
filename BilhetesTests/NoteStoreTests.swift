@@ -243,4 +243,15 @@ import Testing
         store.saveNow()
         #expect(folder.persistence.load().isEmpty)
     }
+
+    @Test func summaryIsTheLinesAfterTheTitle() throws {
+        let folder = try TemporaryDirectory()
+        let store = folder.makeStore()
+        let note = store.createNote(frame: .zero)
+        store.setText("Mercado\n\n leite \npão\ncafé", of: note)
+        #expect(note.title == "Mercado")
+        #expect(note.summary == "leite · pão · café")
+        store.setText("só título", of: note)
+        #expect(note.summary.isEmpty)
+    }
 }
