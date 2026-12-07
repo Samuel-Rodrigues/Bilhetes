@@ -80,6 +80,10 @@ O usuário escolheu CloudKit (opção 2) em vez de uma pasta no iCloud Drive. Se
 - **Conta:** sair do iCloud ou trocar de conta nunca apaga notas locais; o app só para de sincronizar e mostra isso no menu.
 - **Menu:** Bilhetes › Sincronização mostra o estado (ativa, sem conta do iCloud, erro) e tem "Sincronizar Agora".
 
+**Distribuição para qualquer Mac (decisão de 07/12/2026):** o usuário quer copiar o mesmo app para qualquer MacBook, sem compilar em cada um. O app instalado/distribuído é assinado com **Developer ID** (perfil de distribuição direta, vale para qualquer Mac), com hardened runtime e notarização, e usa o CloudKit de **produção**; builds de teste continuam no ambiente de desenvolvimento. Cada pessoa usa o iCloud conectado no próprio Mac (banco privado dela); sem conta, o app funciona só local. A estrutura do registro `Note` foi publicada em produção pelo CloudKit Console e daqui para frente **só pode ganhar campos** (nunca remover ou mudar o tipo de um campo existente).
+
+Etapas da distribuição: (D1) Developer ID, hardened runtime, estado de sincronização por ambiente — feita; (D2) publicar o esquema em produção (usuário, no CloudKit Console) e instalar aqui; (D3) notarização e `scripts/distribuir.sh` gerando um zip para qualquer Mac.
+
 Etapas:
 1. **Assinatura e iCloud** (feita em 07/12/2026): time, entitlements em `Config/Bilhetes.entitlements`, container e push funcionando; `Bilhetes --cloud-check` testa a conta e o container sem abrir janelas.
 2. **Sincronização** (feita em 07/12/2026; testada com duas pastas na zona de teste: nota nova, cor, texto, conflito com cópia na Lixeira e atualização do editor aberto) com `CKSyncEngine` (macOS 14+): zona própria no banco privado, um registro `Note` por nota (id = UUID da nota), estado do motor e metadados dos registros salvos em Application Support; aplicar mudanças remotas nas janelas abertas; conflitos; indicador no menu. Testes do mapeamento nota ⇄ registro e da regra de conflito.

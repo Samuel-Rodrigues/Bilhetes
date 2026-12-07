@@ -43,7 +43,15 @@ final class CloudSync: CKSyncEngineDelegate {
     init(store: NoteStore, zoneName: String, directory: URL) {
         self.store = store
         zoneID = CKRecordZone.ID(zoneName: zoneName, ownerName: CKCurrentUserDefaultName)
-        stateURL = directory.appendingPathComponent("sync.json")
+        stateURL = CloudEnvironment.current.stateURL(in: directory)
+        // Builds before 07/12/2026 kept the (development) state in sync.json.
+        let legacy = directory.appendingPathComponent("sync.json")
+        if CloudEnvironment.current == .development,
+           !FileManager.default.fileExists(atPath: stateURL.path),
+           FileManager.default.fileExists(atPath: legacy.path) {
+            try? FileManager.default.moveItem(at: legacy, to: stateURL)
+        }
+        Log.sync.info("CloudKit environment: \(CloudEnvironment.current.rawValue, privacy: .public)")
         let saved = CloudSyncFile.load(from: stateURL)
         if let saved, saved.zoneName == zoneName {
             file = saved

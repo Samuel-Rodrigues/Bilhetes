@@ -1,8 +1,9 @@
 #!/bin/zsh
-# Compila o Bilhetes em Release e instala em /Applications (a pasta Aplicativos do Finder).
+# Gera o Bilhetes assinado com Developer ID (iCloud de produção) e instala em /Applications.
 # Uso: scripts/instalar.sh          (instala)
 #      scripts/instalar.sh --abrir  (instala e abre)
 # As notas ficam em ~/Library/Application Support/Bilhetes e não são tocadas.
+# Para gerar o zip notarizado que roda em qualquer Mac, use scripts/distribuir.sh.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
@@ -12,10 +13,15 @@ if [[ ! -w "$DESTINO" ]]; then
   exit 1
 fi
 
-echo "Compilando (Release)…"
-xcodebuild -project Bilhetes.xcodeproj -scheme Bilhetes -configuration Release \
-  -destination 'platform=macOS,arch=arm64' -derivedDataPath build \
-  -allowProvisioningUpdates -allowProvisioningDeviceRegistration build -quiet
+echo "Arquivando (Release)…"
+rm -rf build/Bilhetes.xcarchive build/export
+xcodebuild archive -project Bilhetes.xcodeproj -scheme Bilhetes -configuration Release \
+  -destination 'generic/platform=macOS' -archivePath build/Bilhetes.xcarchive -derivedDataPath build \
+  -allowProvisioningUpdates -quiet
+
+echo "Assinando com Developer ID…"
+xcodebuild -exportArchive -archivePath build/Bilhetes.xcarchive -exportPath build/export \
+  -exportOptionsPlist Config/ExportOptions-DeveloperID.plist -allowProvisioningUpdates -quiet
 
 # Encerra a cópia aberta (ela grava as notas ao encerrar) antes de substituir o app.
 if pgrep -x Bilhetes >/dev/null; then
@@ -24,7 +30,7 @@ if pgrep -x Bilhetes >/dev/null; then
 fi
 
 rm -rf "$DESTINO/Bilhetes.app"
-cp -R build/Build/Products/Release/Bilhetes.app "$DESTINO/"
+cp -R build/export/Bilhetes.app "$DESTINO/"
 echo "Instalado em $DESTINO/Bilhetes.app"
 
 # Versões antigas deste script instalavam em ~/Applications: remove essa cópia para não haver duas.

@@ -17,7 +17,7 @@ enum CloudProbe {
             let userID = try await container.userRecordID()
             let subscriptions = try await container.privateCloudDatabase.allSubscriptions()
             let kinds = subscriptions.map { "\($0.subscriptionType == .database ? "banco" : "outra")" }
-            return (true, "CloudKit ok: conta disponível, container responde (usuário \(userID.recordName.prefix(6))…), assinaturas de push: \(subscriptions.count) \(kinds)")
+            return (true, "CloudKit ok (\(CloudEnvironment.current.rawValue)): conta disponível, container responde (usuário \(userID.recordName.prefix(6))…), assinaturas de push: \(subscriptions.count) \(kinds)")
         } catch {
             return (false, "CloudKit falhou: \(error.localizedDescription)")
         }
