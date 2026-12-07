@@ -173,6 +173,17 @@ final class NoteWindowController: NSWindowController, NSWindowDelegate, NSMenuIt
         updateTitle()
     }
 
+    /// After a change from another Mac: color, pin, title and the bubble (the editor
+    /// reloads by itself when `remoteRevision` changes).
+    func refreshFromModel() {
+        applyColor()
+        applyPin()
+        updateTitle()
+        if note.isCollapsed {
+            bubble.bubbleView.update(note: note)
+        }
+    }
+
     private func showBubble() {
         let frame: CGRect
         if let origin = note.bubbleOrigin {

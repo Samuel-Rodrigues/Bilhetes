@@ -82,7 +82,7 @@ O usuário escolheu CloudKit (opção 2) em vez de uma pasta no iCloud Drive. Se
 
 Etapas:
 1. **Assinatura e iCloud** (feita em 07/12/2026): time, entitlements em `Config/Bilhetes.entitlements`, container e push funcionando; `Bilhetes --cloud-check` testa a conta e o container sem abrir janelas.
-2. **Sincronização** com `CKSyncEngine` (macOS 14+): zona própria no banco privado, um registro `Note` por nota (id = UUID da nota), estado do motor e metadados dos registros salvos em Application Support; aplicar mudanças remotas nas janelas abertas; conflitos; indicador no menu. Testes do mapeamento nota ⇄ registro e da regra de conflito.
+2. **Sincronização** (feita em 07/12/2026; testada com duas pastas na zona de teste: nota nova, cor, texto, conflito com cópia na Lixeira e atualização do editor aberto) com `CKSyncEngine` (macOS 14+): zona própria no banco privado, um registro `Note` por nota (id = UUID da nota), estado do motor e metadados dos registros salvos em Application Support; aplicar mudanças remotas nas janelas abertas; conflitos; indicador no menu. Testes do mapeamento nota ⇄ registro e da regra de conflito.
 3. **Dois Macs:** levar o projeto para o outro MacBook (o repositório ainda não tem remoto), instalar lá e testar criar, editar, apagar, recuperar e conflito.
 
 ## Arquitetura

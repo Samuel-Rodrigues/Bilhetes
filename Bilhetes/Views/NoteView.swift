@@ -23,7 +23,7 @@ struct NoteView: View {
         VStack(spacing: 0) {
             NoteHeaderView(note: note, actions: actions, isHovering: isHovering)
                 .frame(height: Self.headerHeight)
-            NoteTextView(initialDocument: note.document, onChange: actions.documentChanged)
+            NoteTextView(document: note.document, revision: note.remoteRevision, onChange: actions.documentChanged)
         }
         .background(Color(nsColor: note.color.background))
         .ignoresSafeArea()

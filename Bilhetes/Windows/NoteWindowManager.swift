@@ -109,6 +109,44 @@ final class NoteWindowManager {
         store.emptyTrash()
     }
 
+    /// Puts changes from another Mac on screen.
+    func applyRemote(_ changes: [RemoteChange]) {
+        for change in changes {
+            switch change {
+            case .inserted(let note):
+                if note.deletedAt == nil {
+                    place(note)
+                    controller(for: note).show(focus: false)
+                }
+            case .updated(let note, let wasInTrash):
+                if note.deletedAt != nil {
+                    controllers.removeValue(forKey: note.id)?.closeWindow()
+                } else if wasInTrash {
+                    place(note)
+                    controller(for: note).show(focus: false)
+                } else {
+                    controllers[note.id]?.refreshFromModel()
+                }
+            case .removed(let note):
+                controllers.removeValue(forKey: note.id)?.closeWindow()
+            }
+        }
+    }
+
+    /// Notes that arrive from another Mac have no frame here yet: cascade them on the main screen.
+    private func place(_ note: NoteModel) {
+        if note.frame == .zero {
+            let frame = ScreenPlacement.newNoteFrame(
+                after: nil,
+                visibleFrame: Screens.fallback,
+                existing: store.notes.filter { $0.id != note.id }.map(\.frame)
+            )
+            store.setFrame(frame, of: note)
+        } else {
+            store.setFrame(Screens.fitted(note.frame), of: note)
+        }
+    }
+
     func showTrash() {
         trashWindow.show()
     }

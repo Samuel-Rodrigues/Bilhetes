@@ -7,6 +7,12 @@ import os
 if CommandLine.arguments.contains("--cloud-check") {
     CloudProbe.runFromCommandLine()
 }
+if CommandLine.arguments.contains("--delete-test-zone") {
+    SyncSetup.runDeleteTestZone()
+}
+if CommandLine.arguments.contains("--sync-once") {
+    SyncSetup.runSyncOnce()
+}
 
 let application = NSApplication.shared
 

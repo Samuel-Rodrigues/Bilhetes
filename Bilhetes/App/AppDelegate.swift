@@ -1,9 +1,12 @@
 import AppKit
+import CloudKit
 import os
 
 /// Regular Dock app: the Dock icon and the main menu are how notes are created and shown.
 final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
     private var manager: NoteWindowManager?
+    private var sync: CloudSync?
+    private var lastActivationSync = Date.distantPast
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         // Alerts showed the generic icon on macOS 26 even with AppIcon in the bundle.
@@ -13,15 +16,27 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
         NSApp.mainMenu = MainMenu.make()
         NSApp.windowsMenu = NSApp.mainMenu?.item(withTitle: MainMenu.windowMenuTitle)?.submenu
 
-        let store = NoteStore(persistence: Self.persistence())
+        let persistence = SyncSetup.persistence
+        let store = NoteStore(persistence: persistence)
         let manager = NoteWindowManager(store: store)
         self.manager = manager
         manager.openAll()
-        Task {
-            let result = await CloudProbe.check()
-            Log.sync.info("\(result.message, privacy: .public)")
+        if let zone = SyncSetup.syncZoneName {
+            let sync = CloudSync(store: store, zoneName: zone, directory: persistence.directory)
+            sync.onRemoteChanges = { [weak manager] changes in
+                manager?.applyRemote(changes)
+            }
+            sync.onStatusChange = { status in
+                MainMenu.syncStatusItem?.title = status.menuTitle
+            }
+            self.sync = sync
+            sync.start()
+            NSApp.registerForRemoteNotifications()
+            Log.sync.info("Sync on, zone \(zone, privacy: .public)")
+        } else {
+            MainMenu.syncStatusItem?.title = "Sincronização: desligada neste teste"
+            Log.sync.info("Sync off for this run")
         }
-        NSApp.registerForRemoteNotifications()
         if store.notes.isEmpty {
             manager.newNote()
         }
@@ -29,6 +44,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
 
     func application(_ application: NSApplication, didRegisterForRemoteNotificationsWithDeviceToken deviceToken: Data) {
         Log.sync.info("Registered for push (\(deviceToken.count) byte token)")
+    }
+
+    /// iCloud says something changed on another Mac: fetch it now.
+    func application(_ application: NSApplication, didReceiveRemoteNotification userInfo: [String: Any]) {
+        guard let sync, CKNotification(fromRemoteNotificationDictionary: userInfo) != nil else { return }
+        Log.sync.info("Push received: fetching changes")
+        Task { await sync.syncNow() }
     }
 
     func application(_ application: NSApplication, didFailToRegisterForRemoteNotificationsWithError error: Error) {
@@ -48,6 +70,19 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
             manager.bringAllToFront()
         }
         return false
+    }
+
+    /// Coming back to the app is a good moment to pick up changes from the other Mac.
+    func applicationDidBecomeActive(_ notification: Notification) {
+        guard let sync, Date.now.timeIntervalSince(lastActivationSync) > 15 else { return }
+        lastActivationSync = .now
+        Task { await sync.syncNow() }
+    }
+
+    @objc func syncNow(_ sender: Any?) {
+        guard let sync else { return }
+        lastActivationSync = .now
+        Task { await sync.syncNow() }
     }
 
     func applicationWillTerminate(_ notification: Notification) {
@@ -88,6 +123,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
 
     func validateMenuItem(_ menuItem: NSMenuItem) -> Bool {
         switch menuItem.action {
+        case #selector(syncNow(_:)):
+            return sync != nil
         case #selector(toggleOpenAtLogin(_:)):
             menuItem.state = LoginItem.isEnabled ? .on : .off
         case #selector(undo(_:)):
@@ -116,14 +153,4 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
         manager?.bringAllToFront()
     }
 
-    private static func persistence() -> NotePersistence {
-        #if DEBUG
-        // `open Bilhetes.app --args -debugStoreDirectory /some/folder` keeps the real notes untouched.
-        if let path = UserDefaults.standard.string(forKey: "debugStoreDirectory") {
-            Log.app.info("Using debug store directory \(path, privacy: .public)")
-            return NotePersistence(directory: URL(fileURLWithPath: path, isDirectory: true))
-        }
-        #endif
-        return .standard()
-    }
 }

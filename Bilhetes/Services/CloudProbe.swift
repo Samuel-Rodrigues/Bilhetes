@@ -15,7 +15,9 @@ enum CloudProbe {
                 return (false, "Conta do iCloud indisponível (status \(status.rawValue))")
             }
             let userID = try await container.userRecordID()
-            return (true, "CloudKit ok: conta disponível, container responde (usuário \(userID.recordName.prefix(6))…)")
+            let subscriptions = try await container.privateCloudDatabase.allSubscriptions()
+            let kinds = subscriptions.map { "\($0.subscriptionType == .database ? "banco" : "outra")" }
+            return (true, "CloudKit ok: conta disponível, container responde (usuário \(userID.recordName.prefix(6))…), assinaturas de push: \(subscriptions.count) \(kinds)")
         } catch {
             return (false, "CloudKit falhou: \(error.localizedDescription)")
         }

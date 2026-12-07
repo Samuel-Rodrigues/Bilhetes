@@ -15,6 +15,8 @@ Notas adesivas para o Mac: cada nota é uma janelinha colorida que fica na tela,
 - **Lixeira** (Janela › Lixeira, ⌥⌘⌫, ou clique direito no ícone do Dock): lista as notas apagadas com uma prévia. **Recuperar** devolve a nota ao lugar de antes. A Lixeira nunca se esvazia sozinha: uma nota só some de vez com **Apagar Permanentemente…** ou **Esvaziar Lixeira…**, que pedem confirmação.
 - **Abrir ao iniciar a sessão:** menu **Bilhetes › Abrir ao Iniciar Sessão** (só na cópia instalada, veja abaixo).
 
+- **Sincronização entre Macs:** pelo iCloud da conta conectada no Mac, sem login no app. Texto, formatação, cor, alfinete e Lixeira aparecem nos seus outros Macs com o Bilhetes instalado (mesmo Apple ID e iCloud ligado). Posição e tamanho das notas ficam separados em cada Mac. Se a mesma nota for editada nos dois antes de sincronizar, fica a edição mais recente e a outra vai para a Lixeira. O estado aparece em **Bilhetes › Sincronização**, que também tem **Sincronizar Agora**.
+
 As notas são gravadas sozinhas, meio segundo depois de cada mudança e ao encerrar o app, em `~/Library/Application Support/Bilhetes/notes.json`. A versão anterior fica em `notes.json.bak`. Se o arquivo estragar, o app o guarda como `notes-unreadable-<data>.json` e abre a cópia anterior.
 
 ## Requisitos

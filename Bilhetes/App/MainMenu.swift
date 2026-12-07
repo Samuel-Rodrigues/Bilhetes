@@ -5,6 +5,8 @@ import AppKit
 /// when no note is in front.
 enum MainMenu {
     static let windowMenuTitle = "Janela"
+    /// Disabled item showing the sync status; its title is updated by `AppDelegate`.
+    private(set) static var syncStatusItem: NSMenuItem?
 
     static func make() -> NSMenu {
         let main = NSMenu()
@@ -22,6 +24,15 @@ enum MainMenu {
         menu.addItem(item("Sobre o Bilhetes", #selector(NSApplication.orderFrontStandardAboutPanel(_:))))
         menu.addItem(.separator())
         menu.addItem(item("Abrir ao Iniciar Sessão", #selector(AppDelegate.toggleOpenAtLogin(_:))))
+        let sync = NSMenu(title: "Sincronização")
+        let status = NSMenuItem(title: SyncStatus.starting.menuTitle, action: nil, keyEquivalent: "")
+        status.isEnabled = false
+        syncStatusItem = status
+        sync.addItem(status)
+        sync.addItem(.separator())
+        sync.addItem(item("Sincronizar Agora", #selector(AppDelegate.syncNow(_:))))
+        sync.autoenablesItems = true
+        menu.addItem(submenu(sync, title: "Sincronização"))
         menu.addItem(.separator())
         let services = NSMenu(title: "Serviços")
         NSApp.servicesMenu = services

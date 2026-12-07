@@ -19,6 +19,11 @@ final class NoteModel: Identifiable {
     fileprivate(set) var bubbleOrigin: CGPoint?
     /// Set while the note is in the Trash.
     fileprivate(set) var deletedAt: Date?
+    /// Last change shared with other Macs.
+    fileprivate(set) var changedAt: Date
+    /// Bumped when the document is replaced by a version from another Mac, so an open
+    /// editor reloads it.
+    fileprivate(set) var remoteRevision = 0
 
     init(record: NoteRecord) {
         id = record.id
@@ -32,6 +37,7 @@ final class NoteModel: Identifiable {
         isCollapsed = record.isCollapsed
         bubbleOrigin = record.bubbleOrigin?.cgPoint
         deletedAt = record.deletedAt
+        changedAt = record.changedAt
     }
 
     var record: NoteRecord {
@@ -45,6 +51,20 @@ final class NoteModel: Identifiable {
             frame: StoredRect(frame),
             isCollapsed: isCollapsed,
             bubbleOrigin: bubbleOrigin.map(StoredPoint.init),
+            deletedAt: deletedAt,
+            changedAt: changedAt
+        )
+    }
+
+    var synced: SyncedNote {
+        SyncedNote(
+            id: id,
+            createdAt: createdAt,
+            updatedAt: updatedAt,
+            changedAt: changedAt,
+            document: document,
+            color: color,
+            isPinned: isPinned,
             deletedAt: deletedAt
         )
     }
@@ -78,6 +98,7 @@ extension NoteModel {
         document = newDocument
         text = newDocument.plainText
         updatedAt = date
+        changedAt = date
         return true
     }
 
@@ -91,6 +112,7 @@ extension NoteModel {
         guard newColor != color else { return false }
         color = newColor
         updatedAt = date
+        changedAt = date
         return true
     }
 
@@ -107,11 +129,60 @@ extension NoteModel {
     }
 
     /// Pinning is a window setting, not an edit: `updatedAt` stays.
-    fileprivate func apply(pinned newValue: Bool) -> Bool {
+    fileprivate func apply(pinned newValue: Bool, at date: Date) -> Bool {
         guard newValue != isPinned else { return false }
         isPinned = newValue
+        changedAt = date
         return true
     }
+
+    /// Takes the shared fields of a version from another Mac. Returns whether the document changed.
+    fileprivate func apply(remote: SyncedNote) -> Bool {
+        let documentChanged = remote.document != document
+        if documentChanged {
+            document = remote.document
+            text = remote.document.plainText
+            remoteRevision += 1
+        }
+        updatedAt = remote.updatedAt
+        changedAt = remote.changedAt
+        color = remote.color
+        isPinned = remote.isPinned
+        if deletedAt != nil, remote.deletedAt == nil {
+            isCollapsed = false
+        }
+        deletedAt = remote.deletedAt
+        return documentChanged
+    }
+
+    fileprivate convenience init(synced: SyncedNote) {
+        self.init(record: NoteRecord(
+            id: synced.id,
+            createdAt: synced.createdAt,
+            updatedAt: synced.updatedAt,
+            document: synced.document,
+            color: synced.color,
+            isPinned: synced.isPinned,
+            frame: StoredRect(.zero),
+            deletedAt: synced.deletedAt,
+            changedAt: synced.changedAt
+        ))
+    }
+}
+
+/// A change that must go to iCloud.
+nonisolated enum SyncChange: Equatable, Sendable {
+    case save(UUID)
+    case delete(UUID)
+}
+
+/// How a change from another Mac affected the notes on this Mac.
+enum RemoteChange {
+    /// A note that did not exist here (its frame is `.zero` until the windows place it).
+    case inserted(NoteModel)
+    /// An existing note took the other Mac's version.
+    case updated(NoteModel, wasInTrash: Bool)
+    case removed(NoteModel)
 }
 
 /// Owns the notes and saves them to disk a short while after each change.
@@ -130,6 +201,8 @@ final class NoteStore {
     @ObservationIgnored private(set) var hasUnsavedChanges = false
     @ObservationIgnored var saveDelay: Duration = .milliseconds(500)
     @ObservationIgnored private let preferences: UserDefaults
+    /// Called for every change that must reach other Macs (set by `CloudSync`).
+    @ObservationIgnored var onSyncableChange: ((SyncChange) -> Void)?
 
     private static let lastColorKey = "lastNoteColor"
 
@@ -151,17 +224,24 @@ final class NoteStore {
         notes.first { $0.id == id }
     }
 
+    /// A note on screen or in the Trash.
+    func anyNote(id: UUID) -> NoteModel? {
+        notes.first { $0.id == id } ?? trash.first { $0.id == id }
+    }
+
+    var allNotes: [NoteModel] { notes + trash }
+
     @discardableResult
     func createNote(frame: CGRect, color: NoteColor? = nil, now: Date = .now) -> NoteModel {
         let record = NoteRecord(createdAt: now, updatedAt: now, color: color ?? lastColor, frame: StoredRect(frame))
         let note = NoteModel(record: record)
         notes.append(note)
-        markChanged()
+        markChanged(sync: .save(note.id))
         return note
     }
 
     func setDocument(_ document: NoteDocument, of note: NoteModel, now: Date = .now) {
-        if note.apply(document: document, at: now) { markChanged() }
+        if note.apply(document: document, at: now) { markChanged(sync: .save(note.id)) }
     }
 
     /// Replaces the content with unformatted text (used by tests).
@@ -175,11 +255,11 @@ final class NoteStore {
 
     func setColor(_ color: NoteColor, of note: NoteModel, now: Date = .now) {
         preferences.set(color.rawValue, forKey: Self.lastColorKey)
-        if note.apply(color: color, at: now) { markChanged() }
+        if note.apply(color: color, at: now) { markChanged(sync: .save(note.id)) }
     }
 
-    func setPinned(_ pinned: Bool, of note: NoteModel) {
-        if note.apply(pinned: pinned) { markChanged() }
+    func setPinned(_ pinned: Bool, of note: NoteModel, now: Date = .now) {
+        if note.apply(pinned: pinned, at: now) { markChanged(sync: .save(note.id)) }
     }
 
     /// Collapsing and moving the bubble are window settings, not edits.
@@ -197,24 +277,27 @@ final class NoteStore {
     func moveToTrash(_ note: NoteModel, now: Date = .now) -> Bool {
         guard notes.contains(where: { $0.id == note.id }) else { return false }
         notes.removeAll { $0.id == note.id }
-        defer { markChanged() }
         if note.isBlank {
+            markChanged(sync: .delete(note.id))
             return false
         }
         note.deletedAt = now
+        note.changedAt = now
         trash = Self.sortedTrash(trash + [note])
+        markChanged(sync: .save(note.id))
         return true
     }
 
     /// Brings a note back from the Trash, expanded. Returns `false` if it is not in the Trash.
     @discardableResult
-    func restore(_ note: NoteModel) -> Bool {
+    func restore(_ note: NoteModel, now: Date = .now) -> Bool {
         guard trash.contains(where: { $0.id == note.id }) else { return false }
         trash.removeAll { $0.id == note.id }
         note.deletedAt = nil
+        note.changedAt = now
         note.isCollapsed = false
         notes.append(note)
-        markChanged()
+        markChanged(sync: .save(note.id))
         return true
     }
 
@@ -222,13 +305,84 @@ final class NoteStore {
     func deletePermanently(_ note: NoteModel) {
         notes.removeAll { $0.id == note.id }
         trash.removeAll { $0.id == note.id }
-        markChanged()
+        markChanged(sync: .delete(note.id))
     }
 
     func emptyTrash() {
         guard !trash.isEmpty else { return }
+        let removed = trash
         trash.removeAll()
         markChanged()
+        for note in removed {
+            onSyncableChange?(.delete(note.id))
+        }
+    }
+
+    // MARK: Changes from other Macs
+
+    /// Applies a version of a note that came from another Mac. `localHasPendingChanges`
+    /// says whether this Mac has unsent changes to the same note (then `SyncMerge` decides).
+    /// Returns what changed on screen and the notes that must be sent back (this Mac's
+    /// winning version, or a conflict copy).
+    func applyRemote(
+        _ remote: SyncedNote,
+        localHasPendingChanges: Bool,
+        now: Date = .now
+    ) -> (changes: [RemoteChange], toSend: [UUID]) {
+        guard let local = anyNote(id: remote.id) else {
+            let note = NoteModel(synced: remote)
+            insert(note)
+            markChanged()
+            return ([.inserted(note)], [])
+        }
+
+        let outcome = SyncMerge.merge(
+            local: local.synced,
+            remote: remote,
+            localHasPendingChanges: localHasPendingChanges,
+            copyID: UUID(),
+            now: now
+        )
+        var changes: [RemoteChange] = []
+        var toSend: [UUID] = []
+        if outcome.localWins {
+            toSend.append(local.id)
+        } else {
+            let wasInTrash = local.deletedAt != nil
+            _ = local.apply(remote: remote)
+            if wasInTrash != (local.deletedAt != nil) {
+                notes.removeAll { $0.id == local.id }
+                trash.removeAll { $0.id == local.id }
+                insert(local)
+            }
+            changes.append(.updated(local, wasInTrash: wasInTrash))
+        }
+        if let copy = outcome.losingCopy {
+            let note = NoteModel(synced: copy)
+            insert(note)
+            changes.append(.inserted(note))
+            toSend.append(note.id)
+            Log.sync.notice("Conflict on a note: the other version went to the Trash")
+        }
+        markChanged()
+        return (changes, toSend)
+    }
+
+    /// A note deleted for good on another Mac.
+    func applyRemoteDeletion(id: UUID) -> RemoteChange? {
+        guard let note = anyNote(id: id) else { return nil }
+        notes.removeAll { $0.id == id }
+        trash.removeAll { $0.id == id }
+        markChanged()
+        return .removed(note)
+    }
+
+    private func insert(_ note: NoteModel) {
+        if note.deletedAt == nil {
+            notes.append(note)
+        } else {
+            trash = Self.sortedTrash(trash + [note])
+        }
     }
 
     private static func sortedTrash(_ notes: [NoteModel]) -> [NoteModel] {
@@ -248,7 +402,10 @@ final class NoteStore {
         }
     }
 
-    private func markChanged() {
+    private func markChanged(sync change: SyncChange? = nil) {
+        if let change {
+            onSyncableChange?(change)
+        }
         hasUnsavedChanges = true
         saveTask?.cancel()
         let delay = saveDelay

@@ -17,6 +17,8 @@ nonisolated struct NoteRecord: Codable, Equatable, Sendable, Identifiable {
     var bubbleOrigin: StoredPoint?
     /// When the note went to the Trash; `nil` for notes on screen.
     var deletedAt: Date?
+    /// Last change shared with other Macs (text, color, pin, Trash). Decides sync conflicts.
+    var changedAt: Date
 
     /// Plain text of the document. Also written to the file, so it stays readable by hand
     /// and loadable by versions without formatting.
@@ -33,7 +35,8 @@ nonisolated struct NoteRecord: Codable, Equatable, Sendable, Identifiable {
         frame: StoredRect,
         isCollapsed: Bool = false,
         bubbleOrigin: StoredPoint? = nil,
-        deletedAt: Date? = nil
+        deletedAt: Date? = nil,
+        changedAt: Date? = nil
     ) {
         self.id = id
         self.createdAt = createdAt
@@ -45,10 +48,11 @@ nonisolated struct NoteRecord: Codable, Equatable, Sendable, Identifiable {
         self.isCollapsed = isCollapsed
         self.bubbleOrigin = bubbleOrigin
         self.deletedAt = deletedAt
+        self.changedAt = changedAt ?? updatedAt
     }
 
     private enum CodingKeys: String, CodingKey {
-        case id, createdAt, updatedAt, text, document, color, isPinned, frame, isCollapsed, bubbleOrigin, deletedAt
+        case id, createdAt, updatedAt, text, document, color, isPinned, frame, isCollapsed, bubbleOrigin, deletedAt, changedAt
     }
 
     // Fields added in later versions must be optional when decoding, so older files still load.
@@ -65,6 +69,7 @@ nonisolated struct NoteRecord: Codable, Equatable, Sendable, Identifiable {
         isCollapsed = try container.decodeIfPresent(Bool.self, forKey: .isCollapsed) ?? false
         bubbleOrigin = try? container.decodeIfPresent(StoredPoint.self, forKey: .bubbleOrigin)
         deletedAt = try container.decodeIfPresent(Date.self, forKey: .deletedAt)
+        changedAt = try container.decodeIfPresent(Date.self, forKey: .changedAt) ?? max(updatedAt, deletedAt ?? updatedAt)
     }
 
     func encode(to encoder: any Encoder) throws {
@@ -80,6 +85,7 @@ nonisolated struct NoteRecord: Codable, Equatable, Sendable, Identifiable {
         try container.encode(isCollapsed, forKey: .isCollapsed)
         try container.encodeIfPresent(bubbleOrigin, forKey: .bubbleOrigin)
         try container.encodeIfPresent(deletedAt, forKey: .deletedAt)
+        try container.encode(changedAt, forKey: .changedAt)
     }
 }
 
