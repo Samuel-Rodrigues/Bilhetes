@@ -1,10 +1,12 @@
 import AppKit
 
-/// Lays out every bubble and every open card in the corner chosen in the settings, on the
-/// main screen (the one with the menu bar): a column of bubbles (one per note, in
-/// `NoteStore.bubbleOrder`) and beside it a column of open cards (`NoteStore.openOrder`).
-/// Cards cannot be moved; each keeps the size it was resized to. Re-run `relayout` after anything that
-/// adds, removes, opens, closes or resizes a note; what changes place slides there.
+/// Lays out every bubble and every open card as one group: a column of bubbles (one per note,
+/// in `NoteStore.bubbleOrder`) and beside it a column of open cards (`NoteStore.openOrder`).
+/// The group sits in the corner chosen in the settings, on the main screen (the one with the
+/// menu bar), or where it was dragged to: dragging any bubble moves the whole group. Cards
+/// cannot be moved on their own; each keeps the size it was resized to. Re-run `relayout`
+/// after anything that adds, removes, opens, closes or resizes a note; what changes place
+/// slides there.
 final class NoteDock {
     let settings: BubbleSettings
     private let store: NoteStore
@@ -12,6 +14,9 @@ final class NoteDock {
     /// Moves one note's bubble and, when open, its card (set by `NoteWindowManager`).
     var place: (NoteModel, _ placement: Placement, _ animated: Bool) -> Void = { _, _, _ in }
     var showSettings: () -> Void = {}
+    /// Every bubble and every open card (set by `NoteWindowManager`), moved together while dragging.
+    var groupWindows: () -> [NSWindow] = { [] }
+    private var dragStart: [(window: NSWindow, origin: CGPoint)] = []
 
     struct Placement: Equatable {
         var bubble: CGRect
@@ -42,6 +47,43 @@ final class NoteDock {
         }
     }
 
+    /// The screen the group is on: the main one, or the one it was dragged to (if that screen
+    /// is gone, the main one again).
+    private var screen: CGRect {
+        guard let anchor = settings.anchor else { return Screens.primary }
+        return Screens.visibleFrames.first { $0.insetBy(dx: -1, dy: -1).contains(anchor) } ?? Screens.primary
+    }
+
+    // MARK: Dragging the group
+
+    func beginGroupDrag() {
+        dragStart = groupWindows().map { ($0, $0.frame.origin) }
+    }
+
+    /// Moves everything by how far the pointer went since the drag began.
+    func dragGroup(by delta: CGVector) {
+        for item in dragStart {
+            item.window.setFrameOrigin(CGPoint(x: item.origin.x + delta.dx, y: item.origin.y + delta.dy))
+        }
+    }
+
+    /// Drops the group: it stays where it was let go (pulled to a close edge) and then grows
+    /// toward the middle of that screen. Dropped right into a corner, it is the same as picking
+    /// that corner.
+    func endGroupDrag(by delta: CGVector) {
+        dragStart = []
+        guard let first = store.bubbleOrder.first else { return }
+        let moved = placement(for: first).bubble.offsetBy(dx: delta.dx, dy: delta.dy)
+        let target = Screens.visibleFrame(for: moved)
+        let dropped = ScreenPlacement.droppedGroup(firstBubble: moved, in: target)
+        if target == Screens.primary, dropped.anchor == ScreenPlacement.cornerAnchor(dropped.corner, in: target) {
+            settings.corner = dropped.corner
+        } else {
+            settings.move(to: dropped.anchor, growingAs: dropped.corner)
+        }
+        relayout() // Also when nothing changed: the windows are where the pointer left them.
+    }
+
     private func placements() -> [UUID: Placement] {
         let bubbles = store.bubbleOrder
         let open = store.openOrder
@@ -50,7 +92,8 @@ final class NoteDock {
             cardSizes: open.map(\.frame.size),
             diameter: settings.size.diameter,
             corner: settings.corner,
-            in: Screens.primary
+            anchor: settings.anchor,
+            in: screen
         )
         var result: [UUID: Placement] = [:]
         for (note, frame) in zip(bubbles, desk.bubbles) {
@@ -70,7 +113,7 @@ final class NoteDock {
 
         let corners = NSMenu()
         for corner in BubbleCorner.allCases {
-            corners.addItem(actionMenuItem(corner.title, checked: corner == settings.corner) { [weak self] in
+            corners.addItem(actionMenuItem(corner.title, checked: settings.anchor == nil && corner == settings.corner) { [weak self] in
                 self?.settings.corner = corner
             })
         }

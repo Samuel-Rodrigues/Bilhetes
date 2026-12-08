@@ -112,6 +112,68 @@ import Testing
         #expect(layout.cards[0].minX == layout.bubbles[3].maxX + ScreenPlacement.cardGap)
     }
 
+    // MARK: Moving the group
+
+    @Test func groupDraggedElsewhereGrowsFromItsAnchor() {
+        let anchor = CGPoint(x: 400, y: 700)
+        let layout = ScreenPlacement.desk(
+            bubbleCount: 2, cardSizes: [CGSize(width: 240, height: 200)],
+            diameter: d, corner: .topLeft, anchor: anchor, in: main
+        )
+        #expect(layout.bubbles[0] == CGRect(x: 400, y: 700 - d, width: d, height: d))
+        #expect(layout.bubbles[1].minY == 700 - 2 * d - gap)
+        #expect(layout.cards[0] == CGRect(x: 400 + d + ScreenPlacement.cardGap, y: 500, width: 240, height: 200))
+    }
+
+    @Test func cardsBelowTheAnchorUseOnlyTheRoomLeft() {
+        // Anchor low on the screen, growing down: a tall card is cut to the room left.
+        let layout = ScreenPlacement.desk(
+            bubbleCount: 1, cardSizes: [CGSize(width: 240, height: 600)],
+            diameter: d, corner: .topLeft, anchor: CGPoint(x: 400, y: 300), in: main
+        )
+        #expect(layout.cards[0].minY == main.minY + m)
+    }
+
+    @Test func groupDroppedInTheMiddleStaysThere() {
+        let bubble = CGRect(x: 300, y: 500, width: d, height: d)
+        let dropped = ScreenPlacement.droppedGroup(firstBubble: bubble, in: main)
+        #expect(dropped.corner == .topLeft)
+        #expect(dropped.anchor == CGPoint(x: 300, y: 552))
+    }
+
+    @Test func groupInTheRightHalfGrowsLeftAndInTheBottomHalfGrowsUp() {
+        let bubble = CGRect(x: 1000, y: 200, width: d, height: d)
+        let dropped = ScreenPlacement.droppedGroup(firstBubble: bubble, in: main)
+        #expect(dropped.corner == .bottomRight)
+        #expect(dropped.anchor == CGPoint(x: 1000 + d, y: 200))
+    }
+
+    @Test func groupDroppedNearAnEdgeSticksToIt() {
+        let bubble = CGRect(x: 30, y: 500, width: d, height: d) // 18 pt from the margin line
+        let dropped = ScreenPlacement.droppedGroup(firstBubble: bubble, in: main)
+        #expect(dropped.anchor.x == main.minX + m)
+        #expect(dropped.anchor.y == 552) // not near the top: stays
+    }
+
+    @Test func groupDroppedIntoACornerIsTheCornerAnchor() {
+        let bubble = CGRect(x: main.maxX - 70, y: main.maxY - 70, width: d, height: d)
+        let dropped = ScreenPlacement.droppedGroup(firstBubble: bubble, in: main)
+        #expect(dropped.corner == .topRight)
+        #expect(dropped.anchor == ScreenPlacement.cornerAnchor(.topRight, in: main))
+    }
+
+    @Test func groupDroppedOffTheScreenComesBack() {
+        let bubble = CGRect(x: -300, y: 2000, width: d, height: d)
+        let dropped = ScreenPlacement.droppedGroup(firstBubble: bubble, in: main)
+        #expect(dropped.anchor == ScreenPlacement.cornerAnchor(.topLeft, in: main))
+    }
+
+    @Test func smallMovesAreClicksAndLargerOnesAreDrags() {
+        let start = CGPoint(x: 100, y: 100)
+        #expect(!BubbleView.isDrag(from: start, to: CGPoint(x: 102, y: 102)))
+        #expect(BubbleView.isDrag(from: start, to: CGPoint(x: 104, y: 100)))
+    }
+
     @Test func noBubblesNoCards() {
         let layout = desk(0, [], .topLeft)
         #expect(layout.bubbles.isEmpty && layout.cards.isEmpty)

@@ -9,14 +9,24 @@ struct SettingsView: View {
             VStack(alignment: .leading, spacing: 3) {
                 Text("Bolinhas")
                     .font(.headline)
-                Text("As bolinhas de todas as notas ficam no canto escolhido da tela principal, e os cards abertos ao lado delas.")
+                Text("As bolinhas de todas as notas ficam juntas, com os cards abertos ao lado. Arraste qualquer bolinha para mover o grupo, ou clique num canto para levá-lo até lá.")
                     .font(.callout)
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
             }
 
-            CornerPicker(selection: $settings.corner, size: settings.size)
-                .frame(maxWidth: .infinity)
+            CornerPicker(
+                selected: settings.anchor == nil ? settings.corner : nil,
+                size: settings.size,
+                choose: { settings.corner = $0 }
+            )
+            .frame(maxWidth: .infinity)
+            if settings.anchor != nil {
+                Text("Agora o grupo está onde você o soltou.")
+                    .font(.callout)
+                    .foregroundStyle(.secondary)
+                    .frame(maxWidth: .infinity)
+            }
 
             LabeledContent("Tamanho") {
                 Picker("Tamanho", selection: $settings.size) {
@@ -34,10 +44,12 @@ struct SettingsView: View {
     }
 }
 
-/// A small drawing of the screen: click a corner to put the bubbles there.
+/// A small drawing of the screen: click a corner to put the bubbles there. No corner is
+/// marked while the group sits where it was dragged.
 private struct CornerPicker: View {
-    @Binding var selection: BubbleCorner
+    let selected: BubbleCorner?
     let size: BubbleSize
+    let choose: (BubbleCorner) -> Void
 
     var body: some View {
         VStack(spacing: 0) {
@@ -64,8 +76,8 @@ private struct CornerPicker: View {
     }
 
     private func cell(_ corner: BubbleCorner) -> some View {
-        CornerCell(corner: corner, isSelected: corner == selection, dot: dotSize) {
-            withAnimation(.easeInOut(duration: 0.2)) { selection = corner }
+        CornerCell(corner: corner, isSelected: corner == selected, dot: dotSize) {
+            withAnimation(.easeInOut(duration: 0.2)) { choose(corner) }
         }
     }
 

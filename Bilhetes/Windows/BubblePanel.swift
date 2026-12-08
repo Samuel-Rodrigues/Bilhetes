@@ -45,17 +45,16 @@ final class BubblePanel: NSPanel {
         ScreenPlacement.bubbleCircle(inPill: frame, extendsLeft: extendsLeft && isExpanded)
     }
 
-    func show(note: NoteModel, frame: CGRect, isOpen: Bool, inFront: Bool = false) {
+    func show(note: NoteModel, frame: CGRect, isOpen: Bool) {
         bubbleView.update(note: note)
         bubbleView.isOpen = isOpen
         isExpanded = false
         bubbleView.extendsLeft = false
         setFrame(frame, display: true)
-        if inFront {
-            orderFrontRegardless()
-        } else {
-            orderFront(nil)
-        }
+        // Always "regardless": a plain orderFront from an app that is not active yet (at
+        // launch, or launched in the background) is sometimes dropped, and the bubble never
+        // shows. A bubble does not activate the app either way.
+        orderFrontRegardless()
         invalidateShadow()
         #if DEBUG
         // `-debugExpandBubbles YES` shows every bubble expanded, to check the drawing.
@@ -127,11 +126,17 @@ final class BubblePanel: NSPanel {
 }
 
 /// Colored circle with the note's initial; a pill with title and summary while hovered.
-/// A click opens or closes the card; a right-click shows `makeMenu()`.
+/// A click opens or closes the card; a drag moves the whole group (see `NoteDock`); a
+/// right-click shows `makeMenu()`.
 final class BubbleView: NSView {
+    nonisolated static let dragThreshold: CGFloat = 3
     private static let hoverDelay: Duration = .milliseconds(150)
 
     var onClick: () -> Void = {}
+    var onDragBegan: () -> Void = {}
+    /// How far the pointer went since the drag began.
+    var onDragged: (CGVector) -> Void = { _ in }
+    var onDragEnded: (CGVector) -> Void = { _ in }
     var makeMenu: () -> NSMenu? = { nil }
     /// Pointer entered (`true`) or left (`false`), after a short delay for entering.
     var onHover: (Bool) -> Void = { _ in }
@@ -151,7 +156,8 @@ final class BubbleView: NSView {
     private var initial = ""
     private var title = ""
     private var summary = ""
-    private var isPressed = false
+    private var pressLocation: CGPoint?
+    private var isDragging = false
     private var hoverTask: Task<Void, Never>?
     private var trackingArea: NSTrackingArea?
 
@@ -206,7 +212,12 @@ final class BubbleView: NSView {
         trackingArea = area
     }
 
+    nonisolated static func isDrag(from start: CGPoint, to current: CGPoint) -> Bool {
+        hypot(current.x - start.x, current.y - start.y) > dragThreshold
+    }
+
     override func mouseEntered(with event: NSEvent) {
+        guard !isDragging else { return }
         hoverTask?.cancel()
         hoverTask = Task { [weak self] in
             try? await Task.sleep(for: Self.hoverDelay)
@@ -218,6 +229,7 @@ final class BubbleView: NSView {
     override func mouseExited(with event: NSEvent) {
         hoverTask?.cancel()
         hoverTask = nil
+        guard !isDragging else { return }
         onHover(false)
     }
 
@@ -286,14 +298,37 @@ final class BubbleView: NSView {
     // MARK: Mouse
 
     override func mouseDown(with event: NSEvent) {
-        isPressed = true
+        pressLocation = NSEvent.mouseLocation
+        isDragging = false
     }
 
-    /// A click opens the note, unless the pointer was released outside the bubble.
+    /// Past `dragThreshold` the press becomes a drag of the whole group.
+    override func mouseDragged(with event: NSEvent) {
+        guard let start = pressLocation else { return }
+        let now = NSEvent.mouseLocation
+        if !isDragging {
+            guard Self.isDrag(from: start, to: now) else { return }
+            isDragging = true
+            hoverTask?.cancel()
+            hoverTask = nil
+            onDragBegan()
+        }
+        onDragged(CGVector(dx: now.x - start.x, dy: now.y - start.y))
+    }
+
+    /// A click opens or closes the card, unless the pointer was released outside the bubble.
     override func mouseUp(with event: NSEvent) {
-        defer { isPressed = false }
-        guard isPressed, bounds.contains(convert(event.locationInWindow, from: nil)) else { return }
-        onClick()
+        defer {
+            pressLocation = nil
+            isDragging = false
+        }
+        guard let start = pressLocation else { return }
+        if isDragging {
+            let now = NSEvent.mouseLocation
+            onDragEnded(CGVector(dx: now.x - start.x, dy: now.y - start.y))
+        } else if bounds.contains(convert(event.locationInWindow, from: nil)) {
+            onClick()
+        }
     }
 
     override func menu(for event: NSEvent) -> NSMenu? {

@@ -42,6 +42,12 @@ final class NoteWindowController: NSWindowController, NSWindowDelegate, NSMenuIt
         hostingView.sizingOptions = []
         window.contentView = hostingView
         bubble.bubbleView.onClick = { [weak self] in self?.toggleOpen() }
+        bubble.bubbleView.onDragBegan = { [weak self] in
+            self?.bubble.setExpanded(false, animated: false)
+            self?.dock.beginGroupDrag()
+        }
+        bubble.bubbleView.onDragged = { [weak self] in self?.dock.dragGroup(by: $0) }
+        bubble.bubbleView.onDragEnded = { [weak self] in self?.dock.endGroupDrag(by: $0) }
         bubble.bubbleView.makeMenu = { [weak self] in
             guard let self else { return nil }
             return dock.menu(for: note, toggle: { [weak self] in self?.toggleOpen() })
@@ -63,7 +69,7 @@ final class NoteWindowController: NSWindowController, NSWindowDelegate, NSMenuIt
         guard let window else { return }
         let placement = dock.placement(for: note)
         if !bubble.isVisible {
-            bubble.show(note: note, frame: placement.bubble, isOpen: !note.isCollapsed, inFront: inFront)
+            bubble.show(note: note, frame: placement.bubble, isOpen: !note.isCollapsed)
         } else if inFront {
             bubble.orderFrontRegardless()
         }
@@ -84,6 +90,12 @@ final class NoteWindowController: NSWindowController, NSWindowDelegate, NSMenuIt
         bubble.close()
         window?.orderOut(nil)
         window?.close()
+    }
+
+    /// The bubble and, while open, the card: what moves when the group is dragged.
+    var groupWindows: [NSWindow] {
+        guard let window, window.isVisible else { return [bubble] }
+        return [bubble, window]
     }
 
     /// Moves the bubble and the card (when open) to where the dock puts them.

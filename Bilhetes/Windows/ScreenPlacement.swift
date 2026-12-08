@@ -35,9 +35,11 @@ nonisolated enum ScreenPlacement {
         var cards: [CGRect]
     }
 
-    /// Where every bubble and every open card goes. Bubbles line up from `corner` of `screen`
-    /// (a visible frame, so the menu bar and the Dock are left alone): down from a top corner,
-    /// up from a bottom one; a full column continues beside it, toward the middle. The open
+    /// Where every bubble and every open card goes. Bubbles line up from `anchor` (the outer
+    /// corner of the first bubble; by default `corner` of `screen`, a visible frame, so the
+    /// menu bar and the Dock are left alone). `corner` also says which way things grow: down
+    /// for a top corner, up for a bottom one, and toward the right for a left corner (left for
+    /// a right one); a full column continues beside it, toward the middle. The open
     /// cards line up the same way in a column beside the bubbles, in `cardSizes` order, each
     /// with its own size (aligned on the bubble side); a card that does not fit starts a new
     /// column further in, past the widest card of the column before.
@@ -46,25 +48,30 @@ nonisolated enum ScreenPlacement {
         cardSizes: [CGSize],
         diameter: CGFloat,
         corner: BubbleCorner,
+        anchor requestedAnchor: CGPoint? = nil,
         in screen: CGRect
     ) -> Desk {
-        let usableHeight = max(screen.height - 2 * bubbleMargin, 0)
+        let anchor = clampedAnchor(requestedAnchor ?? cornerAnchor(corner, in: screen), in: screen)
+        let usableHeight = max(
+            corner.isTop ? anchor.y - screen.minY - bubbleMargin : screen.maxY - bubbleMargin - anchor.y,
+            0
+        )
         let step = diameter + bubbleSpacing
         let perColumn = max(1, Int((usableHeight + bubbleSpacing) / step))
         let bubbleCount = max(bubbleCount, 0)
 
         func x(offset: CGFloat, width: CGFloat) -> CGFloat {
-            corner.isLeft ? screen.minX + offset : screen.maxX - offset - width
+            corner.isLeft ? anchor.x + offset : anchor.x - offset - width
         }
         func y(offset: CGFloat, height: CGFloat) -> CGFloat {
-            corner.isTop ? screen.maxY - bubbleMargin - offset - height : screen.minY + bubbleMargin + offset
+            corner.isTop ? anchor.y - offset - height : anchor.y + offset
         }
 
         let bubbles = (0..<bubbleCount).map { index in
             let column = CGFloat(index / perColumn)
             let row = CGFloat(index % perColumn)
             return CGRect(
-                x: x(offset: bubbleMargin + column * step, width: diameter),
+                x: x(offset: column * step, width: diameter),
                 y: y(offset: row * step, height: diameter),
                 width: diameter,
                 height: diameter
@@ -73,8 +80,8 @@ nonisolated enum ScreenPlacement {
 
         let bubbleColumns = (bubbleCount + perColumn - 1) / perColumn
         let cardsStart = bubbleColumns == 0
-            ? bubbleMargin
-            : bubbleMargin + CGFloat(bubbleColumns) * step - bubbleSpacing + cardGap
+            ? 0
+            : CGFloat(bubbleColumns) * step - bubbleSpacing + cardGap
         var cards: [CGRect] = []
         var columnStart = cardsStart
         var columnWidth: CGFloat = 0
@@ -97,6 +104,52 @@ nonisolated enum ScreenPlacement {
             used += height + bubbleSpacing
         }
         return Desk(bubbles: bubbles, cards: cards)
+    }
+
+    // MARK: Moving the group
+
+    /// A dropped group sticks to a screen edge it ends up closer than this to.
+    static let magnetDistance: CGFloat = 32
+
+    /// The outer corner of the first bubble when the group sits in `corner` of `screen`.
+    static func cornerAnchor(_ corner: BubbleCorner, in screen: CGRect) -> CGPoint {
+        CGPoint(
+            x: corner.isLeft ? screen.minX + bubbleMargin : screen.maxX - bubbleMargin,
+            y: corner.isTop ? screen.maxY - bubbleMargin : screen.minY + bubbleMargin
+        )
+    }
+
+    static func clampedAnchor(_ anchor: CGPoint, in screen: CGRect) -> CGPoint {
+        CGPoint(
+            x: min(max(anchor.x, screen.minX + bubbleMargin), max(screen.maxX - bubbleMargin, screen.minX + bubbleMargin)),
+            y: min(max(anchor.y, screen.minY + bubbleMargin), max(screen.maxY - bubbleMargin, screen.minY + bubbleMargin))
+        )
+    }
+
+    /// Where the group goes when it is dropped with its first bubble at `bubble`: kept on the
+    /// screen, pulled to an edge within `magnetDistance`, and growing toward the middle of the
+    /// screen (cards to the right in the left half, downward in the top half).
+    static func droppedGroup(firstBubble bubble: CGRect, in screen: CGRect) -> (anchor: CGPoint, corner: BubbleCorner) {
+        let minX = screen.minX + bubbleMargin
+        let maxX = screen.maxX - bubbleMargin - bubble.width
+        let minY = screen.minY + bubbleMargin
+        let maxY = screen.maxY - bubbleMargin - bubble.height
+        var x = min(max(bubble.minX, minX), max(maxX, minX))
+        var y = min(max(bubble.minY, minY), max(maxY, minY))
+        if x - minX < magnetDistance { x = minX } else if maxX - x < magnetDistance { x = maxX }
+        if y - minY < magnetDistance { y = minY } else if maxY - y < magnetDistance { y = maxY }
+        let placed = CGRect(x: x, y: y, width: bubble.width, height: bubble.height)
+
+        let left = placed.midX < screen.midX
+        let top = placed.midY > screen.midY
+        let corner: BubbleCorner = switch (top, left) {
+        case (true, true): .topLeft
+        case (true, false): .topRight
+        case (false, true): .bottomLeft
+        case (false, false): .bottomRight
+        }
+        let anchor = CGPoint(x: left ? placed.minX : placed.maxX, y: top ? placed.maxY : placed.minY)
+        return (anchor, corner)
     }
 
     // MARK: Bubble summary pill

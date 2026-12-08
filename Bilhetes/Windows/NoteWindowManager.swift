@@ -19,6 +19,9 @@ final class NoteWindowManager {
             self?.controllers[note.id]?.place(placement, animated: animated)
         }
         dock.showSettings = { [weak self] in self?.showSettings() }
+        dock.groupWindows = { [weak self] in
+            self?.controllers.values.flatMap(\.groupWindows) ?? []
+        }
         NotificationCenter.default.addObserver(
             forName: NSApplication.didChangeScreenParametersNotification,
             object: nil,

@@ -336,6 +336,25 @@ import Testing
         #expect(reloaded.size == .large)
     }
 
+    @Test func draggedPositionIsKeptUntilACornerIsPicked() {
+        let defaults = UserDefaults(suiteName: "BilhetesTests-\(UUID().uuidString)")!
+        let settings = BubbleSettings(defaults: defaults)
+        var changes = 0
+        settings.onChange = { changes += 1 }
+
+        settings.move(to: CGPoint(x: 400, y: 600), growingAs: .bottomRight)
+        #expect(changes == 1)
+        let reloaded = BubbleSettings(defaults: defaults)
+        #expect(reloaded.anchor == CGPoint(x: 400, y: 600))
+        #expect(reloaded.corner == .bottomRight)
+
+        // Picking a corner, even the same one, puts the group back in it.
+        settings.corner = .bottomRight
+        #expect(settings.anchor == nil)
+        #expect(changes == 2)
+        #expect(BubbleSettings(defaults: defaults).anchor == nil)
+    }
+
     @Test func unknownSavedValuesFallBackToTheDefaults() {
         let defaults = UserDefaults(suiteName: "BilhetesTests-\(UUID().uuidString)")!
         defaults.set("middle", forKey: BubbleSettings.cornerKey)

@@ -1,3 +1,4 @@
+import CoreGraphics
 import Foundation
 import Observation
 
@@ -43,21 +44,52 @@ nonisolated enum BubbleSize: String, CaseIterable, Identifiable, Sendable {
 }
 
 /// Where the bubbles go and how big they are. Kept per Mac (not synced): each Mac has its
-/// own screens.
+/// own screens. The group sits in `corner` of the main screen, unless it was dragged
+/// somewhere else (`anchor`); then `corner` only says which way it grows.
 @Observable
 final class BubbleSettings {
     static let cornerKey = "bubbleCorner"
     static let sizeKey = "bubbleSize"
+    static let anchorXKey = "bubbleAnchorX"
+    static let anchorYKey = "bubbleAnchorY"
 
     @ObservationIgnored private let defaults: UserDefaults
     /// Called after any change (set by `NoteWindowManager` to move the bubbles).
     @ObservationIgnored var onChange: () -> Void = {}
 
+    /// Picking a corner (also the one already set) puts a dragged group back in that corner.
     var corner: BubbleCorner {
         didSet {
-            guard corner != oldValue else { return }
+            guard !isMoving, corner != oldValue || anchor != nil else { return }
             defaults.set(corner.rawValue, forKey: Self.cornerKey)
+            setAnchor(nil)
             onChange()
+        }
+    }
+
+    /// Outer corner of the first bubble, in screen coordinates, after the group was dragged;
+    /// `nil` while it sits in `corner` of the main screen.
+    private(set) var anchor: CGPoint?
+    @ObservationIgnored private var isMoving = false
+
+    /// The group was dropped: it stays at `anchor` and grows as for `corner`.
+    func move(to anchor: CGPoint, growingAs corner: BubbleCorner) {
+        isMoving = true
+        self.corner = corner
+        isMoving = false
+        defaults.set(corner.rawValue, forKey: Self.cornerKey)
+        setAnchor(anchor)
+        onChange()
+    }
+
+    private func setAnchor(_ point: CGPoint?) {
+        anchor = point
+        if let point {
+            defaults.set(Double(point.x), forKey: Self.anchorXKey)
+            defaults.set(Double(point.y), forKey: Self.anchorYKey)
+        } else {
+            defaults.removeObject(forKey: Self.anchorXKey)
+            defaults.removeObject(forKey: Self.anchorYKey)
         }
     }
 
@@ -73,5 +105,8 @@ final class BubbleSettings {
         self.defaults = defaults
         corner = defaults.string(forKey: Self.cornerKey).flatMap(BubbleCorner.init(rawValue:)) ?? .topLeft
         size = defaults.string(forKey: Self.sizeKey).flatMap(BubbleSize.init(rawValue:)) ?? .medium
+        if defaults.object(forKey: Self.anchorXKey) != nil, defaults.object(forKey: Self.anchorYKey) != nil {
+            anchor = CGPoint(x: defaults.double(forKey: Self.anchorXKey), y: defaults.double(forKey: Self.anchorYKey))
+        }
     }
 }
