@@ -25,6 +25,7 @@ Requer **macOS 14 (Sonoma) ou mais novo**. Para sincronizar entre Macs, basta es
 - "Manter por cima" de todas as janelas, inclusive sobre apps em tela cheia.
 - Lixeira com recuperação e ⌘Z.
 - Avisa quando sai uma versão nova.
+- As notas saem da bolinha e voltam para ela com o efeito gênio, como janelas indo para a Dock.
 - Visual Liquid Glass do macOS 26.
 
 ## Privacidade

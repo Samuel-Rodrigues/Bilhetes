@@ -29,6 +29,7 @@ Requires **macOS 14 (Sonoma) or later**. To sync between Macs, just keep iCloud 
 - "Keep on top" of every window, including full-screen apps.
 - Trash with restore and ⌘Z.
 - Tells you when a new version is out.
+- Notes pour out of their bubble and back in, like windows going into the Dock.
 - macOS 26 Liquid Glass look.
 
 ## Quick start
