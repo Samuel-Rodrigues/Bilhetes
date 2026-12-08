@@ -232,6 +232,8 @@ final class NoteStore {
     @ObservationIgnored private(set) var hasUnsavedChanges = false
     @ObservationIgnored var saveDelay: Duration = .milliseconds(500)
     @ObservationIgnored private let preferences: UserDefaults
+    /// Called after the notes were written to disk (set by `AppDelegate` for Spotlight).
+    @ObservationIgnored var onSaved: (() -> Void)?
     /// Called for every change that must reach other Macs (set by `CloudSync`).
     @ObservationIgnored var onSyncableChange: ((SyncChange) -> Void)?
 
@@ -448,6 +450,7 @@ final class NoteStore {
         do {
             try persistence.save((notes + trash).map(\.record))
             hasUnsavedChanges = false
+            onSaved?()
         } catch {
             Log.store.error("Save failed: \(error.localizedDescription, privacy: .public)")
         }

@@ -5,6 +5,7 @@ import os
 /// Regular Dock app: the Dock icon and the main menu are how notes are created and shown.
 final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
     private var manager: NoteWindowManager?
+    private var spotlight: SpotlightIndexer?
     private var sync: CloudSync?
     private var lastActivationSync = Date.distantPast
 
@@ -24,6 +25,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
         let manager = NoteWindowManager(store: store)
         self.manager = manager
         manager.openAll()
+        let spotlight = SpotlightIndexer(store: store)
+        self.spotlight = spotlight
+        store.onSaved = { [weak spotlight] in spotlight?.scheduleUpdate() }
+        spotlight.scheduleUpdate()
         #if DEBUG
         // `-debugShowSettings YES` opens Ajustes at launch, to check the window.
         if UserDefaults.standard.bool(forKey: "debugShowSettings") {
@@ -145,6 +150,17 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
     @objc func toggleMinimized(_ sender: Any?) {
         guard let settings = manager?.dock.settings else { return }
         settings.isMinimized.toggle()
+    }
+
+    /// A note picked in the Mac's Spotlight: show its card.
+    func application(
+        _ application: NSApplication,
+        continue userActivity: NSUserActivity,
+        restorationHandler: @escaping ([any NSUserActivityRestoring]) -> Void
+    ) -> Bool {
+        guard let id = SpotlightIndexer.noteID(in: userActivity) else { return false }
+        manager?.openNote(id: id)
+        return true
     }
 
     @objc func showSearch(_ sender: Any?) {

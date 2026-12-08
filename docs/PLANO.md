@@ -56,6 +56,12 @@ App nativo para macOS de notas adesivas: cada nota é uma janelinha flutuante na
 - **Título (decisão de 08/12/2026):** a primeira linha, quando é texto (não lista), aparece como título, 19 pt em negrito, como no Notas. É só aparência: o documento salvo e sincronizado não muda. Negrito posto pelo usuário no título aparece mais pesado que o título, para continuar sendo guardado.
 - **Ajustes:** formulário agrupado como os Ajustes do Sistema (Posição, Bolinhas, Manter por cima).
 
+### Atalhos, altura automática e busca (decisões de 08/12/2026)
+- **Atalhos em qualquer app:** ⌃⌥N cria uma nota pronta para digitar; ⌃⌥B minimiza o grupo ou o traz de volta na frente. Carbon hot keys (sem pedir permissão); se outro app já usa a combinação, só aquela fica sem funcionar. Ligados por padrão, com chave nos Ajustes (seção Atalhos).
+- **Card do tamanho do texto:** a altura segue o texto (cabeçalho + texto + 14 pt), entre 80 e 480 pt; acima disso o texto rola. Só a largura se ajusta puxando a borda (guardada por nota). Nota nova começa com 96 pt.
+- **Busca (⌘F, Editar › Buscar Notas…, ou a lupa da barra):** painel de vidro no estilo do Spotlight, perto do topo da tela principal. Todas as palavras, em qualquer ordem, sem diferenciar maiúsculas nem acentos; vazia lista todas, da mais recente para a mais antiga. ↑ ↓ escolhem, Return abre o card pronto para digitar, Esc fecha; clicar em outra janela do Bilhetes ou em outro app também fecha.
+- **Spotlight do Mac:** título, texto e datas de cada nota (sem as da Lixeira e as vazias) vão para o índice do Spotlight alguns segundos depois de cada gravação; clicar num resultado abre o card. Desligado com `-debugStoreDirectory`, para notas de teste nunca chegarem ao Spotlight real.
+
 ### Lixeira (decisões de 05/12/2026)
 - Apagar uma nota (lixeira no topo, ⇧⌘⌫ "Mover para a Lixeira") a manda para a Lixeira **sem confirmação**; ⌘Z logo em seguida a traz de volta ("Desfazer Excluir Nota").
 - Notas vazias (só espaços) não vão para a Lixeira: são apagadas direto.
