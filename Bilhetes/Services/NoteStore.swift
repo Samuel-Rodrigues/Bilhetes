@@ -149,8 +149,8 @@ final class NoteModel: Identifiable {
         return String(character).uppercased()
     }
 
-    /// Sort key of `NoteStore.bubbleOrder`: the arranged place, or the creation time (larger
-    /// than any arranged place, so new notes go last).
+    /// Sort key of `NoteStore.bubbleOrder`: the arranged place, or the creation time for
+    /// notes saved before new notes started going first (decision of 08/12/2026).
     var orderKey: Double {
         sortIndex ?? createdAt.timeIntervalSinceReferenceDate
     }
@@ -319,6 +319,7 @@ final class NoteStore {
             group: group.flatMap(NoteGroups.cleaned)
         )
         let note = NoteModel(record: record)
+        note.sortIndex = topOrderKey
         notes.append(note)
         markChanged(sync: .save(note.id))
         return note
@@ -377,8 +378,8 @@ final class NoteStore {
         if note.apply(collapsed: collapsed, at: now) { markChanged() }
     }
 
-    /// Every note has a bubble, in the order arranged on this Mac (creation order until the
-    /// notes are reordered; new notes go last).
+    /// Every note has a bubble, in the order arranged on this Mac. A new note (made here or
+    /// arriving from another Mac) goes first; reordering moves them anywhere.
     var bubbleOrder: [NoteModel] {
         notes.sorted { ($0.orderKey, $0.createdAt, $0.id.uuidString) < ($1.orderKey, $1.createdAt, $1.id.uuidString) }
     }
@@ -524,8 +525,14 @@ final class NoteStore {
         return .removed(note)
     }
 
+    /// An order key before every note on screen: where a new note goes.
+    private var topOrderKey: Double {
+        (notes.map(\.orderKey).min() ?? 1) - 1
+    }
+
     private func insert(_ note: NoteModel) {
         if note.deletedAt == nil {
+            if note.sortIndex == nil { note.sortIndex = topOrderKey }
             notes.append(note)
         } else {
             trash = Self.sortedTrash(trash + [note])

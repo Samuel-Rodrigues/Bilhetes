@@ -73,7 +73,7 @@ final class NoteWindowManager {
         Log.windows.info("Opened \(self.store.notes.count) note window(s)")
     }
 
-    /// New note: its bubble goes at the end of the bubbles and its card below the open cards.
+    /// New note: its bubble goes first, and its card at the top of the open cards.
     /// `reference` is the note whose "+" was clicked (the place no longer depends on it).
     /// `document` fills the note before its card opens (the welcome note).
     func newNote(after reference: NoteModel? = nil, document: NoteDocument? = nil) {

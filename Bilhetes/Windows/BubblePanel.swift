@@ -137,7 +137,7 @@ final class BubblePanel: NSPanel {
             return
         }
         NSAnimationContext.runAnimationGroup({ context in
-            context.duration = 0.16
+            context.duration = 0.12
             context.timingFunction = CAMediaTimingFunction(name: .easeOut)
             animator().setFrame(target, display: true)
         }, completionHandler: { [weak self] in
@@ -152,7 +152,6 @@ final class BubblePanel: NSPanel {
 /// the notes; a right-click shows `makeMenu()`.
 final class BubbleView: NSView {
     nonisolated static let dragThreshold: CGFloat = 3
-    private static let hoverDelay: Duration = .milliseconds(150)
     static let liftDelay: Duration = .milliseconds(450)
 
     var onClick: () -> Void = {}
@@ -242,7 +241,6 @@ final class BubbleView: NSView {
     private var isDragging = false
     private var isLifted = false
     private var liftTask: Task<Void, Never>?
-    private var hoverTask: Task<Void, Never>?
     private var trackingArea: NSTrackingArea?
 
     func update(note: NoteModel) {
@@ -315,17 +313,11 @@ final class BubbleView: NSView {
 
     override func mouseEntered(with event: NSEvent) {
         guard !isDragging, !isLifted else { return }
-        hoverTask?.cancel()
-        hoverTask = Task { [weak self] in
-            try? await Task.sleep(for: Self.hoverDelay)
-            guard !Task.isCancelled else { return }
-            self?.onHover(true)
-        }
+        // Instant (decision of 08/12/2026): the preview shows as soon as the pointer is over.
+        onHover(true)
     }
 
     override func mouseExited(with event: NSEvent) {
-        hoverTask?.cancel()
-        hoverTask = nil
         guard !isDragging, !isLifted else { return }
         onHover(false)
     }
@@ -408,8 +400,8 @@ final class BubbleView: NSView {
             NSColor.black.withAlphaComponent(0.1).setStroke()
             outline.stroke()
         }
-        // Square tile: the title in up to three lines, after a dot on the first line. Hovering a
-        // closed one widens it to a row with the date and the summary.
+        // Square tile: just the title. Hovering a closed one widens it to a row with a dot, the
+        // date and the summary.
         guard bounds.width > bounds.height + 1 else {
             drawTileTitle(in: bounds)
             return
@@ -426,29 +418,21 @@ final class BubbleView: NSView {
 
     private static let tileFont = NSFont.systemFont(ofSize: 10.5, weight: .semibold)
     private static let tileInset: CGFloat = 5
-    private static let tileDot: CGFloat = 6
 
-    /// The dot on its own row at the top, then the title in up to three lines, hyphenated
-    /// so long words ("Publicação") break at a syllable instead of anywhere.
+    /// The title in up to three lines, hyphenated so long words ("Publicação") break at a
+    /// syllable. No dot (decision of 08/12/2026): the tile is small, the title needs the room.
     private func drawTileTitle(in bounds: CGRect) {
-        let inset = Self.tileInset
-        let rect = bounds.insetBy(dx: inset, dy: inset)
-        let dot = CGRect(x: rect.minX, y: rect.maxY - Self.tileDot, width: Self.tileDot, height: Self.tileDot)
-        color.accent.setFill()
-        NSBezierPath(ovalIn: dot).fill()
-
-        let font = Self.tileFont
+        let rect = bounds.insetBy(dx: Self.tileInset, dy: Self.tileInset)
         let paragraph = NSMutableParagraphStyle()
         paragraph.lineBreakMode = .byWordWrapping
         paragraph.hyphenationFactor = 1
-        // Slightly tight lines, so three fit in the tile.
+        // Slightly tight lines, so more of the title fits.
         paragraph.minimumLineHeight = 12
         paragraph.maximumLineHeight = 12
         let text = NSAttributedString(string: title, attributes: [
-            .font: font, .foregroundColor: NSColor.labelColor, .paragraphStyle: paragraph,
+            .font: Self.tileFont, .foregroundColor: NSColor.labelColor, .paragraphStyle: paragraph,
         ])
-        let textRect = CGRect(x: rect.minX, y: rect.minY, width: rect.width, height: rect.height - Self.tileDot - 2)
-        text.draw(with: textRect, options: [.usesLineFragmentOrigin, .truncatesLastVisibleLine])
+        text.draw(with: rect, options: [.usesLineFragmentOrigin, .truncatesLastVisibleLine])
     }
 
     private func drawText(in rect: CGRect, secondLine: String) {
@@ -483,8 +467,6 @@ final class BubbleView: NSView {
             try? await Task.sleep(for: Self.liftDelay)
             guard !Task.isCancelled, let self, pressLocation != nil, !isDragging else { return }
             isLifted = true
-            hoverTask?.cancel()
-            hoverTask = nil
             NSHapticFeedbackManager.defaultPerformer.perform(.generic, performanceTime: .now)
             onLift()
         }
@@ -503,8 +485,6 @@ final class BubbleView: NSView {
             guard Self.isDrag(from: start, to: now) else { return }
             isDragging = true
             liftTask?.cancel()
-            hoverTask?.cancel()
-            hoverTask = nil
             onDragBegan()
         }
         onDragged(CGVector(dx: now.x - start.x, dy: now.y - start.y))
@@ -531,7 +511,6 @@ final class BubbleView: NSView {
     }
 
     override func menu(for event: NSEvent) -> NSMenu? {
-        hoverTask?.cancel()
         return makeMenu()
     }
 }
