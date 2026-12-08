@@ -7,14 +7,26 @@ extension NSAttributedString.Key {
 
 /// Fonts, attributes and marker drawing for note text. The only formatting kept is
 /// bold, italic and the paragraph kind; everything else is rebuilt from these.
+///
+/// The first paragraph, when it is plain text, shows as the note's title (larger and bold,
+/// as in Notes). That is only how it looks: the document stores it like any paragraph. In
+/// the title, "bold" set by the user is drawn heavier than the title's own weight, so the
+/// two stay apart (see `traits(of:)`).
 nonisolated enum TextStyle {
     static let fontSize: CGFloat = 14
+    static let titleFontSize: CGFloat = 19
     /// Room on the left of list items for the bullet or checkbox.
     static let listIndent: CGFloat = 22
 
     static var baseFont: NSFont { .systemFont(ofSize: fontSize) }
 
-    static func font(bold: Bool, italic: Bool) -> NSFont {
+    static func font(bold: Bool, italic: Bool, title: Bool = false) -> NSFont {
+        if title {
+            let base = NSFont.systemFont(ofSize: titleFontSize, weight: bold ? .heavy : .bold)
+            guard italic else { return base }
+            let descriptor = base.fontDescriptor.withSymbolicTraits(base.fontDescriptor.symbolicTraits.union(.italic))
+            return NSFont(descriptor: descriptor, size: titleFontSize) ?? base
+        }
         var traits: NSFontDescriptor.SymbolicTraits = []
         if bold { traits.insert(.bold) }
         if italic { traits.insert(.italic) }
@@ -23,14 +35,25 @@ nonisolated enum TextStyle {
         return NSFont(descriptor: base.fontDescriptor.withSymbolicTraits(traits), size: fontSize) ?? base
     }
 
-    static func traits(of font: NSFont?) -> (bold: Bool, italic: Bool) {
-        guard let traits = font?.fontDescriptor.symbolicTraits else { return (false, false) }
-        return (traits.contains(.bold), traits.contains(.italic))
+    /// Fonts of the title have exactly the title size (large fonts pasted from elsewhere do
+    /// not count: their bold is read from the bold trait).
+    static func isTitleFont(_ font: NSFont?) -> Bool {
+        abs((font?.pointSize ?? 0) - titleFontSize) < 0.01
     }
 
-    static func paragraphStyle(for kind: ParagraphKind) -> NSParagraphStyle {
+    /// Bold and italic as the user set them. In the title every font has the bold trait, so
+    /// there "bold" means heavier than the title's own weight.
+    static func traits(of font: NSFont?) -> (bold: Bool, italic: Bool) {
+        guard let font else { return (false, false) }
+        let traits = font.fontDescriptor.symbolicTraits
+        guard isTitleFont(font) else { return (traits.contains(.bold), traits.contains(.italic)) }
+        let weight = (font.fontDescriptor.object(forKey: .traits) as? [NSFontDescriptor.TraitKey: Any])?[.weight] as? CGFloat ?? 0
+        return (weight > 0.48, traits.contains(.italic))
+    }
+
+    static func paragraphStyle(for kind: ParagraphKind, title: Bool = false) -> NSParagraphStyle {
         let style = NSMutableParagraphStyle()
-        style.paragraphSpacing = 2
+        style.paragraphSpacing = title ? 6 : 2
         if kind.isList {
             style.firstLineHeadIndent = listIndent
             style.headIndent = listIndent
@@ -38,10 +61,12 @@ nonisolated enum TextStyle {
         return style
     }
 
-    static func attributes(kind: ParagraphKind, bold: Bool, italic: Bool) -> [NSAttributedString.Key: Any] {
+    /// `title`: the first paragraph, shown as the note's title (only for plain text).
+    static func attributes(kind: ParagraphKind, bold: Bool, italic: Bool, title: Bool = false) -> [NSAttributedString.Key: Any] {
+        let title = title && kind == .text
         var attributes: [NSAttributedString.Key: Any] = [
-            .font: font(bold: bold, italic: italic),
-            .paragraphStyle: paragraphStyle(for: kind),
+            .font: font(bold: bold, italic: italic, title: title),
+            .paragraphStyle: paragraphStyle(for: kind, title: title),
             .foregroundColor: kind == .done ? NSColor.secondaryLabelColor : NSColor.labelColor,
             .paragraphKind: kind.rawValue,
         ]
@@ -58,12 +83,14 @@ nonisolated enum TextStyle {
         return ParagraphKind(rawValue: raw) ?? .text
     }
 
-    /// Rebuilds the attributes of `range` for `kind`, keeping only bold and italic.
+    /// Rebuilds the attributes of the paragraph in `range` for `kind`, keeping only bold and
+    /// italic (the paragraph at the start of the text is the title).
     static func apply(kind: ParagraphKind, to text: NSMutableAttributedString, range: NSRange) {
         guard range.length > 0 else { return }
+        let title = range.location == 0
         text.enumerateAttribute(.font, in: range) { value, runRange, _ in
             let (bold, italic) = traits(of: value as? NSFont)
-            text.setAttributes(attributes(kind: kind, bold: bold, italic: italic), range: runRange)
+            text.setAttributes(attributes(kind: kind, bold: bold, italic: italic, title: title), range: runRange)
         }
     }
 

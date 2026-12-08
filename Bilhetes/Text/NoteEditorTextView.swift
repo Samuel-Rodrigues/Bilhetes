@@ -111,7 +111,9 @@ final class NoteEditorTextView: NSTextView {
         let selection = selectedRange()
         guard selection.length == 0, selection.location == (string as NSString).length, finalParagraphIsEmpty else { return }
         let (bold, italic) = TextStyle.traits(of: typingAttributes[.font] as? NSFont)
-        typingAttributes = TextStyle.attributes(kind: trailingKind, bold: bold, italic: italic)
+        // In an empty note the trailing paragraph is the first one: the title.
+        let title = (string as NSString).length == 0
+        typingAttributes = TextStyle.attributes(kind: trailingKind, bold: bold, italic: italic, title: title)
     }
 
     // MARK: Editing hooks
@@ -247,7 +249,10 @@ final class NoteEditorTextView: NSTextView {
         let range = selectedRange()
         func flipped(_ font: NSFont?, to value: Bool) -> NSFont {
             let (bold, italic) = TextStyle.traits(of: font)
-            return isBoldTrait ? TextStyle.font(bold: value, italic: italic) : TextStyle.font(bold: bold, italic: value)
+            let title = TextStyle.isTitleFont(font)
+            return isBoldTrait
+                ? TextStyle.font(bold: value, italic: italic, title: title)
+                : TextStyle.font(bold: bold, italic: value, title: title)
         }
         func has(_ font: NSFont?) -> Bool {
             let traits = TextStyle.traits(of: font)

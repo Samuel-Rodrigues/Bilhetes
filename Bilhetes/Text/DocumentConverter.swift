@@ -6,12 +6,13 @@ nonisolated enum DocumentConverter {
         let result = NSMutableAttributedString()
         let paragraphs = document.paragraphs
         for (index, paragraph) in paragraphs.enumerated() {
+            let title = index == 0
             for run in paragraph.runs {
-                let attributes = TextStyle.attributes(kind: paragraph.kind, bold: run.isBold, italic: run.isItalic)
+                let attributes = TextStyle.attributes(kind: paragraph.kind, bold: run.isBold, italic: run.isItalic, title: title)
                 result.append(NSAttributedString(string: run.text, attributes: attributes))
             }
             if index < paragraphs.count - 1 {
-                let attributes = TextStyle.attributes(kind: paragraph.kind, bold: false, italic: false)
+                let attributes = TextStyle.attributes(kind: paragraph.kind, bold: false, italic: false, title: title)
                 result.append(NSAttributedString(string: "\n", attributes: attributes))
             }
         }

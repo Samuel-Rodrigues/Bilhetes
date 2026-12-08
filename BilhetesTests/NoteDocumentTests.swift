@@ -115,3 +115,45 @@ import Testing
         #expect(ParagraphKind.bullet.continued == .bullet)
     }
 }
+
+@Suite struct TitleStyleTests {
+    let document = NoteDocument(paragraphs: [
+        NoteParagraph(.text, runs: [TextRun("Mercado ", bold: false, italic: false), TextRun("hoje", bold: true, italic: true)]),
+        NoteParagraph(.text, runs: [TextRun("leite", bold: false, italic: false)]),
+        NoteParagraph(.bullet, runs: [TextRun("pão", bold: true, italic: false)]),
+    ])
+
+    @Test func firstParagraphShowsAsTitleAndTheRestAsBody() {
+        let text = DocumentConverter.attributedString(from: document)
+        let title = text.attribute(.font, at: 0, effectiveRange: nil) as? NSFont
+        #expect(title?.pointSize == TextStyle.titleFontSize)
+        let body = text.attribute(.font, at: ("Mercado hoje\n" as NSString).length, effectiveRange: nil) as? NSFont
+        #expect(body?.pointSize == TextStyle.fontSize)
+    }
+
+    @Test func titleIsOnlyHowItLooksTheDocumentStaysTheSame() {
+        let text = DocumentConverter.attributedString(from: document)
+        #expect(DocumentConverter.document(from: text, trailingKind: .text) == document)
+    }
+
+    @Test func boldAndItalicInTheTitleAreKept() {
+        #expect(TextStyle.traits(of: TextStyle.font(bold: false, italic: false, title: true)) == (false, false))
+        #expect(TextStyle.traits(of: TextStyle.font(bold: true, italic: false, title: true)) == (true, false))
+        #expect(TextStyle.traits(of: TextStyle.font(bold: false, italic: true, title: true)) == (false, true))
+        #expect(TextStyle.traits(of: TextStyle.font(bold: true, italic: true, title: true)) == (true, true))
+    }
+
+    @Test func aListOnTheFirstLineIsNotATitle() {
+        let list = NoteDocument(paragraphs: [NoteParagraph(.todo, runs: [TextRun("comprar", bold: false, italic: false)])])
+        let text = DocumentConverter.attributedString(from: list)
+        #expect((text.attribute(.font, at: 0, effectiveRange: nil) as? NSFont)?.pointSize == TextStyle.fontSize)
+    }
+
+    @Test func movingTheFirstParagraphDownMakesItBody() {
+        let text = NSMutableAttributedString(attributedString: DocumentConverter.attributedString(from: document))
+        text.insert(NSAttributedString(string: "Novo\n"), at: 0)
+        TextStyle.normalize(text, around: NSRange(location: 0, length: 5))
+        #expect((text.attribute(.font, at: 0, effectiveRange: nil) as? NSFont)?.pointSize == TextStyle.titleFontSize)
+        #expect((text.attribute(.font, at: 5, effectiveRange: nil) as? NSFont)?.pointSize == TextStyle.fontSize)
+    }
+}
