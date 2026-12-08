@@ -13,12 +13,16 @@ final class NoteDock {
     let settings: BubbleSettings
     private let store: NoteStore
     let bar = GroupBarPanel()
+    /// The "+" after the last bubble.
+    let addButton = AddNotePanel()
 
     /// Moves one note's bubble and, when open, its card (set by `NoteWindowManager`).
     var place: (NoteModel, _ placement: Placement, _ animated: Bool) -> Void = { _, _, _ in }
     var showSettings: () -> Void = {}
     /// The bar's red button (set by `NoteWindowManager`).
     var closeAllCards: () -> Void = {}
+    /// The "+" after the last bubble (set by `NoteWindowManager`).
+    var newNote: () -> Void = {}
     /// Called before the relayout that follows a settings change (levels, minimizing).
     var onSettingsChange: () -> Void = {}
     /// Every bubble and every open card (set by `NoteWindowManager`), moved together while dragging.
@@ -49,6 +53,12 @@ final class NoteDock {
         view.onDragged = { [weak self] in self?.dragGroup(by: $0) }
         view.onDragEnded = { [weak self] in self?.endGroupDrag(by: $0) }
         view.makeMenu = { [weak self] in self?.menu(for: nil, toggle: nil) }
+        let add = addButton.addView
+        add.onClick = { [weak self] in self?.newNote() }
+        add.onDragBegan = { [weak self] in self?.beginGroupDrag() }
+        add.onDragged = { [weak self] in self?.dragGroup(by: $0) }
+        add.onDragEnded = { [weak self] in self?.endGroupDrag(by: $0) }
+        add.makeMenu = { [weak self] in self?.menu(for: nil, toggle: nil) }
     }
 
     /// Where `note`'s bubble and card go right now.
@@ -79,8 +89,17 @@ final class NoteDock {
         }
     }
 
-    /// The bar at the anchor, or the single bubble of a minimized group.
+    /// The bar at the anchor (or the single bubble of a minimized group), and the "+" after
+    /// the last bubble (hidden while the group is minimized).
     private func placeBar(animated: Bool) {
+        if settings.isMinimized {
+            addButton.orderOut(nil)
+        } else {
+            let desk = layout(order: store.bubbleOrder).desk
+            if let slot = desk.bubbles.last {
+                addButton.place(at: slot, keepOnTop: settings.keepOnTop, animated: animated)
+            }
+        }
         bar.place(
             at: barFrame,
             minimized: settings.isMinimized,
@@ -119,7 +138,8 @@ final class NoteDock {
     func reorderMove(to point: CGPoint) {
         guard var current = reorder else { return }
         current.panel.follow(point)
-        let slots = layout(order: store.bubbleOrder).desk.bubbles
+        let order = store.bubbleOrder
+        let slots = Array(layout(order: order).desk.bubbles.prefix(order.count)) // Not the "+".
         let index = ScreenPlacement.nearestSlot(to: point, in: slots)
         guard index != current.index else { return }
         current.index = index
@@ -153,7 +173,7 @@ final class NoteDock {
     // MARK: Dragging the group
 
     func beginGroupDrag() {
-        dragStart = ([bar] + (settings.isMinimized ? [] : groupWindows())).map { ($0, $0.frame.origin) }
+        dragStart = ([bar] + (settings.isMinimized ? [] : [addButton] + groupWindows())).map { ($0, $0.frame.origin) }
     }
 
     /// Moves everything by how far the pointer went since the drag began.
@@ -183,7 +203,7 @@ final class NoteDock {
     private func layout(order: [NoteModel]) -> (order: [NoteModel], open: [NoteModel], desk: ScreenPlacement.Desk) {
         let open = order.filter { !$0.isCollapsed }
         let desk = ScreenPlacement.desk(
-            bubbleCount: order.count,
+            bubbleCount: order.count + 1, // The last slot is the "+".
             cardSizes: open.map(\.frame.size),
             diameter: settings.size.diameter,
             corner: settings.corner,

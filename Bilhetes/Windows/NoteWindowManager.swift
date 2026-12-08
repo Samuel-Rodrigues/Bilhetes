@@ -20,6 +20,7 @@ final class NoteWindowManager {
         }
         dock.showSettings = { [weak self] in self?.showSettings() }
         dock.closeAllCards = { [weak self] in self?.collapseAll() }
+        dock.newNote = { [weak self] in self?.newNote() }
         dock.onSettingsChange = { [weak self] in self?.applyWindowState() }
         dock.groupWindows = { [weak self] in
             self?.controllers.values.flatMap(\.groupWindows) ?? []
