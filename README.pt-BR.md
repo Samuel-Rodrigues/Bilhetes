@@ -4,6 +4,8 @@
 
 **Notas adesivas que flutuam no seu Mac.** Cada nota é uma bolinha colorida num canto da tela; um clique abre o card da nota ao lado, onde você escreve direto. As notas sincronizam entre os seus Macs pelo iCloud.
 
+<p align="center"><img src="docs/imagens/bilhetes.png" width="372" alt="Bilhetes: bolinhas coloridas numa coluna com as notas abertas ao lado"></p>
+
 App nativo, feito em Swift, SwiftUI e AppKit, sem dependências de terceiros, sem conta para criar e sem pedir nenhuma permissão de privacidade.
 
 ## Baixar
@@ -87,7 +89,7 @@ swift scripts/gerar-icone.swift Bilhetes/Assets.xcassets/AppIcon.appiconset
 
 ### Para o mantenedor
 
-`scripts/instalar.sh --abrir` compila em Release e instala em `/Applications` deste Mac. `scripts/distribuir.sh` gera `dist/Bilhetes.zip`, assinado com Developer ID e notarizado pela Apple (usa a conta da Apple conectada no Xcode); é esse zip que vai para a release.
+`scripts/instalar.sh --abrir` compila em Release e instala em `/Applications` deste Mac. `scripts/distribuir.sh` gera `dist/Bilhetes.zip`, assinado com Developer ID e notarizado pela Apple (usa a conta da Apple conectada no Xcode); é esse zip que vai para a release. `scripts/publicar.sh` envia o código, cria a tag `vX.Y` e a release no GitHub com esse zip e as notas de `docs/novidades/X.Y.md` (precisa do `gh` com login feito).
 
 ## Diagnóstico
 

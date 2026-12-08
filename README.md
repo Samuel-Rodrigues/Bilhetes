@@ -4,6 +4,8 @@
 
 **Sticky notes that float on your Mac.** Every note is a colored bubble in a corner of the screen; click it and the note opens right beside it, ready to type. Notes sync across your Macs through iCloud.
 
+<p align="center"><img src="docs/imagens/bilhetes.png" width="372" alt="Bilhetes: colored bubbles in a column with open notes beside them"></p>
+
 A native app written in Swift, SwiftUI and AppKit, with no third-party dependencies, no account to create and no privacy permissions to grant.
 
 > *Bilhete* is Portuguese for a short handwritten note, the kind you leave on the fridge.
