@@ -19,6 +19,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
         }
         NSApp.mainMenu = MainMenu.make()
         NSApp.windowsMenu = NSApp.mainMenu?.item(withTitle: MainMenu.windowMenuTitle)?.submenu
+        NSApp.helpMenu = NSApp.mainMenu?.item(withTitle: MainMenu.helpMenuTitle)?.submenu
 
         let persistence = SyncSetup.persistence
         let store = NoteStore(persistence: persistence)
@@ -57,15 +58,27 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
         }
         if store.notes.isEmpty {
             createFirstNoteUnlessSyncBringsSome(store: store, manager: manager)
+        } else {
+            // Someone who already has notes does not need the welcome note.
+            UserDefaults.standard.set(true, forKey: WelcomeNote.shownKey)
         }
     }
 
     /// On a Mac with no notes (e.g. the app was just copied here) the notes may be on
     /// their way from iCloud: wait for the first sync (at most a few seconds) and create
-    /// a blank note only if there is still none.
+    /// a note only if there is still none: the welcome note the first time, then a blank one.
     private func createFirstNoteUnlessSyncBringsSome(store: NoteStore, manager: NoteWindowManager) {
+        let createFirst = {
+            let defaults = UserDefaults.standard
+            if defaults.bool(forKey: WelcomeNote.shownKey) {
+                manager.newNote()
+            } else {
+                defaults.set(true, forKey: WelcomeNote.shownKey)
+                manager.newNote(document: WelcomeNote.document)
+            }
+        }
         guard let sync else {
-            manager.newNote()
+            createFirst()
             return
         }
         var decided = false
@@ -73,7 +86,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
             guard !decided else { return }
             decided = true
             if store.notes.isEmpty {
-                manager.newNote()
+                createFirst()
+            } else {
+                UserDefaults.standard.set(true, forKey: WelcomeNote.shownKey)
             }
         }
         sync.onFirstSyncFinished = decide
@@ -136,6 +151,28 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
 
     @objc func newNote(_ sender: Any?) {
         manager?.newNote()
+    }
+
+    // MARK: Ajuda
+
+    @objc func showWelcomeNote(_ sender: Any?) {
+        manager?.newNote(document: WelcomeNote.document)
+    }
+
+    @objc func openGuide(_ sender: Any?) {
+        NSWorkspace.shared.open(AppLinks.guide)
+    }
+
+    @objc func openReleases(_ sender: Any?) {
+        NSWorkspace.shared.open(AppLinks.releases)
+    }
+
+    @objc func reportProblem(_ sender: Any?) {
+        NSWorkspace.shared.open(AppLinks.newIssue)
+    }
+
+    @objc func openRepository(_ sender: Any?) {
+        NSWorkspace.shared.open(AppLinks.repository)
     }
 
     @objc func showTrash(_ sender: Any?) {

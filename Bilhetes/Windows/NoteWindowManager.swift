@@ -75,13 +75,17 @@ final class NoteWindowManager {
 
     /// New note: its bubble goes at the end of the bubbles and its card below the open cards.
     /// `reference` is the note whose "+" was clicked (the place no longer depends on it).
-    func newNote(after reference: NoteModel? = nil) {
+    /// `document` fills the note before its card opens (the welcome note).
+    func newNote(after reference: NoteModel? = nil, document: NoteDocument? = nil) {
         showGroup()
         // A new note goes into the group being shown.
         let note = store.createNote(
             frame: CGRect(origin: .zero, size: ScreenPlacement.defaultCardSize),
             group: dock.settings.visibleGroup
         )
+        if let document {
+            store.setDocument(document, of: note)
+        }
         NSApp.activate()
         controller(for: note).show(focus: true)
         dock.relayout()

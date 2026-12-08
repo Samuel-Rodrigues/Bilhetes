@@ -5,6 +5,7 @@ import AppKit
 /// when no note is in front.
 enum MainMenu {
     static let windowMenuTitle = "Janela"
+    static let helpMenuTitle = "Ajuda"
     /// Disabled item showing the sync status; its title is updated by `AppDelegate`.
     private(set) static var syncStatusItem: NSMenuItem?
 
@@ -17,6 +18,7 @@ enum MainMenu {
         main.addItem(submenu(viewMenu(), title: "Visualizar"))
         main.addItem(submenu(noteMenu(), title: "Nota"))
         main.addItem(submenu(windowMenu(), title: windowMenuTitle))
+        main.addItem(submenu(helpMenu(), title: helpMenuTitle))
         return main
     }
 
@@ -176,6 +178,18 @@ enum MainMenu {
         menu.addItem(item("Trazer Todas para a Frente", #selector(AppDelegate.bringAllNotesToFront(_:))))
         menu.addItem(.separator())
         menu.addItem(item("Lixeira", #selector(AppDelegate.showTrash(_:)), key: "\u{8}", modifiers: [.command, .option]))
+        return menu
+    }
+
+    private static func helpMenu() -> NSMenu {
+        // `NSApp.helpMenu`: macOS adds its menu search field at the top.
+        let menu = NSMenu(title: helpMenuTitle)
+        menu.addItem(item("Guia do Bilhetes", #selector(AppDelegate.openGuide(_:)), key: "?"))
+        menu.addItem(item("Mostrar Nota de Boas-vindas", #selector(AppDelegate.showWelcomeNote(_:))))
+        menu.addItem(.separator())
+        menu.addItem(item("Novidades e Versões", #selector(AppDelegate.openReleases(_:))))
+        menu.addItem(item("Relatar um Problema…", #selector(AppDelegate.reportProblem(_:))))
+        menu.addItem(item("Bilhetes no GitHub", #selector(AppDelegate.openRepository(_:))))
         return menu
     }
 
