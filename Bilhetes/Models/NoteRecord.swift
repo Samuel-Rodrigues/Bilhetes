@@ -9,13 +9,13 @@ nonisolated struct NoteRecord: Codable, Equatable, Sendable, Identifiable {
     var document: NoteDocument
     var color: NoteColor
     var isPinned: Bool
-    /// Window frame in global screen coordinates (origin at the bottom-left of the main screen).
+    /// Card size (only the height is used: cards line up beside the bubbles, all the same
+    /// width). Older versions also kept the window position here.
     var frame: StoredRect
-    /// Shown as a bubble instead of the full note.
+    /// Card closed: only the bubble shows.
     var isCollapsed: Bool
-    /// When the note was collapsed on this Mac (orders the bubbles in their corner).
-    /// Not shared with other Macs. Older versions stored a bubble position instead.
-    var collapsedAt: Date?
+    /// When the card was opened on this Mac (orders the open cards). Not shared with other Macs.
+    var openedAt: Date?
     /// When the note went to the Trash; `nil` for notes on screen.
     var deletedAt: Date?
     /// Last change shared with other Macs (text, color, pin, Trash). Decides sync conflicts.
@@ -35,7 +35,7 @@ nonisolated struct NoteRecord: Codable, Equatable, Sendable, Identifiable {
         isPinned: Bool = false,
         frame: StoredRect,
         isCollapsed: Bool = false,
-        collapsedAt: Date? = nil,
+        openedAt: Date? = nil,
         deletedAt: Date? = nil,
         changedAt: Date? = nil
     ) {
@@ -47,13 +47,13 @@ nonisolated struct NoteRecord: Codable, Equatable, Sendable, Identifiable {
         self.isPinned = isPinned
         self.frame = frame
         self.isCollapsed = isCollapsed
-        self.collapsedAt = collapsedAt
+        self.openedAt = openedAt
         self.deletedAt = deletedAt
         self.changedAt = changedAt ?? updatedAt
     }
 
     private enum CodingKeys: String, CodingKey {
-        case id, createdAt, updatedAt, text, document, color, isPinned, frame, isCollapsed, collapsedAt, deletedAt, changedAt
+        case id, createdAt, updatedAt, text, document, color, isPinned, frame, isCollapsed, openedAt, deletedAt, changedAt
     }
 
     // Fields added in later versions must be optional when decoding, so older files still load.
@@ -68,7 +68,7 @@ nonisolated struct NoteRecord: Codable, Equatable, Sendable, Identifiable {
         isPinned = try container.decodeIfPresent(Bool.self, forKey: .isPinned) ?? false
         frame = try container.decode(StoredRect.self, forKey: .frame)
         isCollapsed = try container.decodeIfPresent(Bool.self, forKey: .isCollapsed) ?? false
-        collapsedAt = try? container.decodeIfPresent(Date.self, forKey: .collapsedAt)
+        openedAt = try? container.decodeIfPresent(Date.self, forKey: .openedAt)
         deletedAt = try container.decodeIfPresent(Date.self, forKey: .deletedAt)
         changedAt = try container.decodeIfPresent(Date.self, forKey: .changedAt) ?? max(updatedAt, deletedAt ?? updatedAt)
     }
@@ -84,7 +84,7 @@ nonisolated struct NoteRecord: Codable, Equatable, Sendable, Identifiable {
         try container.encode(isPinned, forKey: .isPinned)
         try container.encode(frame, forKey: .frame)
         try container.encode(isCollapsed, forKey: .isCollapsed)
-        try container.encodeIfPresent(collapsedAt, forKey: .collapsedAt)
+        try container.encodeIfPresent(openedAt, forKey: .openedAt)
         try container.encodeIfPresent(deletedAt, forKey: .deletedAt)
         try container.encode(changedAt, forKey: .changedAt)
     }

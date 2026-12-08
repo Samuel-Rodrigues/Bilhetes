@@ -110,14 +110,14 @@ enum MainMenu {
         // AppKit adds tiling and the note windows (by title) below these items, because
         // this is `NSApp.windowsMenu`. Collapsed notes are not listed: their window is hidden.
         let menu = NSMenu(title: windowMenuTitle)
-        menu.addItem(item("Recolher Nota", #selector(NoteWindowController.collapseNote(_:)), key: "m"))
+        menu.addItem(item("Fechar Nota", #selector(NoteWindowController.collapseNote(_:)), key: "m"))
         menu.addItem(item(
-            "Recolher Todas",
+            "Fechar Todas",
             #selector(AppDelegate.collapseAllNotes(_:)),
             key: "m",
             modifiers: [.command, .option]
         ))
-        menu.addItem(item("Expandir Todas", #selector(AppDelegate.expandAllNotes(_:))))
+        menu.addItem(item("Abrir Todas", #selector(AppDelegate.expandAllNotes(_:))))
         menu.addItem(.separator())
         menu.addItem(item("Trazer Todas para a Frente", #selector(AppDelegate.bringAllNotesToFront(_:))))
         menu.addItem(.separator())

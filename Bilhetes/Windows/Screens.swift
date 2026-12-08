@@ -20,7 +20,4 @@ enum Screens {
         ScreenPlacement.screen(for: rect, visibleFrames: visibleFrames, fallback: fallback)
     }
 
-    static func fitted(_ rect: CGRect) -> CGRect {
-        ScreenPlacement.fitted(rect, visibleFrames: visibleFrames, fallback: fallback)
-    }
 }

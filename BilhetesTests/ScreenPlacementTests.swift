@@ -6,117 +6,84 @@ import Testing
     let main = CGRect(x: 0, y: 0, width: 1440, height: 875)
     let right = CGRect(x: 1440, y: 0, width: 1920, height: 1055)
 
-    @Test func frameInsideAScreenIsKept() {
-        let frame = CGRect(x: 100, y: 100, width: 240, height: 220)
-        #expect(ScreenPlacement.fitted(frame, visibleFrames: [main, right], fallback: main) == frame)
+    @Test func bubbleOnTheSecondScreenUsesThatScreen() {
+        let bubble = CGRect(x: 3000, y: 900, width: 52, height: 52)
+        #expect(ScreenPlacement.screen(for: bubble, visibleFrames: [main, right], fallback: main) == right)
     }
 
-    @Test func frameOnAMissingScreenMovesToTheFallback() {
-        let frame = CGRect(x: 5000, y: 100, width: 240, height: 220)
-        let fitted = ScreenPlacement.fitted(frame, visibleFrames: [main], fallback: main)
-        #expect(main.contains(fitted))
-        #expect(fitted.size == frame.size)
-    }
-
-    @Test func frameAcrossTwoScreensGoesToTheOneItOverlapsMost() {
-        let frame = CGRect(x: 1400, y: 100, width: 240, height: 220)
-        let fitted = ScreenPlacement.fitted(frame, visibleFrames: [main, right], fallback: main)
-        #expect(right.contains(fitted))
-        #expect(fitted.minX == right.minX)
-    }
-
-    @Test func oversizedFrameShrinksToTheScreen() {
-        let frame = CGRect(x: -50, y: -50, width: 3000, height: 2000)
-        #expect(ScreenPlacement.fitted(frame, visibleFrames: [main], fallback: main) == main)
-    }
-
-    @Test func firstNoteIsCentered() {
-        let frame = ScreenPlacement.newNoteFrame(after: nil, visibleFrame: main, existing: [])
-        #expect(frame.midX == main.midX)
-        #expect(frame.midY == main.midY)
-        #expect(frame.size == ScreenPlacement.defaultNoteSize)
-    }
-
-    @Test func newNoteCascadesFromTheNoteInFront() {
-        let reference = CGRect(x: 100, y: 400, width: 300, height: 300)
-        let frame = ScreenPlacement.newNoteFrame(after: reference, visibleFrame: main, existing: [reference])
-        #expect(frame.minX == 124)
-        #expect(frame.maxY == reference.maxY - 24)
-    }
-
-    @Test func newNoteSkipsOccupiedSpots() {
-        let size = ScreenPlacement.defaultNoteSize
-        let centered = CGRect(
-            x: main.midX - size.width / 2, y: main.midY - size.height / 2,
-            width: size.width, height: size.height
-        )
-        let frame = ScreenPlacement.newNoteFrame(after: nil, visibleFrame: main, existing: [centered])
-        #expect(frame.minX == centered.minX + 24)
-        #expect(frame.maxY == centered.maxY - 24)
-    }
-
-    @Test func cascadeRestartsAtTheTopLeftWhenItRunsOffTheScreen() {
-        let size = ScreenPlacement.defaultNoteSize
-        let corner = CGRect(x: main.maxX - size.width, y: main.minY, width: size.width, height: size.height)
-        let frame = ScreenPlacement.newNoteFrame(after: corner, visibleFrame: main, existing: [corner, corner.offsetBy(dx: 0, dy: 24)])
-        #expect(main.contains(frame))
-    }
-
-    @Test func fullScreenOfNotesStillReturnsAFrame() {
-        var existing: [CGRect] = []
-        for column in 0..<60 {
-            for row in 0..<40 {
-                existing.append(CGRect(x: CGFloat(column) * 24, y: CGFloat(row) * 24, width: 240, height: 220))
-            }
-        }
-        let frame = ScreenPlacement.newNoteFrame(after: nil, visibleFrame: main, existing: existing)
-        #expect(main.contains(frame))
-    }
-
-    // MARK: Bubble dock
+    // MARK: Bubbles and cards
 
     let d: CGFloat = 52
     let m = ScreenPlacement.bubbleMargin
     let gap = ScreenPlacement.bubbleSpacing
+    let w = ScreenPlacement.cardWidth
+    let cardsX = ScreenPlacement.bubbleMargin + 52 + ScreenPlacement.cardGap
 
-    @Test func bubblesLineUpDownFromTheTopRightCorner() {
-        let frames = ScreenPlacement.bubbleDock(count: 3, diameter: d, corner: .topRight, in: main)
-        #expect(frames == [
-            CGRect(x: main.maxX - m - d, y: main.maxY - m - d, width: d, height: d),
-            CGRect(x: main.maxX - m - d, y: main.maxY - m - 2 * d - gap, width: d, height: d),
-            CGRect(x: main.maxX - m - d, y: main.maxY - m - 3 * d - 2 * gap, width: d, height: d),
+    func desk(_ bubbles: Int, _ heights: [CGFloat], _ corner: BubbleCorner, in screen: CGRect? = nil) -> ScreenPlacement.Desk {
+        ScreenPlacement.desk(bubbleCount: bubbles, cardHeights: heights, diameter: d, corner: corner, in: screen ?? main)
+    }
+
+    @Test func bubblesLineUpDownTheLeftEdgeAndCardsGoBesideThem() {
+        let layout = desk(3, [200, 150], .topLeft)
+        #expect(layout.bubbles == [
+            CGRect(x: m, y: main.maxY - m - d, width: d, height: d),
+            CGRect(x: m, y: main.maxY - m - 2 * d - gap, width: d, height: d),
+            CGRect(x: m, y: main.maxY - m - 3 * d - 2 * gap, width: d, height: d),
+        ])
+        #expect(layout.cards == [
+            CGRect(x: cardsX, y: main.maxY - m - 200, width: w, height: 200),
+            CGRect(x: cardsX, y: main.maxY - m - 200 - gap - 150, width: w, height: 150),
         ])
     }
 
-    @Test func bubblesLineUpUpFromTheBottomLeftCorner() {
-        let frames = ScreenPlacement.bubbleDock(count: 2, diameter: d, corner: .bottomLeft, in: main)
-        #expect(frames == [
-            CGRect(x: main.minX + m, y: main.minY + m, width: d, height: d),
-            CGRect(x: main.minX + m, y: main.minY + m + d + gap, width: d, height: d),
-        ])
+    @Test func rightCornerMirrorsTheColumns() {
+        let layout = desk(1, [200], .topRight)
+        #expect(layout.bubbles[0].maxX == main.maxX - m)
+        #expect(layout.cards[0].maxX == main.maxX - cardsX)
+    }
+
+    @Test func bottomCornerStacksUpward() {
+        let layout = desk(2, [200, 150], .bottomLeft)
+        #expect(layout.bubbles[0].minY == main.minY + m)
+        #expect(layout.bubbles[1].minY == main.minY + m + d + gap)
+        #expect(layout.cards[0].minY == main.minY + m)
+        #expect(layout.cards[1].minY == main.minY + m + 200 + gap)
+    }
+
+    @Test func cardsThatDoNotFitStartANewColumnFurtherIn() {
+        let layout = desk(1, [500, 500], .topLeft)
+        #expect(layout.cards[1].minX == layout.cards[0].maxX + gap)
+        #expect(layout.cards[1].maxY == layout.cards[0].maxY)
+    }
+
+    @Test func cardHeightsStayBetweenTheMinimumAndTheScreen() {
+        let layout = desk(1, [10, 5000], .topLeft)
+        #expect(layout.cards[0].height == ScreenPlacement.cardMinHeight)
+        #expect(layout.cards[1].height == main.height - 2 * m)
     }
 
     @Test(arguments: BubbleCorner.allCases)
-    func everyBubbleStaysOnScreenWithoutOverlapping(corner: BubbleCorner) {
-        let frames = ScreenPlacement.bubbleDock(count: 40, diameter: d, corner: corner, in: main)
-        #expect(frames.count == 40)
-        for (index, frame) in frames.enumerated() {
+    func everythingStaysOnScreenWithoutOverlapping(corner: BubbleCorner) {
+        let layout = desk(30, [220, 300, 180, 400, 260, 220], corner)
+        let all = layout.bubbles + layout.cards
+        for (index, frame) in all.enumerated() {
             #expect(main.contains(frame))
-            for other in frames[(index + 1)...] {
+            for other in all[(index + 1)...] {
                 #expect(!frame.intersects(other))
             }
         }
     }
 
-    @Test func aFullColumnContinuesBesideItTowardTheMiddle() {
-        let short = CGRect(x: 0, y: 0, width: 800, height: 2 * m + 3 * d + 2 * gap) // room for 3
-        let frames = ScreenPlacement.bubbleDock(count: 4, diameter: d, corner: .topRight, in: short)
-        #expect(frames[3].minX == frames[0].minX - d - gap)
-        #expect(frames[3].minY == frames[0].minY)
+    @Test func manyBubblesPushTheCardsFurtherIn() {
+        let short = CGRect(x: 0, y: 0, width: 1200, height: 2 * m + 3 * d + 2 * gap) // 3 bubbles per column
+        let layout = desk(4, [100], .topLeft, in: short)
+        #expect(layout.bubbles[3].minX == m + d + gap)
+        #expect(layout.cards[0].minX == layout.bubbles[3].maxX + ScreenPlacement.cardGap)
     }
 
-    @Test func noBubblesNoFrames() {
-        #expect(ScreenPlacement.bubbleDock(count: 0, diameter: d, corner: .topLeft, in: main).isEmpty)
+    @Test func noBubblesNoCards() {
+        let layout = desk(0, [], .topLeft)
+        #expect(layout.bubbles.isEmpty && layout.cards.isEmpty)
     }
 
     // MARK: Bubble summary pill

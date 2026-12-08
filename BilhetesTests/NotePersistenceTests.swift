@@ -19,7 +19,7 @@ import Testing
         let folder = try TemporaryDirectory()
         var note = sampleRecord()
         note.isCollapsed = true
-        note.collapsedAt = Date(timeIntervalSinceReferenceDate: 812_000_000)
+        note.openedAt = Date(timeIntervalSinceReferenceDate: 812_000_000)
         try folder.persistence.save([note])
         #expect(folder.persistence.load() == [note])
     }
@@ -90,7 +90,7 @@ import Testing
         #expect(notes.first?.isPinned == false)
         #expect(notes.first?.updatedAt == notes.first?.createdAt)
         #expect(notes.first?.isCollapsed == false)
-        #expect(notes.first?.collapsedAt == nil)
+        #expect(notes.first?.openedAt == nil)
         #expect(notes.first?.deletedAt == nil)
     }
 

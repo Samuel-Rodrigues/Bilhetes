@@ -1,9 +1,9 @@
 import AppKit
 
-/// Frameless-looking note window: a titled window with a transparent, hidden title bar,
-/// so it keeps native resizing, rounded corners, shadow and window cycling (⌘`).
+/// Frameless-looking note card: a titled window with a transparent, hidden title bar, so it
+/// keeps native resizing, rounded corners, shadow and window cycling (⌘`). Cards are placed
+/// by `NoteDock`: they cannot be moved, and only their height can be changed.
 final class NoteWindow: NSWindow {
-    static let minimumSize = NSSize(width: 160, height: 120)
 
     init(frame: CGRect) {
         super.init(
@@ -17,12 +17,14 @@ final class NoteWindow: NSWindow {
         for button in [NSWindow.ButtonType.closeButton, .miniaturizeButton, .zoomButton] {
             standardWindowButton(button)?.isHidden = true
         }
-        isMovableByWindowBackground = true
+        isMovable = false
+        isMovableByWindowBackground = false
         isReleasedWhenClosed = false
         isRestorable = false
         tabbingMode = .disallowed
         collectionBehavior = [.fullScreenNone]
-        minSize = Self.minimumSize
+        minSize = NSSize(width: ScreenPlacement.cardWidth, height: ScreenPlacement.cardMinHeight)
+        maxSize = NSSize(width: ScreenPlacement.cardWidth, height: .greatestFiniteMagnitude)
         setFrame(frame, display: false)
     }
 

@@ -26,22 +26,22 @@ App nativo para macOS de notas adesivas: cada nota é uma janelinha flutuante na
 ## Comportamento
 
 ### Nota expandida
-- Janela sem moldura, cantos arredondados, sombra leve, fundo na cor da nota. Arrasta-se pela faixa do topo; redimensiona pelas bordas (mínimo ~160×120 pt).
-- A faixa do topo mostra os controles só com o mouse em cima: **alfinete** (à esquerda; numa nota fixada fica sempre visível, esmaecido), **cor** (popover com as 7 cores), **recolher** (vira bolinha, etapa 3), **+** (nova nota ao lado) e **excluir**. Os botões funcionam no primeiro clique, mesmo com a nota em segundo plano.
+- Janela sem moldura, cantos arredondados, sombra leve, fundo na cor da nota. Desde 08/12/2026 é um card fixo (ver "Bolinhas e cards").
+- A faixa do topo mostra os controles só com o mouse em cima: **alfinete** (à esquerda; numa nota fixada fica sempre visível, esmaecido), **cor** (popover com as 7 cores), **fechar** (fica só a bolinha), **+** (nova nota ao lado) e **excluir**. Os botões funcionam no primeiro clique, mesmo com a nota em segundo plano.
 - Excluir manda a nota para a Lixeira, sem confirmação (ver "Lixeira").
 - Clicar na nota a ativa para digitar (painel que pode virar `key`), sem trazer as outras notas junto.
 
-### Bolinha (nota recolhida)
-- Círculo com a cor da nota e a inicial da primeira palavra. Tamanho Pequeno/Médio/Grande (44/52/60 pt; padrão Médio). Decisão de 07/12/2026: antes eram 40 pt, pequeno demais.
-- Com o mouse parado em cima (~0,15 s), a bolinha cresce para o lado do meio da tela e vira uma pílula na cor da nota com o título e um resumo (as linhas seguintes separadas por " · "); a parte redonda não sai do lugar. Ao tirar o mouse, volta a ser bolinha. Decisão de 07/12/2026 (substitui a dica com a primeira linha).
-- **Canto fixo (decisão de 07/12/2026, substitui as bolinhas arrastáveis):** todas as bolinhas ficam numa fileira num mesmo canto da tela principal (a da barra de menus), escolhido pelo usuário: superior/inferior, esquerdo/direito (padrão: superior direito). Não dá para posicionar uma bolinha sozinha nem arrastar.
-- A fileira desce a partir de um canto de cima e sobe a partir de um de baixo, 12 pt das bordas da área útil (fora da barra de menus e do Dock), 10 pt entre bolinhas. Se não couber na altura, continua numa segunda coluna ao lado, em direção ao meio.
-- Ordem: quem foi recolhida primeiro fica mais perto do canto; recolher uma nota a põe no fim da fila. Ao abrir uma, as de depois deslizam para fechar o buraco. Mudar canto ou tamanho move todas com animação. A hora em que a nota foi recolhida (`collapsedAt`) fica só neste Mac.
-- Clique abre a nota onde ela estava antes de ser recolhida (ajustada para caber na tela).
-- Botão direito: Abrir Nota, Posição das Bolinhas (4 cantos), Tamanho das Bolinhas, Ajustes….
-- **Ajustes… (⌘,):** janela com um desenho da tela em que se clica no canto, e o tamanho (Pequeno/Médio/Grande). Vale na hora. Canto e tamanho ficam em `UserDefaults` deste Mac e não sincronizam (cada Mac tem as suas telas).
-- A bolinha respeita o alfinete da nota, não ativa o app e não entra no ⌘` nem no menu Janela.
-- Se um monitor for conectado, desconectado ou reorganizado, as notas voltam para dentro das telas e as bolinhas se realinham.
+### Bolinhas e cards (decisão de 08/12/2026, substitui a nota solta na tela e as bolinhas só das recolhidas)
+- **Toda nota tem uma bolinha**, aberta ou fechada: círculo com a cor da nota e a inicial da primeira palavra, numa coluna num canto da tela principal (a da barra de menus), na ordem de criação. Tamanho Pequeno/Médio/Grande (44/52/60 pt; padrão Médio; antes eram 40 pt, pequeno demais).
+- **Card:** clicar numa bolinha abre o card da nota na coluna ao lado das bolinhas, embaixo dos cards já abertos (ordem de abertura, `openedAt`, que fica só neste Mac). Clicar de novo, o **−** do card ou ⌘M fecham o card; os de baixo sobem com animação. A bolinha de um card aberto tem um anel.
+- **Cards fixos:** não se movem; largura única de 240 pt; só a altura muda (puxando a borda, mínimo 120 pt). Durante o redimensionamento os cards seguintes acompanham; ao soltar, o card se encaixa no lugar. Cards que não cabem na altura da tela começam uma nova coluna, mais para o meio.
+- **Nota nova** (⌘N, **+**) ganha bolinha no fim da coluna e abre o card no fim da pilha, pronta para digitar. Nota restaurada da Lixeira e nota nova vinda do outro Mac também abrem no fim da pilha.
+- **Canto (Ajustes):** superior/inferior, esquerdo/direito; padrão superior esquerdo. Nos cantos da direita tudo se espelha (bolinhas na borda, cards à esquerda); nos de baixo tudo começa embaixo e sobe. 12 pt das bordas da área útil (fora da barra de menus e do Dock), 10 pt entre bolinhas e entre cards, 12 pt entre as colunas. Bolinhas demais para a altura continuam numa segunda coluna e empurram os cards para dentro.
+- Com o mouse parado (~0,15 s) numa bolinha **fechada**, ela cresce para o meio da tela e vira uma pílula com o título e um resumo (linhas seguintes separadas por " · "). Nas abertas não, o card já está à vista.
+- Botão direito na bolinha: Abrir/Fechar Nota, Posição das Bolinhas (4 cantos), Tamanho das Bolinhas, Ajustes….
+- **Ajustes… (⌘,):** desenho da tela em que se clica no canto, e o tamanho. Vale na hora, com animação. Canto e tamanho ficam em `UserDefaults` deste Mac e não sincronizam.
+- O alfinete continua por nota (card e bolinha por cima de tudo). A bolinha não ativa o app e não entra no ⌘` nem no menu Janela.
+- Se um monitor for conectado, desconectado ou reorganizado, tudo se realinha na tela principal.
 
 ### Lixeira (decisões de 05/12/2026)
 - Apagar uma nota (lixeira no topo, ⇧⌘⌫ "Mover para a Lixeira") a manda para a Lixeira **sem confirmação**; ⌘Z logo em seguida a traz de volta ("Desfazer Excluir Nota").
@@ -63,7 +63,7 @@ Amarelo (padrão), laranja, rosa, roxo, azul, verde, cinza, cada uma com variant
 - **Arquivo:** Nova nota (⌘N), Mover para a Lixeira (⇧⌘⌫; ⌘⌫ fica com o texto, onde apaga até o início da linha).
 - **Nota:** Manter por Cima (⌥⌘P), Cor ▸ (com a cor atual marcada).
 - **Formatar:** Negrito (⌘B), Itálico (⌘I), Lista com Marcadores (⇧⌘7), Checklist (⇧⌘L), Marcar Item (⇧⌘U).
-- **Janela:** Recolher Nota (⌘M), Recolher Todas (⌥⌘M), Expandir Todas, Trazer Todas para a Frente (notas e bolinhas), Lixeira (⌥⌘⌫), e a lista das notas expandidas pela primeira linha (do AppKit). Escolher nessa lista uma nota que acabou de ser recolhida a mostra expandida.
+- **Janela:** Fechar Nota (⌘M), Fechar Todas (⌥⌘M), Abrir Todas, Trazer Todas para a Frente (notas e bolinhas), Lixeira (⌥⌘⌫), e a lista das notas expandidas pela primeira linha (do AppKit). Escolher nessa lista uma nota que acabou de ser recolhida a mostra expandida.
 - **App:** Abrir ao Iniciar Sessão (`SMAppService.mainApp`; só na cópia instalada em Aplicativos, senão explica como instalar).
 - Clicar no ícone do Dock sem nenhuma nota visível traz todas para frente; sem nenhuma nota, cria uma.
 
@@ -77,7 +77,7 @@ O usuário escolheu CloudKit (opção 2) em vez de uma pasta no iCloud Drive. Se
 
 - **Assinatura:** o app deixa de ser assinado só localmente e passa a usar o time pago individual `UD9LSJAYDC` (Apple Development, assinatura automática), com o container `iCloud.com.samuelrodrigues.Bilhetes` e push. O Xcode registrou este Mac no time e criou App ID, container (permanente) e perfil, com autorização do usuário. Cada Mac que for rodar o app precisa estar registrado no time; isso acontece ao compilar nele com `scripts/instalar.sh`. Ambiente do CloudKit: Development (os dois Macs usam builds de desenvolvimento).
 - **O que sincroniza:** texto e formatação, cor, alfinete, Lixeira (apagar, recuperar, apagar de vez, esvaziar).
-- **O que fica em cada Mac:** posição, tamanho, recolhida/expandida, canto e tamanho das bolinhas (as telas são diferentes). Nota nova vinda do outro Mac aparece no centro da tela principal, em cascata.
+- **O que fica em cada Mac:** altura do card, card aberto/fechado e sua ordem, canto e tamanho das bolinhas (as telas são diferentes). Nota nova vinda do outro Mac ganha bolinha e abre o card no fim da pilha.
 - **Conflito** (mesma nota editada nos dois Macs antes de sincronizar): fica a versão editada por último; a outra, se o texto for diferente, vira uma nota na Lixeira, para nada se perder.
 - **Nota nova no outro Mac (07/12/2026):** o card sobe assim que é criado, mesmo vazio, e no outro Mac abre na frente das janelas mesmo com o Bilhetes em segundo plano (sem tirar o foco do app em uso).
 - **Nota aberta mudada no outro Mac:** o texto é atualizado na tela, exceto se você estiver digitando nela naquele momento (aí a sua edição, mais nova, prevalece).

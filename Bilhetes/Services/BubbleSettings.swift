@@ -1,7 +1,7 @@
 import Foundation
 import Observation
 
-/// Screen corner where all the bubbles line up.
+/// Screen corner where the bubbles line up (the open cards go beside them, toward the middle).
 nonisolated enum BubbleCorner: String, CaseIterable, Identifiable, Sendable {
     case topLeft, topRight, bottomLeft, bottomRight
 
@@ -71,7 +71,7 @@ final class BubbleSettings {
 
     init(defaults: UserDefaults = .standard) {
         self.defaults = defaults
-        corner = defaults.string(forKey: Self.cornerKey).flatMap(BubbleCorner.init(rawValue:)) ?? .topRight
+        corner = defaults.string(forKey: Self.cornerKey).flatMap(BubbleCorner.init(rawValue:)) ?? .topLeft
         size = defaults.string(forKey: Self.sizeKey).flatMap(BubbleSize.init(rawValue:)) ?? .medium
     }
 }

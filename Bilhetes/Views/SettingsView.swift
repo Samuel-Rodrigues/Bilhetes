@@ -9,7 +9,7 @@ struct SettingsView: View {
             VStack(alignment: .leading, spacing: 3) {
                 Text("Bolinhas")
                     .font(.headline)
-                Text("As notas recolhidas ficam juntas no canto escolhido da tela principal.")
+                Text("As bolinhas de todas as notas ficam no canto escolhido da tela principal, e os cards abertos ao lado delas.")
                     .font(.callout)
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)

@@ -1,15 +1,16 @@
 # Bilhetes
 
-Notas adesivas para o Mac: cada nota é uma janelinha colorida que fica na tela, onde você escreve direto. Dá para ter quantas quiser, fixar por cima das outras janelas e recolher cada uma numa bolinha que você arrasta para onde quiser. Feito em Swift 6, SwiftUI e AppKit, sem dependências de terceiros e sem pedir nenhuma permissão de privacidade.
+Notas adesivas para o Mac: cada nota é uma janelinha colorida que fica na tela, onde você escreve direto. Cada nota tem uma bolinha numa coluna num canto da tela; clique na bolinha para abrir o card da nota ao lado, embaixo dos que já estão abertos. Feito em Swift 6, SwiftUI e AppKit, sem dependências de terceiros e sem pedir nenhuma permissão de privacidade.
 
 ## Como usar
 
 - **Nova nota:** ⌘N, o **+** no topo de uma nota, ou clique no ícone do Dock quando não houver nenhuma.
-- **Mover e redimensionar:** arraste pela faixa do topo; redimensione pelas bordas.
-- **Controles:** passe o mouse sobre a nota para ver, no topo, o alfinete, a cor, o **+**, o **−** (recolher) e a lixeira.
+- **Bolinhas e cards:** cada nota tem uma bolinha com a cor dela e a primeira letra do texto, numa coluna num canto da tela principal (padrão: superior esquerdo), na ordem em que as notas foram criadas. Clique numa bolinha para abrir o card da nota na coluna ao lado, embaixo dos que já estão abertos; clique de novo (ou no **−** do card, ou ⌘M) para fechar, e os de baixo sobem. A bolinha de um card aberto tem um anel. Com o mouse em cima de uma bolinha fechada, ela mostra o título e um resumo da nota. Os cards não se movem: só a altura muda, puxando a borda. Se não couberem na altura da tela, continuam numa segunda coluna.
+- **Canto e tamanho:** **Bilhetes › Ajustes…** (⌘,) ou botão direito numa bolinha. Nos cantos da direita tudo se espelha (cards à esquerda das bolinhas); nos de baixo, tudo sobe a partir de baixo. Valem só para o Mac em que você os escolheu.
+- **Controles:** passe o mouse sobre a nota para ver, no topo, o alfinete, a cor, o **+**, o **−** (fechar o card) e a lixeira.
 - **Alfinete** (⌥⌘P): a nota fica por cima de todas as janelas, em todas as mesas e sobre apps em tela cheia. Sem alfinete ela é uma janela comum.
 - **Cores:** amarelo, laranja, rosa, roxo, azul, verde e cinza, com versão para o modo escuro. Notas novas usam a última cor escolhida.
-- **Recolher** (⌘M ou **−**): a nota vira uma bolinha com a cor dela e a primeira letra do texto. Com o mouse em cima, a bolinha mostra o título e um resumo da nota. Todas as bolinhas ficam juntas, uma embaixo da outra, num canto da tela principal; um clique abre a nota de novo onde ela estava. Para escolher o canto (superior ou inferior, esquerdo ou direito) e o tamanho das bolinhas, use **Bilhetes › Ajustes…** (⌘,) ou clique com o botão direito numa bolinha. Esses ajustes valem só para o Mac em que você os escolheu. **Janela › Recolher Todas** (⌥⌘M) e **Expandir Todas** fazem isso com todas.
+- **Janela › Fechar Todas** (⌥⌘M) e **Abrir Todas** fazem isso com todos os cards.
 - **Formatação:** ⌘B negrito, ⌘I itálico, ⇧⌘7 lista com marcadores, ⇧⌘L checklist, ⇧⌘U marcar item. Clique na caixinha para marcar. Return continua a lista; Return num item vazio sai dela.
 - **Apagar:** lixeira no topo ou ⇧⌘⌫ manda a nota para a **Lixeira**, sem perguntar; ⌘Z logo em seguida a traz de volta. Notas em branco são apagadas direto.
 - **Lixeira** (Janela › Lixeira, ⌥⌘⌫, ou clique direito no ícone do Dock): lista as notas apagadas com uma prévia. **Recuperar** devolve a nota ao lugar de antes. A Lixeira nunca se esvazia sozinha: uma nota só some de vez com **Apagar Permanentemente…** ou **Esvaziar Lixeira…**, que pedem confirmação.

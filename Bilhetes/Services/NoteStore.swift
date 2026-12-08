@@ -16,8 +16,8 @@ final class NoteModel: Identifiable {
     fileprivate(set) var isPinned: Bool
     fileprivate(set) var frame: CGRect
     fileprivate(set) var isCollapsed: Bool
-    /// When the note was collapsed on this Mac; orders the bubbles.
-    fileprivate(set) var collapsedAt: Date?
+    /// When the card was opened on this Mac; orders the open cards.
+    fileprivate(set) var openedAt: Date?
     /// Set while the note is in the Trash.
     fileprivate(set) var deletedAt: Date?
     /// Last change shared with other Macs.
@@ -36,7 +36,7 @@ final class NoteModel: Identifiable {
         isPinned = record.isPinned
         frame = record.frame.cgRect
         isCollapsed = record.isCollapsed
-        collapsedAt = record.collapsedAt
+        openedAt = record.openedAt
         deletedAt = record.deletedAt
         changedAt = record.changedAt
     }
@@ -51,7 +51,7 @@ final class NoteModel: Identifiable {
             isPinned: isPinned,
             frame: StoredRect(frame),
             isCollapsed: isCollapsed,
-            collapsedAt: collapsedAt,
+            openedAt: openedAt,
             deletedAt: deletedAt,
             changedAt: changedAt
         )
@@ -128,7 +128,7 @@ extension NoteModel {
     fileprivate func apply(collapsed newValue: Bool, at date: Date) -> Bool {
         guard newValue != isCollapsed else { return false }
         isCollapsed = newValue
-        collapsedAt = newValue ? date : nil
+        openedAt = newValue ? nil : date
         return true
     }
 
@@ -154,7 +154,7 @@ extension NoteModel {
         isPinned = remote.isPinned
         if deletedAt != nil, remote.deletedAt == nil {
             isCollapsed = false
-            collapsedAt = nil
+            openedAt = .now
         }
         deletedAt = remote.deletedAt
         return documentChanged
@@ -169,6 +169,7 @@ extension NoteModel {
             color: synced.color,
             isPinned: synced.isPinned,
             frame: StoredRect(.zero),
+            openedAt: .now,
             deletedAt: synced.deletedAt,
             changedAt: synced.changedAt
         ))
@@ -238,7 +239,7 @@ final class NoteStore {
 
     @discardableResult
     func createNote(frame: CGRect, color: NoteColor? = nil, now: Date = .now) -> NoteModel {
-        let record = NoteRecord(createdAt: now, updatedAt: now, color: color ?? lastColor, frame: StoredRect(frame))
+        let record = NoteRecord(createdAt: now, updatedAt: now, color: color ?? lastColor, frame: StoredRect(frame), openedAt: now)
         let note = NoteModel(record: record)
         notes.append(note)
         markChanged(sync: .save(note.id))
@@ -267,16 +268,21 @@ final class NoteStore {
         if note.apply(pinned: pinned, at: now) { markChanged(sync: .save(note.id)) }
     }
 
-    /// Collapsing is a window setting on this Mac, not an edit.
+    /// Opening and closing a card is a window setting on this Mac, not an edit. An opened
+    /// card goes to the end of the open cards.
     func setCollapsed(_ collapsed: Bool, of note: NoteModel, now: Date = .now) {
         if note.apply(collapsed: collapsed, at: now) { markChanged() }
     }
 
-    /// Collapsed notes in the order their bubbles line up from the corner: the one collapsed
-    /// first is nearest the corner, so collapsing a note never moves the other bubbles.
+    /// Every note has a bubble, in the order the notes were created.
     var bubbleOrder: [NoteModel] {
-        notes.filter(\.isCollapsed).sorted {
-            ($0.collapsedAt ?? .distantPast, $0.createdAt) < ($1.collapsedAt ?? .distantPast, $1.createdAt)
+        notes.sorted { ($0.createdAt, $0.id.uuidString) < ($1.createdAt, $1.id.uuidString) }
+    }
+
+    /// Open cards in the order they were opened (each new one goes below the others).
+    var openOrder: [NoteModel] {
+        notes.filter { !$0.isCollapsed }.sorted {
+            ($0.openedAt ?? .distantPast, $0.createdAt) < ($1.openedAt ?? .distantPast, $1.createdAt)
         }
     }
 
@@ -305,7 +311,7 @@ final class NoteStore {
         note.deletedAt = nil
         note.changedAt = now
         note.isCollapsed = false
-        note.collapsedAt = nil
+        note.openedAt = now
         notes.append(note)
         markChanged(sync: .save(note.id))
         return true

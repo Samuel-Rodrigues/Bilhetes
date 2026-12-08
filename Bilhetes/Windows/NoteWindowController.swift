@@ -2,19 +2,22 @@ import AppKit
 import os
 import SwiftUI
 
-/// One note on screen: owns its window and pushes changes to the store.
+/// One note: its bubble (always on screen) and its card window (while open). Where both go
+/// is decided by `NoteDock`; this pushes the note's changes to the store.
 final class NoteWindowController: NSWindowController, NSWindowDelegate, NSMenuItemValidation {
     let note: NoteModel
     private let store: NoteStore
     private let requestNewNote: (NoteModel) -> Void
     private let onDelete: (NoteModel) -> Void
-    private let dock: BubbleDock
+    private let dock: NoteDock
     private let bubble = BubblePanel()
+    /// Set while the dock moves the card, so that move is not taken for a resize by hand.
+    private var isPlacing = false
 
     init(
         note: NoteModel,
         store: NoteStore,
-        dock: BubbleDock,
+        dock: NoteDock,
         requestNewNote: @escaping (NoteModel) -> Void,
         onDelete: @escaping (NoteModel) -> Void
     ) {
@@ -23,7 +26,12 @@ final class NoteWindowController: NSWindowController, NSWindowDelegate, NSMenuIt
         self.dock = dock
         self.requestNewNote = requestNewNote
         self.onDelete = onDelete
-        let window = NoteWindow(frame: note.frame)
+        let window = NoteWindow(frame: CGRect(
+            x: 0,
+            y: 0,
+            width: ScreenPlacement.cardWidth,
+            height: max(note.frame.height, ScreenPlacement.cardMinHeight)
+        ))
         super.init(window: window)
 
         window.delegate = self
@@ -38,10 +46,10 @@ final class NoteWindowController: NSWindowController, NSWindowDelegate, NSMenuIt
         let hostingView = NoteHostingView(rootView: NoteView(note: note, actions: actions))
         hostingView.sizingOptions = []
         window.contentView = hostingView
-        bubble.bubbleView.onClick = { [weak self] in self?.expand(focus: true) }
+        bubble.bubbleView.onClick = { [weak self] in self?.toggleOpen() }
         bubble.bubbleView.makeMenu = { [weak self] in
             guard let self else { return nil }
-            return dock.menu(for: note, open: { [weak self] in self?.expand(focus: true) })
+            return dock.menu(for: note, toggle: { [weak self] in self?.toggleOpen() })
         }
         applyColor()
         applyPin()
@@ -53,15 +61,19 @@ final class NoteWindowController: NSWindowController, NSWindowDelegate, NSMenuIt
         fatalError("init(coder:) is not supported")
     }
 
-    /// Shows the note as it was left: the full note, or its bubble.
-    /// `inFront` puts the window in front even while the app is in the background (notes
-    /// arriving from another Mac), without taking focus from the app in use.
+    /// Shows the bubble and, if the note is open, its card, where the dock puts them.
+    /// `inFront` puts them in front even while the app is in the background (notes arriving
+    /// from another Mac), without taking focus from the app in use.
     func show(focus: Bool, inFront: Bool = false) {
         guard let window else { return }
-        if note.isCollapsed {
-            showBubble(inFront: inFront)
-            return
+        let placement = dock.placement(for: note)
+        if !bubble.isVisible {
+            bubble.show(note: note, frame: placement.bubble, isOpen: !note.isCollapsed, inFront: inFront)
+        } else if inFront {
+            bubble.orderFrontRegardless()
         }
+        guard !note.isCollapsed, let card = placement.card else { return }
+        window.setFrame(card, display: false)
         if focus {
             window.makeKeyAndOrderFront(nil)
             focusText()
@@ -79,40 +91,52 @@ final class NoteWindowController: NSWindowController, NSWindowDelegate, NSMenuIt
         window?.close()
     }
 
-    /// Re-fits the note after a display was added, removed or rearranged (bubbles are
-    /// placed by the dock).
-    func fitToScreens() {
-        guard !note.isCollapsed, let window else { return }
-        window.setFrame(Screens.fitted(window.frame), display: true)
+    /// Moves the bubble and the card (when open) to where the dock puts them.
+    func place(_ placement: NoteDock.Placement, animated: Bool) {
+        bubble.setOpen(!note.isCollapsed)
+        if bubble.isVisible {
+            bubble.move(to: placement.bubble, animated: animated)
+        }
+        guard let window, let card = placement.card, window.isVisible, window.frame != card else { return }
+        isPlacing = true
+        defer { isPlacing = false }
+        if animated {
+            NSAnimationContext.runAnimationGroup { context in
+                context.duration = BubblePanel.moveDuration
+                context.timingFunction = CAMediaTimingFunction(name: .easeInEaseOut)
+                window.animator().setFrame(card, display: true)
+            }
+        } else {
+            window.setFrame(card, display: true)
+        }
     }
 
-    /// Moves the bubble to its place in the corner (no-op while the note is expanded).
-    func placeBubble(at frame: CGRect, animated: Bool) {
-        guard note.isCollapsed, bubble.isVisible else { return }
-        bubble.move(to: frame, animated: animated)
+    /// Clicking the bubble opens the card below the open ones, or closes it.
+    func toggleOpen() {
+        if note.isCollapsed {
+            expand(focus: true)
+        } else {
+            collapse()
+        }
     }
 
+    /// Closes the card; the bubble stays.
     func collapse() {
         guard !note.isCollapsed, let window else { return }
-        saveFrame()
         store.setCollapsed(true, of: note)
         window.orderOut(nil)
-        showBubble()
-        dock.bubblesChanged()
+        dock.relayout()
     }
 
-    /// Opens the note from its bubble, where it was before it was collapsed.
+    /// Opens the card below the cards already open.
     func expand(focus: Bool) {
-        guard note.isCollapsed, let window else { return }
+        guard note.isCollapsed else { return }
         store.setCollapsed(false, of: note)
-        bubble.orderOut(nil)
-        window.setFrame(Screens.fitted(note.frame), display: false)
-        saveFrame()
+        dock.relayout()
         if focus {
             NSApp.activate()
         }
         show(focus: focus)
-        dock.bubblesChanged()
     }
 
     // MARK: Actions (also reached from the main menu through the responder chain)
@@ -156,20 +180,23 @@ final class NoteWindowController: NSWindowController, NSWindowDelegate, NSMenuIt
 
     // MARK: NSWindowDelegate
 
-    func windowDidMove(_ notification: Notification) {
-        saveFrame()
+    /// While the card is resized, the cards after it follow; at the end it snaps into place.
+    func windowDidResize(_ notification: Notification) {
+        guard let window, window.inLiveResize, !isPlacing else { return }
+        saveHeight()
+        dock.relayout(animated: false, skipping: note.id)
     }
 
     func windowDidEndLiveResize(_ notification: Notification) {
-        saveFrame()
+        saveHeight()
+        dock.relayout()
     }
 
     func windowDidBecomeKey(_ notification: Notification) {
         // Chosen in the Window menu while collapsed: show it as a full note again.
         if note.isCollapsed {
             store.setCollapsed(false, of: note)
-            bubble.orderOut(nil)
-            dock.bubblesChanged()
+            dock.relayout(animated: false)
         }
         // Typing must go to the text right away, also after ⌘` or the Window menu.
         if window?.firstResponder === window {
@@ -182,6 +209,7 @@ final class NoteWindowController: NSWindowController, NSWindowDelegate, NSMenuIt
     private func documentDidChange(_ document: NoteDocument) {
         store.setDocument(document, of: note)
         updateTitle()
+        bubble.bubbleView.update(note: note)
     }
 
     /// After a change from another Mac: color, pin, title and the bubble (the editor
@@ -190,18 +218,13 @@ final class NoteWindowController: NSWindowController, NSWindowDelegate, NSMenuIt
         applyColor()
         applyPin()
         updateTitle()
-        if note.isCollapsed {
-            bubble.bubbleView.update(note: note)
-        }
-    }
-
-    private func showBubble(inFront: Bool = false) {
-        bubble.show(note: note, frame: dock.frame(for: note), inFront: inFront)
+        bubble.bubbleView.update(note: note)
     }
 
     private func apply(color: NoteColor) {
         store.setColor(color, of: note)
         applyColor()
+        bubble.bubbleView.update(note: note)
     }
 
     private func applyColor() {
@@ -222,9 +245,10 @@ final class NoteWindowController: NSWindowController, NSWindowDelegate, NSMenuIt
         Log.windows.debug("Note \(self.note.id, privacy: .public) pinned: \(self.note.isPinned)")
     }
 
-    private func saveFrame() {
+    /// Only the height is kept: the dock decides where the card goes.
+    private func saveHeight() {
         guard let window else { return }
-        store.setFrame(window.frame, of: note)
+        store.setFrame(CGRect(x: 0, y: 0, width: ScreenPlacement.cardWidth, height: window.frame.height), of: note)
     }
 
     private func updateTitle() {

@@ -1,11 +1,11 @@
 import AppKit
 import os
 
-/// Creates, restores and removes the note windows.
+/// Creates, restores and removes the notes' bubbles and cards (placed by `NoteDock`).
 final class NoteWindowManager {
     let store: NoteStore
     private var controllers: [UUID: NoteWindowController] = [:]
-    let dock: BubbleDock
+    let dock: NoteDock
     private lazy var trashWindow = TrashWindowController(manager: self)
     private lazy var settingsWindow = SettingsWindowController(settings: dock.settings)
 
@@ -14,9 +14,9 @@ final class NoteWindowManager {
 
     init(store: NoteStore, settings: BubbleSettings = BubbleSettings()) {
         self.store = store
-        dock = BubbleDock(store: store, settings: settings)
-        dock.placeBubble = { [weak self] note, frame, animated in
-            self?.controllers[note.id]?.placeBubble(at: frame, animated: animated)
+        dock = NoteDock(store: store, settings: settings)
+        dock.place = { [weak self] note, placement, animated in
+            self?.controllers[note.id]?.place(placement, animated: animated)
         }
         dock.showSettings = { [weak self] in self?.showSettings() }
         NotificationCenter.default.addObserver(
@@ -28,30 +28,26 @@ final class NoteWindowManager {
         }
     }
 
-    /// Opens every saved note, moving notes whose screen is gone back onto a visible screen.
+    /// Shows every saved note: all the bubbles and the cards that were open.
     func openAll() {
         for note in store.notes {
-            store.setFrame(Screens.fitted(note.frame), of: note)
             controller(for: note).show(focus: false)
         }
         Log.windows.info("Opened \(self.store.notes.count) note window(s)")
     }
 
-    /// New note cascaded from `reference` (the note whose "+" was clicked) or from the
-    /// note in front.
+    /// New note: its bubble goes at the end of the bubbles and its card below the open cards.
+    /// `reference` is the note whose "+" was clicked (the place no longer depends on it).
     func newNote(after reference: NoteModel? = nil) {
-        let referenceWindow = reference.flatMap { controllers[$0.id]?.window } ?? (NSApp.keyWindow as? NoteWindow)
-        let keyFrame = referenceWindow?.frame
-        let screen = referenceWindow?.screen ?? NSScreen.main
-        let visibleFrame = screen?.visibleFrame ?? CGRect(x: 0, y: 0, width: 1440, height: 900)
-        let frame = ScreenPlacement.newNoteFrame(
-            after: keyFrame,
-            visibleFrame: visibleFrame,
-            existing: store.notes.map(\.frame)
-        )
-        let note = store.createNote(frame: frame)
+        let note = store.createNote(frame: CGRect(
+            x: 0,
+            y: 0,
+            width: ScreenPlacement.cardWidth,
+            height: ScreenPlacement.defaultCardHeight
+        ))
         NSApp.activate()
         controller(for: note).show(focus: true)
+        dock.relayout()
     }
 
     func collapseAll() {
@@ -61,18 +57,15 @@ final class NoteWindowManager {
     }
 
     func expandAll() {
-        for note in store.notes where note.isCollapsed {
+        for note in store.bubbleOrder where note.isCollapsed {
             controllers[note.id]?.expand(focus: false)
         }
         NSApp.activate()
     }
 
     private func fitToScreens() {
-        Log.windows.info("Screens changed: fitting notes")
-        for controller in controllers.values {
-            controller.fitToScreens()
-        }
-        dock.bubblesChanged(animated: false)
+        Log.windows.info("Screens changed: placing the notes again")
+        dock.relayout(animated: false)
     }
 
     func bringAllToFront() {
@@ -87,7 +80,7 @@ final class NoteWindowManager {
     func delete(_ note: NoteModel, undoManager given: UndoManager? = nil) {
         controllers.removeValue(forKey: note.id)?.closeWindow()
         let moved = store.moveToTrash(note)
-        dock.bubblesChanged()
+        dock.relayout()
         guard moved else { return }
         Log.store.info("Note moved to the Trash")
         let undoManager = given ?? undoManagerAfterDeletion()
@@ -97,11 +90,12 @@ final class NoteWindowManager {
         undoManager.setActionName("Excluir Nota")
     }
 
-    /// Brings a note back from the Trash, expanded and in front, where it was (fitted to the screens).
+    /// Brings a note back from the Trash: its bubble returns to its place and its card opens
+    /// below the open ones, in front.
     func restore(_ note: NoteModel, undoManager: UndoManager? = nil) {
         guard store.restore(note) else { return }
-        store.setFrame(Screens.fitted(note.frame), of: note)
         NSApp.activate()
+        dock.relayout()
         controller(for: note).show(focus: true)
         if let undoManager {
             undoManager.registerUndo(withTarget: self) { manager in
@@ -114,7 +108,7 @@ final class NoteWindowManager {
     func deletePermanently(_ note: NoteModel) {
         controllers.removeValue(forKey: note.id)?.closeWindow()
         store.deletePermanently(note)
-        dock.bubblesChanged()
+        dock.relayout()
     }
 
     func emptyTrash() {
@@ -127,14 +121,16 @@ final class NoteWindowManager {
             switch change {
             case .inserted(let note):
                 if note.deletedAt == nil {
-                    place(note)
+                    giveCardHeight(note)
+                    dock.relayout()
                     controller(for: note).show(focus: false, inFront: true)
                 }
             case .updated(let note, let wasInTrash):
                 if note.deletedAt != nil {
                     controllers.removeValue(forKey: note.id)?.closeWindow()
                 } else if wasInTrash {
-                    place(note)
+                    giveCardHeight(note)
+                    dock.relayout()
                     controller(for: note).show(focus: false, inFront: true)
                 } else {
                     controllers[note.id]?.refreshFromModel()
@@ -143,21 +139,16 @@ final class NoteWindowManager {
                 controllers.removeValue(forKey: note.id)?.closeWindow()
             }
         }
-        dock.bubblesChanged()
+        dock.relayout()
     }
 
-    /// Notes that arrive from another Mac have no frame here yet: cascade them on the main screen.
-    private func place(_ note: NoteModel) {
-        if note.frame == .zero {
-            let frame = ScreenPlacement.newNoteFrame(
-                after: nil,
-                visibleFrame: Screens.fallback,
-                existing: store.notes.filter { $0.id != note.id }.map(\.frame)
-            )
-            store.setFrame(frame, of: note)
-        } else {
-            store.setFrame(Screens.fitted(note.frame), of: note)
-        }
+    /// Notes that arrive from another Mac have no card size here yet.
+    private func giveCardHeight(_ note: NoteModel) {
+        guard note.frame.height <= 0 else { return }
+        store.setFrame(
+            CGRect(x: 0, y: 0, width: ScreenPlacement.cardWidth, height: ScreenPlacement.defaultCardHeight),
+            of: note
+        )
     }
 
     func showTrash() {

@@ -1,16 +1,7 @@
 import CoreGraphics
 
-/// Pure frame arithmetic for note windows (global screen coordinates, y grows upward).
+/// Pure frame arithmetic for bubbles and cards (global screen coordinates, y grows upward).
 nonisolated enum ScreenPlacement {
-    static let defaultNoteSize = CGSize(width: 240, height: 220)
-    static let cascadeOffset: CGFloat = 24
-
-    /// Puts a restored frame back on a screen: the screen it overlaps most, or `fallback`
-    /// when it overlaps none. The frame is shrunk if needed and moved fully inside.
-    static func fitted(_ frame: CGRect, visibleFrames: [CGRect], fallback: CGRect) -> CGRect {
-        clamped(frame, inside: screen(for: frame, visibleFrames: visibleFrames, fallback: fallback))
-    }
-
     /// The visible frame `frame` overlaps most, or `fallback` when it overlaps none.
     static func screen(for frame: CGRect, visibleFrames: [CGRect], fallback: CGRect) -> CGRect {
         visibleFrames
@@ -19,29 +10,79 @@ nonisolated enum ScreenPlacement {
             .max { $0.1 < $1.1 }?.0 ?? fallback
     }
 
-    // MARK: Bubble dock
+    // MARK: Bubbles and cards
 
-    /// Space between the bubbles and from the screen edges.
+    /// Space from the screen edges, between bubbles and between cards.
     static let bubbleMargin: CGFloat = 12
     static let bubbleSpacing: CGFloat = 10
+    /// Space between the bubble column and the card column.
+    static let cardGap: CGFloat = 12
+    static let cardWidth: CGFloat = 240
+    static let cardMinHeight: CGFloat = 120
+    static let defaultCardHeight: CGFloat = 220
 
-    /// Frames for `count` bubbles lined up from `corner` of `screen` (a visible frame, so
-    /// the menu bar and the Dock are left alone): down from a top corner, up from a bottom
-    /// one. When a column is full, the next one starts beside it, toward the middle.
-    static func bubbleDock(count: Int, diameter: CGFloat, corner: BubbleCorner, in screen: CGRect) -> [CGRect] {
+    nonisolated struct Desk: Equatable {
+        var bubbles: [CGRect]
+        var cards: [CGRect]
+    }
+
+    /// Where every bubble and every open card goes. Bubbles line up from `corner` of `screen`
+    /// (a visible frame, so the menu bar and the Dock are left alone): down from a top corner,
+    /// up from a bottom one; a full column continues beside it, toward the middle. The open
+    /// cards line up the same way in a column beside the bubbles, in `cardHeights` order;
+    /// a card that does not fit starts a new column further in.
+    static func desk(
+        bubbleCount: Int,
+        cardHeights: [CGFloat],
+        diameter: CGFloat,
+        corner: BubbleCorner,
+        in screen: CGRect
+    ) -> Desk {
+        let usableHeight = max(screen.height - 2 * bubbleMargin, 0)
         let step = diameter + bubbleSpacing
-        let perColumn = max(1, Int((screen.height - 2 * bubbleMargin + bubbleSpacing) / step))
-        return (0..<max(count, 0)).map { index in
+        let perColumn = max(1, Int((usableHeight + bubbleSpacing) / step))
+        let bubbleCount = max(bubbleCount, 0)
+
+        func x(offset: CGFloat, width: CGFloat) -> CGFloat {
+            corner.isLeft ? screen.minX + offset : screen.maxX - offset - width
+        }
+        func y(offset: CGFloat, height: CGFloat) -> CGFloat {
+            corner.isTop ? screen.maxY - bubbleMargin - offset - height : screen.minY + bubbleMargin + offset
+        }
+
+        let bubbles = (0..<bubbleCount).map { index in
             let column = CGFloat(index / perColumn)
             let row = CGFloat(index % perColumn)
-            let x = corner.isLeft
-                ? screen.minX + bubbleMargin + column * step
-                : screen.maxX - bubbleMargin - diameter - column * step
-            let y = corner.isTop
-                ? screen.maxY - bubbleMargin - diameter - row * step
-                : screen.minY + bubbleMargin + row * step
-            return CGRect(x: x, y: y, width: diameter, height: diameter)
+            return CGRect(
+                x: x(offset: bubbleMargin + column * step, width: diameter),
+                y: y(offset: row * step, height: diameter),
+                width: diameter,
+                height: diameter
+            )
         }
+
+        let bubbleColumns = (bubbleCount + perColumn - 1) / perColumn
+        let cardsStart = bubbleColumns == 0
+            ? bubbleMargin
+            : bubbleMargin + CGFloat(bubbleColumns) * step - bubbleSpacing + cardGap
+        var cards: [CGRect] = []
+        var column: CGFloat = 0
+        var used: CGFloat = 0
+        for requested in cardHeights {
+            let height = min(max(requested, cardMinHeight), max(usableHeight, cardMinHeight))
+            if used > 0, used + height > usableHeight {
+                column += 1
+                used = 0
+            }
+            cards.append(CGRect(
+                x: x(offset: cardsStart + column * (cardWidth + bubbleSpacing), width: cardWidth),
+                y: y(offset: used, height: height),
+                width: cardWidth,
+                height: height
+            ))
+            used += height + bubbleSpacing
+        }
+        return Desk(bubbles: bubbles, cards: cards)
     }
 
     // MARK: Bubble summary pill
@@ -72,59 +113,6 @@ nonisolated enum ScreenPlacement {
         let diameter = pill.height
         let x = extendsLeft ? pill.maxX - diameter : pill.minX
         return CGRect(x: x, y: pill.minY, width: diameter, height: diameter)
-    }
-
-    /// Frame for a new note: cascaded from `reference` (the note in front) or centered
-    /// on the screen, skipping spots where another note already has the same top-left corner.
-    static func newNoteFrame(
-        size: CGSize = defaultNoteSize,
-        after reference: CGRect?,
-        visibleFrame: CGRect,
-        existing: [CGRect]
-    ) -> CGRect {
-        var frame: CGRect
-        if let reference {
-            frame = CGRect(
-                x: reference.minX + cascadeOffset,
-                y: reference.maxY - cascadeOffset - size.height,
-                width: size.width,
-                height: size.height
-            )
-        } else {
-            frame = CGRect(
-                x: visibleFrame.midX - size.width / 2,
-                y: visibleFrame.midY - size.height / 2,
-                width: size.width,
-                height: size.height
-            )
-        }
-        frame = clamped(frame, inside: visibleFrame)
-
-        // Bounded so a screen full of notes cannot loop forever.
-        for _ in 0..<50 where existing.contains(where: { sameTopLeft($0, frame) }) {
-            var next = frame.offsetBy(dx: cascadeOffset, dy: -cascadeOffset)
-            if next.maxX > visibleFrame.maxX || next.minY < visibleFrame.minY {
-                // Ran off the screen: restart the cascade from the top-left corner.
-                next.origin = CGPoint(
-                    x: visibleFrame.minX + cascadeOffset,
-                    y: visibleFrame.maxY - cascadeOffset - next.height
-                )
-            }
-            frame = clamped(next, inside: visibleFrame)
-        }
-        return frame
-    }
-
-    static func clamped(_ frame: CGRect, inside bounds: CGRect) -> CGRect {
-        let width = min(frame.width, bounds.width)
-        let height = min(frame.height, bounds.height)
-        let x = min(max(frame.minX, bounds.minX), bounds.maxX - width)
-        let y = min(max(frame.minY, bounds.minY), bounds.maxY - height)
-        return CGRect(x: x, y: y, width: width, height: height)
-    }
-
-    private static func sameTopLeft(_ a: CGRect, _ b: CGRect) -> Bool {
-        abs(a.minX - b.minX) < 1 && abs(a.maxY - b.maxY) < 1
     }
 
     private static func area(_ rect: CGRect) -> CGFloat {

@@ -1,11 +1,12 @@
 import AppKit
 
-/// Round, borderless panel showing a collapsed note. It never becomes key and does not
-/// activate the app, so hovering a bubble does not steal focus from other apps. Where it
-/// sits is decided by `NoteWindowManager` (all bubbles line up in one screen corner).
+/// Round, borderless panel for one note (every note has one). It never becomes key and does
+/// not activate the app, so hovering a bubble does not steal focus from other apps. Where it
+/// sits is decided by `NoteDock`. A ring marks a note whose card is open.
 ///
-/// While the pointer rests on it, it grows sideways (toward the middle of the screen) into
-/// a pill with the note's title and a summary; the circle part stays where it was.
+/// While the pointer rests on the bubble of a closed note, it grows sideways (toward the
+/// middle of the screen) into a pill with the note's title and a summary; the circle part
+/// stays where it was.
 final class BubblePanel: NSPanel {
     let bubbleView = BubbleView()
 
@@ -31,7 +32,8 @@ final class BubblePanel: NSPanel {
         isMovable = false
         contentView = bubbleView
         bubbleView.onHover = { [weak self] inside in
-            self?.setExpanded(inside, animated: true)
+            guard let self else { return }
+            setExpanded(inside && !bubbleView.isOpen, animated: true)
         }
     }
 
@@ -43,8 +45,9 @@ final class BubblePanel: NSPanel {
         ScreenPlacement.bubbleCircle(inPill: frame, extendsLeft: extendsLeft && isExpanded)
     }
 
-    func show(note: NoteModel, frame: CGRect, inFront: Bool = false) {
+    func show(note: NoteModel, frame: CGRect, isOpen: Bool, inFront: Bool = false) {
         bubbleView.update(note: note)
+        bubbleView.isOpen = isOpen
         isExpanded = false
         bubbleView.extendsLeft = false
         setFrame(frame, display: true)
@@ -56,10 +59,18 @@ final class BubblePanel: NSPanel {
         invalidateShadow()
         #if DEBUG
         // `-debugExpandBubbles YES` shows every bubble expanded, to check the drawing.
-        if UserDefaults.standard.bool(forKey: "debugExpandBubbles") {
+        if UserDefaults.standard.bool(forKey: "debugExpandBubbles"), !isOpen {
             setExpanded(true, animated: false)
         }
         #endif
+    }
+
+    func setOpen(_ open: Bool) {
+        guard open != bubbleView.isOpen else { return }
+        bubbleView.isOpen = open
+        if open {
+            setExpanded(false, animated: true)
+        }
     }
 
     /// Moves (and resizes) the circle to its place in the corner, sliding when `animated`.
@@ -116,7 +127,7 @@ final class BubblePanel: NSPanel {
 }
 
 /// Colored circle with the note's initial; a pill with title and summary while hovered.
-/// A click expands the note; a right-click shows `makeMenu()`.
+/// A click opens or closes the card; a right-click shows `makeMenu()`.
 final class BubbleView: NSView {
     private static let hoverDelay: Duration = .milliseconds(150)
 
@@ -127,6 +138,13 @@ final class BubbleView: NSView {
     /// Which side the pill grows to (the circle stays on the other end).
     var extendsLeft = false {
         didSet { needsDisplay = true }
+    }
+    /// The note's card is open: drawn with a ring.
+    var isOpen = false {
+        didSet {
+            needsDisplay = true
+            setAccessibilityValue(isOpen ? "Aberta" : "Fechada")
+        }
     }
 
     private var color: NoteColor = .yellow
@@ -142,7 +160,7 @@ final class BubbleView: NSView {
         initial = note.initial
         title = note.title
         summary = note.summary
-        setAccessibilityLabel(summary.isEmpty ? "Nota recolhida: \(title)" : "Nota recolhida: \(title). \(summary)")
+        setAccessibilityLabel(summary.isEmpty ? "Nota: \(title)" : "Nota: \(title). \(summary)")
         needsDisplay = true
     }
 
@@ -217,6 +235,12 @@ final class BubbleView: NSView {
         NSColor.separatorColor.setStroke()
         shape.lineWidth = 1
         shape.stroke()
+        if isOpen {
+            let ring = NSBezierPath(ovalIn: bounds.insetBy(dx: 2.5, dy: 2.5))
+            NSColor.labelColor.withAlphaComponent(0.75).setStroke()
+            ring.lineWidth = 2.5
+            ring.stroke()
+        }
 
         let circle = extendsLeft
             ? CGRect(x: bounds.maxX - diameter, y: 0, width: diameter, height: diameter)

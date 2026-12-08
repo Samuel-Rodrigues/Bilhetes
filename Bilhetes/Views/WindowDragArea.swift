@@ -1,8 +1,9 @@
 import AppKit
 import SwiftUI
 
-/// Area that moves its window when dragged. SwiftUI content does not reliably let mouse
-/// downs through to the title bar, so the note header drags the window explicitly.
+/// Area that moves its window when dragged, if the window can move (note cards cannot:
+/// `NoteDock` places them). SwiftUI content does not reliably let mouse downs through to
+/// the title bar, so the header drags the window explicitly.
 struct WindowDragArea: NSViewRepresentable {
     func makeNSView(context: Context) -> DragView {
         DragView()
@@ -11,12 +12,13 @@ struct WindowDragArea: NSViewRepresentable {
     func updateNSView(_ nsView: DragView, context: Context) {}
 
     final class DragView: NSView {
-        override var mouseDownCanMoveWindow: Bool { true }
+        override var mouseDownCanMoveWindow: Bool { window?.isMovable ?? false }
 
         override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
 
         override func mouseDown(with event: NSEvent) {
-            window?.performDrag(with: event)
+            guard let window, window.isMovable else { return }
+            window.performDrag(with: event)
         }
     }
 }

@@ -36,7 +36,7 @@ struct NoteHeaderView: View {
                         }
                     }
                     HeaderButton(systemImage: "plus", help: "Nova nota", action: actions.newNote)
-                    HeaderButton(systemImage: "minus", help: "Recolher em bolinha", action: actions.collapse)
+                    HeaderButton(systemImage: "minus", help: "Fechar (fica a bolinha)", action: actions.collapse)
                     HeaderButton(systemImage: "trash", help: "Mover para a Lixeira", action: actions.delete)
                 }
                 .opacity(showsControls ? 1 : 0)

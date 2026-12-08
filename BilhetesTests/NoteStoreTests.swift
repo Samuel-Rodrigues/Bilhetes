@@ -135,59 +135,67 @@ import Testing
         }
     }
 
-    @Test func collapsingIsSavedButIsNotAnEdit() throws {
+    @Test func closingAndOpeningAreSavedButAreNotEdits() throws {
         let folder = try TemporaryDirectory()
         let store = folder.makeStore()
         let note = store.createNote(frame: .zero, now: date(0))
+        #expect(note.openedAt == date(0))
         store.saveNow()
 
         store.setCollapsed(true, of: note, now: date(5))
         #expect(note.updatedAt == date(0))
+        #expect(note.openedAt == nil)
         store.saveNow()
-
-        let saved = try #require(folder.persistence.load().first)
-        #expect(saved.isCollapsed)
-        #expect(saved.collapsedAt == date(5))
+        #expect(try #require(folder.persistence.load().first).isCollapsed)
 
         store.setCollapsed(true, of: note, now: date(9))
         #expect(!store.hasUnsavedChanges)
-        #expect(note.collapsedAt == date(5))
 
-        store.setCollapsed(false, of: note)
-        #expect(note.collapsedAt == nil)
+        store.setCollapsed(false, of: note, now: date(10))
+        store.saveNow()
+        #expect(try #require(folder.persistence.load().first).openedAt == date(10))
     }
 
-    @Test func bubblesAreOrderedByWhenTheyWereCollapsed() throws {
+    @Test func bubblesFollowCreationAndCardsFollowOpening() throws {
         let folder = try TemporaryDirectory()
         let store = folder.makeStore()
         let a = store.createNote(frame: .zero, now: date(0))
         let b = store.createNote(frame: .zero, now: date(1))
         let c = store.createNote(frame: .zero, now: date(2))
-        store.setCollapsed(true, of: c, now: date(10))
-        store.setCollapsed(true, of: a, now: date(11))
-        #expect(store.bubbleOrder.map(\.id) == [c.id, a.id])
+        #expect(store.bubbleOrder.map(\.id) == [a.id, b.id, c.id])
+        #expect(store.openOrder.map(\.id) == [a.id, b.id, c.id])
 
-        // Collapsing another note puts it at the end; the others keep their places.
-        store.setCollapsed(true, of: b, now: date(12))
-        #expect(store.bubbleOrder.map(\.id) == [c.id, a.id, b.id])
+        for note in [a, b, c] {
+            store.setCollapsed(true, of: note, now: date(5))
+        }
+        #expect(store.openOrder.isEmpty)
 
-        // Expanding and collapsing again moves it to the end.
-        store.setCollapsed(false, of: c)
+        // Each card opened goes below the ones already open; the bubbles never move.
+        store.setCollapsed(false, of: c, now: date(10))
+        store.setCollapsed(false, of: a, now: date(11))
+        #expect(store.openOrder.map(\.id) == [c.id, a.id])
+        store.setCollapsed(false, of: b, now: date(12))
+        #expect(store.openOrder.map(\.id) == [c.id, a.id, b.id])
+
+        // Closing and opening again moves a card to the end.
         store.setCollapsed(true, of: c, now: date(13))
+        store.setCollapsed(false, of: c, now: date(14))
+        #expect(store.openOrder.map(\.id) == [a.id, b.id, c.id])
         #expect(store.bubbleOrder.map(\.id) == [a.id, b.id, c.id])
     }
 
-    @Test func restoredNoteIsNotABubble() throws {
+    @Test func restoredNoteOpensBelowTheOpenCards() throws {
         let folder = try TemporaryDirectory()
         let store = folder.makeStore()
         let note = store.createNote(frame: .zero, now: date(0))
-        store.setText("algo", of: note, now: date(1))
-        store.setCollapsed(true, of: note, now: date(2))
-        store.moveToTrash(note, now: date(3))
-        store.restore(note, now: date(4))
+        let other = store.createNote(frame: .zero, now: date(1))
+        store.setText("algo", of: note, now: date(2))
+        store.setCollapsed(true, of: note, now: date(3))
+        store.moveToTrash(note, now: date(4))
+        store.restore(note, now: date(5))
         #expect(!note.isCollapsed)
-        #expect(note.collapsedAt == nil)
-        #expect(store.bubbleOrder.isEmpty)
+        #expect(store.openOrder.map(\.id) == [other.id, note.id])
+        #expect(store.bubbleOrder.map(\.id) == [note.id, other.id])
     }
 
     @Test func initialIsTheFirstLetterOrDigit() throws {
@@ -294,10 +302,10 @@ import Testing
 
 @MainActor
 @Suite struct BubbleSettingsTests {
-    @Test func defaultsToTheTopRightCornerAtMediumSize() {
+    @Test func defaultsToTheTopLeftCornerAtMediumSize() {
         let defaults = UserDefaults(suiteName: "BilhetesTests-\(UUID().uuidString)")!
         let settings = BubbleSettings(defaults: defaults)
-        #expect(settings.corner == .topRight)
+        #expect(settings.corner == .topLeft)
         #expect(settings.size == .medium)
     }
 
@@ -321,7 +329,7 @@ import Testing
         defaults.set("middle", forKey: BubbleSettings.cornerKey)
         defaults.set("huge", forKey: BubbleSettings.sizeKey)
         let settings = BubbleSettings(defaults: defaults)
-        #expect(settings.corner == .topRight)
+        #expect(settings.corner == .topLeft)
         #expect(settings.size == .medium)
     }
 
