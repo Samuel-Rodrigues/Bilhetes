@@ -21,6 +21,21 @@ nonisolated enum BubbleCorner: String, CaseIterable, Identifiable, Sendable {
     }
 }
 
+/// How each note shows in the column: a round bubble with its initial, or a mini card
+/// with its title and a summary line.
+nonisolated enum BubbleStyle: String, CaseIterable, Identifiable, Sendable {
+    case bubbles, miniCards
+
+    var id: String { rawValue }
+
+    var title: String {
+        switch self {
+        case .bubbles: "Bolinhas"
+        case .miniCards: "Mini cards"
+        }
+    }
+}
+
 nonisolated enum BubbleSize: String, CaseIterable, Identifiable, Sendable {
     case small, medium, large
 
@@ -31,6 +46,15 @@ nonisolated enum BubbleSize: String, CaseIterable, Identifiable, Sendable {
         case .small: 44
         case .medium: 52
         case .large: 60
+        }
+    }
+
+    /// Width of a mini card at this size (its height is `diameter`).
+    var miniCardWidth: CGFloat {
+        switch self {
+        case .small: 176
+        case .medium: 200
+        case .large: 224
         }
     }
 
@@ -50,6 +74,7 @@ nonisolated enum BubbleSize: String, CaseIterable, Identifiable, Sendable {
 final class BubbleSettings {
     static let cornerKey = "bubbleCorner"
     static let sizeKey = "bubbleSize"
+    static let styleKey = "bubbleStyle"
     static let anchorXKey = "bubbleAnchorX"
     static let anchorYKey = "bubbleAnchorY"
     static let keepOnTopKey = "keepOnTop"
@@ -80,6 +105,20 @@ final class BubbleSettings {
             defaults.set(keepOnTop, forKey: Self.keepOnTopKey)
             onChange()
         }
+    }
+
+    /// Bubbles or mini cards (per Mac).
+    var style: BubbleStyle {
+        didSet {
+            guard style != oldValue else { return }
+            defaults.set(style.rawValue, forKey: Self.styleKey)
+            onChange()
+        }
+    }
+
+    /// Width of one slot of the column (a bubble or a mini card).
+    var slotWidth: CGFloat {
+        style == .miniCards ? size.miniCardWidth : size.diameter
     }
 
     /// ⌃⌥N and ⌃⌥B work from any app (see `GlobalHotKeys`). On unless turned off.
@@ -159,6 +198,7 @@ final class BubbleSettings {
         self.defaults = defaults
         corner = defaults.string(forKey: Self.cornerKey).flatMap(BubbleCorner.init(rawValue:)) ?? .topLeft
         size = defaults.string(forKey: Self.sizeKey).flatMap(BubbleSize.init(rawValue:)) ?? .medium
+        style = defaults.string(forKey: Self.styleKey).flatMap(BubbleStyle.init(rawValue:)) ?? .bubbles
         keepOnTop = defaults.bool(forKey: Self.keepOnTopKey)
         isMinimized = defaults.bool(forKey: Self.minimizedKey)
         globalShortcuts = defaults.object(forKey: Self.globalShortcutsKey) as? Bool ?? true

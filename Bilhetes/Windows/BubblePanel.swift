@@ -33,7 +33,8 @@ final class BubblePanel: NSPanel {
         contentView = bubbleView
         bubbleView.onHover = { [weak self] inside in
             guard let self else { return }
-            setExpanded(inside && !bubbleView.isOpen, animated: true)
+            // Mini cards already show the summary: no pill for them.
+            setExpanded(inside && !bubbleView.isOpen && bubbleView.style == .bubbles, animated: true)
         }
     }
 
@@ -42,7 +43,8 @@ final class BubblePanel: NSPanel {
 
     /// Frame of the circle, also while expanded (where the note opens from and what is saved).
     var circleFrame: CGRect {
-        ScreenPlacement.bubbleCircle(inPill: frame, extendsLeft: extendsLeft && isExpanded)
+        guard isExpanded else { return frame } // (Also a mini card, which never expands.)
+        return ScreenPlacement.bubbleCircle(inPill: frame, extendsLeft: extendsLeft)
     }
 
     func show(note: NoteModel, frame: CGRect, isOpen: Bool) {
@@ -186,6 +188,17 @@ final class BubbleView: NSView {
     /// Room between the glass and the panel edge (the panel's shadow needs it).
     static let ringGap: CGFloat = 3
 
+    /// A round bubble or a mini card (set by the window controller from the settings).
+    var style: BubbleStyle = .bubbles {
+        didSet {
+            guard style != oldValue else { return }
+            needsLayout = true
+            face.needsDisplay = true
+        }
+    }
+
+    static let miniCardRadius: CGFloat = 12
+
     private let face = GlassFaceView()
     private lazy var glass = Glass.host(face, cornerRadius: 20)
 
@@ -205,7 +218,7 @@ final class BubbleView: NSView {
         super.layout()
         // Set here, not with autoresizing: the view starts out with a zero frame.
         glass.frame = bounds.insetBy(dx: Self.ringGap, dy: Self.ringGap)
-        Glass.setCornerRadius(glass.frame.height / 2, of: glass)
+        Glass.setCornerRadius(style == .miniCards ? Self.miniCardRadius : glass.frame.height / 2, of: glass)
     }
 
     override func viewDidMoveToWindow() {
@@ -316,6 +329,12 @@ final class BubbleView: NSView {
 
     /// Initial in the circle end, title and summary beside it in a pill (glass coordinates).
     private func drawContent(in bounds: CGRect) {
+        let radius = style == .miniCards ? Self.miniCardRadius : bounds.height / 2
+        Glass.fillLightBase(NSBezierPath(roundedRect: bounds, xRadius: radius, yRadius: radius))
+        if style == .miniCards {
+            drawMiniCard(in: bounds)
+            return
+        }
         let diameter = bounds.height
         // The note's system color over the glass, like a Reminders list icon (`tintColor`
         // alone barely shows on panels that are not key); the glass keeps its edge light.
@@ -364,6 +383,36 @@ final class BubbleView: NSView {
             : CGRect(x: diameter, y: 0, width: bounds.width - diameter - 16, height: diameter)
         guard textRect.width > 24 else { return }
         drawText(in: textRect)
+    }
+
+    /// Mini card: open is the note's own tone with a stripe in its color (it matches the
+    /// open card beside it); closed is light glass with a dot. Title and a summary line.
+    private func drawMiniCard(in bounds: CGRect) {
+        let radius = Self.miniCardRadius
+        let shape = NSBezierPath(roundedRect: bounds, xRadius: radius, yRadius: radius)
+        if isOpen {
+            color.background.setFill()
+            shape.fill()
+            NSGraphicsContext.saveGraphicsState()
+            shape.addClip()
+            color.accent.setFill()
+            CGRect(x: bounds.minX, y: bounds.minY, width: 5, height: bounds.height).fill()
+            NSGraphicsContext.restoreGraphicsState()
+            color.accent.withAlphaComponent(0.55).setStroke()
+        } else {
+            color.accent.withAlphaComponent(0.1).setFill()
+            shape.fill()
+            let dot = CGRect(x: bounds.minX + 12, y: bounds.midY - 4, width: 8, height: 8)
+            color.accent.setFill()
+            NSBezierPath(ovalIn: dot).fill()
+            color.accent.withAlphaComponent(0.35).setStroke()
+        }
+        let outline = NSBezierPath(roundedRect: bounds.insetBy(dx: 0.5, dy: 0.5), xRadius: radius - 0.5, yRadius: radius - 0.5)
+        outline.lineWidth = 1
+        outline.stroke()
+
+        let textX = bounds.minX + (isOpen ? 14 : 27)
+        drawText(in: CGRect(x: textX, y: bounds.minY, width: bounds.maxX - textX - 10, height: bounds.height))
     }
 
     private func drawText(in rect: CGRect) {

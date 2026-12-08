@@ -57,6 +57,11 @@ App nativo para macOS de notas adesivas: cada nota é uma janelinha flutuante na
 - **Links (decisão de 08/12/2026):** sites e e-mails viram links automaticamente (`NSDataDetector`), na cor de link, sublinhados, com cursor de mãozinha; um clique abre. Só aparência: o documento salvo e sincronizado guarda só o texto.
 - **Ajustes:** formulário agrupado como os Ajustes do Sistema (Posição, Bolinhas, Manter por cima).
 
+### Bolinhas ou mini cards (decisão de 08/12/2026)
+- Ajuste por Mac (`BubbleSettings.style`): **Bolinhas** (padrão) ou **Mini cards**, em Ajustes › Notas na coluna › Estilo e no botão direito da barra/bolinha (Estilo ▸).
+- Mini card: retângulo arredondado (raio 12) da altura de uma bolinha e largura 176/200/224 pt (Pequeno/Médio/Grande), com título em negrito e uma linha de resumo. Aberto: no tom pastel da nota com faixa de 5 pt na cor dela à esquerda (combina com o card aberto ao lado); fechado: claro com um ponto na cor. Sem pílula de resumo ao passar o mouse. O + vira "+ Nova nota".
+- Sempre claro também sobre janelas escuras: o vidro fica fixo no visual claro e tem uma base branca translúcida por baixo do que é desenhado (antes ficava escuro sobre fundo escuro, com texto escuro).
+
 ### Grupos (decisões de 08/12/2026)
 - Cada nota tem um grupo opcional (`group`, nome livre, comparado sem maiúsculas/acentos). O grupo **sincroniza** (campo novo `group` no registro `Note` do CloudKit, publicado em produção em 08/12/2026 pelo painel do CloudKit, só com o campo e seus 3 índices; o esquema de produção só ganha campos). Mudar de grupo atualiza `changedAt`, não `updatedAt`.
 - **Grupo exibido é de cada Mac** (`BubbleSettings.visibleGroup`, `nil` = Todos, o padrão). Só as notas do grupo exibido ficam na tela (bolinhas, cards, contagem do grupo minimizado); notas sem grupo aparecem só em Todos. Nota nova entra no grupo exibido. Reordenar dentro de um grupo não mexe na posição das notas de outros grupos.

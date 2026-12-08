@@ -116,7 +116,7 @@ final class NoteDock {
         } else {
             let desk = layout(order: visibleOrder).desk
             if let slot = desk.bubbles.last {
-                addButton.place(at: slot, keepOnTop: settings.keepOnTop, animated: animated)
+                addButton.place(at: slot, style: settings.style, keepOnTop: settings.keepOnTop, animated: animated)
             }
         }
         bar.place(
@@ -275,6 +275,7 @@ final class NoteDock {
             bubbleCount: order.count + 1, // The last slot is the "+".
             cardSizes: open.map(\.frame.size),
             diameter: settings.size.diameter,
+            slotWidth: settings.slotWidth,
             corner: settings.corner,
             anchor: settings.anchor,
             bar: ScreenPlacement.groupBarSize,
@@ -343,6 +344,16 @@ final class NoteDock {
                 self?.settings.size = size
             })
         }
+        let styles = NSMenu()
+        for style in BubbleStyle.allCases {
+            styles.addItem(actionMenuItem(style.title, checked: style == settings.style) { [weak self] in
+                self?.settings.style = style
+            })
+        }
+        let stylesItem = NSMenuItem(title: "Estilo", action: nil, keyEquivalent: "")
+        stylesItem.submenu = styles
+        menu.addItem(stylesItem)
+
         let sizesItem = NSMenuItem(title: "Tamanho das Bolinhas", action: nil, keyEquivalent: "")
         sizesItem.submenu = sizes
         menu.addItem(sizesItem)

@@ -167,6 +167,7 @@ final class GroupBarView: NSView, NSViewToolTipOwner {
     }
 
     private func drawContent(in bounds: CGRect) {
+        Glass.fillLightBase(NSBezierPath(roundedRect: bounds, xRadius: bounds.height / 2, yRadius: bounds.height / 2))
         if isMinimized {
             drawCount(in: bounds)
             return

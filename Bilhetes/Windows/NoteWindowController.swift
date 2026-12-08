@@ -90,6 +90,7 @@ final class NoteWindowController: NSWindowController, NSWindowDelegate, NSMenuIt
     func show(focus: Bool, inFront: Bool = false) {
         guard let window, !dock.settings.isMinimized, dock.isVisible(note) else { return }
         let placement = dock.placement(for: note)
+        bubble.bubbleView.style = dock.settings.style
         if !bubble.isVisible {
             bubble.show(note: note, frame: placement.bubble, isOpen: !note.isCollapsed)
         } else if inFront {
@@ -122,6 +123,7 @@ final class NoteWindowController: NSWindowController, NSWindowDelegate, NSMenuIt
 
     /// Moves the bubble and the card (when open) to where the dock puts them.
     func place(_ placement: NoteDock.Placement, animated: Bool) {
+        bubble.bubbleView.style = dock.settings.style
         bubble.setOpen(!note.isCollapsed)
         if placement.movesBubble, bubble.isVisible {
             bubble.move(to: placement.bubble, animated: animated)

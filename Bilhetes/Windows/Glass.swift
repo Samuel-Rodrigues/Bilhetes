@@ -6,14 +6,19 @@ import AppKit
 /// still gets them.
 enum Glass {
     static func host(_ content: NSView, cornerRadius: CGFloat, tint: NSColor? = nil) -> NSView {
+        // Always light (the app has no dark mode): glass otherwise turns dark over a dark
+        // background, and the colors drawn on it with it.
+        content.appearance = NSAppearance(named: .aqua)
         if #available(macOS 26.0, *) {
             let glass = PassThroughGlassView()
+            glass.appearance = NSAppearance(named: .aqua)
             glass.cornerRadius = cornerRadius
             glass.tintColor = tint
             glass.contentView = content
             return glass
         }
         let material = PassThroughMaterialView()
+        material.appearance = NSAppearance(named: .aqua)
         material.material = .popover
         material.blendingMode = .behindWindow
         material.state = .active
@@ -31,6 +36,16 @@ enum Glass {
         material.addSubview(content)
         setTint(tint, of: material)
         return material
+    }
+
+    /// Light base under what is drawn on glass. The app is always light, and bare glass over
+    /// a dark window looked dark, with dark text on it.
+    static let lightBase = NSColor.white.withAlphaComponent(0.82)
+
+    /// Fills `shape` with `lightBase` (call first in a face's drawing).
+    static func fillLightBase(_ shape: NSBezierPath) {
+        lightBase.setFill()
+        shape.fill()
     }
 
     static func setTint(_ tint: NSColor?, of host: NSView) {

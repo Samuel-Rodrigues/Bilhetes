@@ -436,6 +436,16 @@ import Testing
         #expect(BubbleSettings(defaults: defaults).visibleGroup == nil)
     }
 
+    @Test func styleIsBubblesUntilMiniCardsArePicked() {
+        let defaults = UserDefaults(suiteName: "BilhetesTests-\(UUID().uuidString)")!
+        let settings = BubbleSettings(defaults: defaults)
+        #expect(settings.style == .bubbles)
+        #expect(settings.slotWidth == settings.size.diameter)
+        settings.style = .miniCards
+        #expect(settings.slotWidth == settings.size.miniCardWidth)
+        #expect(BubbleSettings(defaults: defaults).style == .miniCards)
+    }
+
     @Test func unknownSavedValuesFallBackToTheDefaults() {
         let defaults = UserDefaults(suiteName: "BilhetesTests-\(UUID().uuidString)")!
         defaults.set("middle", forKey: BubbleSettings.cornerKey)

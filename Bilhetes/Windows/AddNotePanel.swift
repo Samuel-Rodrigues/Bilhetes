@@ -26,7 +26,8 @@ final class AddNotePanel: NSPanel {
     override var canBecomeKey: Bool { false }
     override var canBecomeMain: Bool { false }
 
-    func place(at frame: CGRect, keepOnTop: Bool, animated: Bool) {
+    func place(at frame: CGRect, style: BubbleStyle, keepOnTop: Bool, animated: Bool) {
+        addView.style = style
         level = keepOnTop ? .floating : .normal
         collectionBehavior = keepOnTop
             ? [.canJoinAllSpaces, .fullScreenAuxiliary, .ignoresCycle]
@@ -55,6 +56,15 @@ final class AddNoteView: NSView {
     var onDragged: (CGVector) -> Void = { _ in }
     var onDragEnded: (CGVector) -> Void = { _ in }
     var makeMenu: () -> NSMenu? = { nil }
+
+    /// A round "+" with bubbles, a "+ Nova nota" tile with mini cards.
+    var style: BubbleStyle = .bubbles {
+        didSet {
+            guard style != oldValue else { return }
+            needsLayout = true
+            face.needsDisplay = true
+        }
+    }
 
     private let face = GlassFaceView()
     private lazy var glass = Glass.host(face, cornerRadius: 20)
@@ -89,7 +99,7 @@ final class AddNoteView: NSView {
         super.layout()
         // Same glass size as a bubble's (which leaves room for its "open" ring).
         glass.frame = bounds.insetBy(dx: BubbleView.ringGap, dy: BubbleView.ringGap)
-        Glass.setCornerRadius(glass.frame.height / 2, of: glass)
+        Glass.setCornerRadius(style == .miniCards ? BubbleView.miniCardRadius : glass.frame.height / 2, of: glass)
     }
 
     override func resizeSubviews(withOldSize oldSize: NSSize) {
@@ -103,6 +113,12 @@ final class AddNoteView: NSView {
     }
 
     private func drawContent(in bounds: CGRect) {
+        let radius = style == .miniCards ? BubbleView.miniCardRadius : bounds.height / 2
+        Glass.fillLightBase(NSBezierPath(roundedRect: bounds, xRadius: radius, yRadius: radius))
+        if style == .miniCards {
+            drawTile(in: bounds)
+            return
+        }
         if isHovering {
             NSColor.labelColor.withAlphaComponent(0.08).setFill()
             NSBezierPath(ovalIn: bounds).fill()
@@ -115,6 +131,29 @@ final class AddNoteView: NSView {
             .withSymbolConfiguration(configuration) else { return }
         let size = plus.size
         plus.draw(in: CGRect(x: bounds.midX - size.width / 2, y: bounds.midY - size.height / 2, width: size.width, height: size.height))
+    }
+
+    private func drawTile(in bounds: CGRect) {
+        let radius = BubbleView.miniCardRadius
+        if isHovering {
+            NSColor.labelColor.withAlphaComponent(0.08).setFill()
+            NSBezierPath(roundedRect: bounds, xRadius: radius, yRadius: radius).fill()
+        }
+        let color: NSColor = isHovering ? .labelColor : .secondaryLabelColor
+        let title = NSAttributedString(string: "Nova nota", attributes: [
+            .font: NSFont.systemFont(ofSize: 12.5, weight: .semibold),
+            .foregroundColor: color,
+        ])
+        let configuration = NSImage.SymbolConfiguration(pointSize: 12, weight: .semibold)
+            .applying(NSImage.SymbolConfiguration(paletteColors: [color]))
+        let plus = NSImage(systemSymbolName: "plus", accessibilityDescription: nil)?.withSymbolConfiguration(configuration)
+        let plusSize = plus?.size ?? .zero
+        let titleSize = title.size()
+        let total = plusSize.width + 6 + titleSize.width
+        var x = (bounds.midX - total / 2).rounded()
+        plus?.draw(in: CGRect(x: x, y: (bounds.midY - plusSize.height / 2).rounded(), width: plusSize.width, height: plusSize.height))
+        x += plusSize.width + 6
+        title.draw(at: CGPoint(x: x, y: (bounds.midY - titleSize.height / 2).rounded()))
     }
 
     // MARK: Mouse

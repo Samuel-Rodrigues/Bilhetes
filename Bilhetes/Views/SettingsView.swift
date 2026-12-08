@@ -65,13 +65,25 @@ struct SettingsView: View {
                     .foregroundStyle(.secondary)
             }
 
-            Section("Bolinhas") {
+            Section {
+                Picker("Estilo", selection: $settings.style) {
+                    ForEach(BubbleStyle.allCases) { style in
+                        Text(style.title).tag(style)
+                    }
+                }
+                .pickerStyle(.segmented)
                 Picker("Tamanho", selection: $settings.size) {
                     ForEach(BubbleSize.allCases) { size in
                         Text(size.title).tag(size)
                     }
                 }
                 .pickerStyle(.segmented)
+            } header: {
+                Text("Notas na coluna")
+            } footer: {
+                Text("Bolinhas mostram a inicial de cada nota; mini cards mostram o título e um resumo.")
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
             }
 
             Section {

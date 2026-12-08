@@ -262,6 +262,17 @@ import Testing
         #expect(BubbleView.isDrag(from: start, to: CGPoint(x: 104, y: 100)))
     }
 
+    @Test func miniCardsAreWiderSlotsAndPushTheCardsFurther() {
+        let layout = ScreenPlacement.desk(
+            bubbleCount: 2, cardSizes: [CGSize(width: 240, height: 200)],
+            diameter: d, slotWidth: 200, corner: .topLeft, in: main
+        )
+        #expect(layout.bubbles.map(\.size) == [CGSize(width: 200, height: d), CGSize(width: 200, height: d)])
+        #expect(layout.cards[0].minX == m + 200 + ScreenPlacement.cardGap)
+        let right = ScreenPlacement.desk(bubbleCount: 1, cardSizes: [], diameter: d, slotWidth: 200, corner: .topRight, in: main)
+        #expect(right.bubbles[0].maxX == main.maxX - m)
+    }
+
     @Test func noBubblesNoCards() {
         let layout = desk(0, [], .topLeft)
         #expect(layout.bubbles.isEmpty && layout.cards.isEmpty)
