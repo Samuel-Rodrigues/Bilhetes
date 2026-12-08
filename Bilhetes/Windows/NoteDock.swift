@@ -54,7 +54,6 @@ final class NoteDock {
         view.onRestore = { [weak self] in self?.settings.isMinimized = false }
         view.onToggleKeepOnTop = { [weak self] in self?.settings.keepOnTop.toggle() }
         view.onSearch = { [weak self] in self?.showSearch() }
-        view.onChooseStyle = { [weak self] style in self?.settings.style = style }
         view.onGroupMenu = { [weak self] rect in
             guard let self else { return }
             groupMenu().popUp(positioning: nil, at: CGPoint(x: rect.minX, y: rect.minY - 4), in: bar.barView)
@@ -117,7 +116,11 @@ final class NoteDock {
         } else {
             let desk = layout(order: visibleOrder).desk
             if let slot = desk.bubbles.last {
-                addButton.place(at: slot, style: settings.style, keepOnTop: settings.keepOnTop, animated: animated)
+                // With mini cards the "+" is a low tile at the top of its slot.
+                let frame = settings.style == .miniCards
+                    ? CGRect(x: slot.minX, y: slot.maxY - min(slot.height, 32), width: slot.width, height: min(slot.height, 32))
+                    : slot
+                addButton.place(at: frame, style: settings.style, keepOnTop: settings.keepOnTop, animated: animated)
             }
         }
         bar.place(
@@ -126,7 +129,6 @@ final class NoteDock {
             noteCount: visibleOrder.count,
             keepOnTop: settings.keepOnTop,
             groupTitle: settings.visibleGroup ?? "Todos",
-            style: settings.style,
             animated: animated
         )
     }

@@ -29,9 +29,8 @@ final class GroupBarPanel: NSPanel {
     override var canBecomeMain: Bool { false }
 
     /// Puts the bar (or the minimized bubble) at `frame` and shows it.
-    func place(at frame: CGRect, minimized: Bool, noteCount: Int, keepOnTop: Bool, groupTitle: String, style: BubbleStyle, animated: Bool) {
+    func place(at frame: CGRect, minimized: Bool, noteCount: Int, keepOnTop: Bool, groupTitle: String, animated: Bool) {
         barView.groupTitle = groupTitle
-        barView.style = style
         barView.isMinimized = minimized
         barView.noteCount = noteCount
         barView.keepOnTop = keepOnTop
@@ -98,14 +97,9 @@ final class GroupBarView: NSView, NSViewToolTipOwner {
     }
     /// The title was clicked: show the group menu below `rect` (view coordinates).
     var onGroupMenu: (_ rect: CGRect) -> Void = { _ in }
-    /// Bubbles or mini cards: the view buttons show which one, like Finder's view buttons.
-    var style: BubbleStyle = .bubbles {
-        didSet { if style != oldValue { refresh() } }
-    }
-    var onChooseStyle: (BubbleStyle) -> Void = { _ in }
 
     private enum Control {
-        case close, minimize, title, viewBubbles, viewMiniCards, search, pin
+        case close, minimize, title, search, pin
     }
 
     // The window buttons' size, spacing and colors, as in macOS title bars.
@@ -148,8 +142,6 @@ final class GroupBarView: NSView, NSViewToolTipOwner {
         case .close: CGRect(x: Self.inset, y: y, width: d, height: d)
         case .minimize: CGRect(x: Self.inset + d + 8, y: y, width: d, height: d)
         case .title: titleRect
-        case .viewBubbles: CGRect(x: viewButtonsRect.minX + 2, y: viewButtonsRect.minY + 2, width: 22, height: viewButtonsRect.height - 4)
-        case .viewMiniCards: CGRect(x: viewButtonsRect.midX, y: viewButtonsRect.minY + 2, width: 22, height: viewButtonsRect.height - 4)
         case .search: CGRect(x: bounds.maxX - Self.inset - 18 - 8 - 18, y: (bounds.midY - 9).rounded(), width: 18, height: 18)
         case .pin: CGRect(x: bounds.maxX - Self.inset - 18, y: (bounds.midY - 9).rounded(), width: 18, height: 18)
         }
@@ -157,7 +149,7 @@ final class GroupBarView: NSView, NSViewToolTipOwner {
 
     private func control(at point: CGPoint) -> Control? {
         guard !isMinimized else { return nil }
-        return [Control.close, .minimize, .viewBubbles, .viewMiniCards, .search, .pin, .title].first { rect(for: $0).insetBy(dx: -3, dy: -4).contains(point) }
+        return [Control.close, .minimize, .search, .pin, .title].first { rect(for: $0).insetBy(dx: -3, dy: -4).contains(point) }
     }
 
     // MARK: Drawing
@@ -168,7 +160,7 @@ final class GroupBarView: NSView, NSViewToolTipOwner {
         Glass.setCornerRadius(bounds.height / 2, of: glass)
         removeAllToolTips()
         if !isMinimized {
-            for control in [Control.close, .minimize, .title, .viewBubbles, .viewMiniCards, .search, .pin] {
+            for control in [Control.close, .minimize, .title, .search, .pin] {
                 addToolTip(rect(for: control).insetBy(dx: -3, dy: -4), owner: self, userData: nil)
             }
         }
@@ -182,7 +174,6 @@ final class GroupBarView: NSView, NSViewToolTipOwner {
         }
         drawDot(.close, color: Self.red, glyph: "xmark")
         drawDot(.minimize, color: Self.yellow, glyph: "minus")
-        drawViewButtons()
         drawSearch()
         drawPin()
         drawTitle(in: bounds)
@@ -198,27 +189,6 @@ final class GroupBarView: NSView, NSViewToolTipOwner {
         dot.stroke()
         guard isHovering else { return }
         drawSymbol(glyph, in: frame, pointSize: 7.5, weight: .bold, color: NSColor.black.withAlphaComponent(0.5))
-    }
-
-    private func drawViewButtons() {
-        let capsule = viewButtonsRect
-        NSColor.labelColor.withAlphaComponent(0.06).setFill()
-        NSBezierPath(roundedRect: capsule, xRadius: capsule.height / 2, yRadius: capsule.height / 2).fill()
-        for (control, option, symbol) in [(Control.viewBubbles, BubbleStyle.bubbles, "circle.grid.2x2"), (.viewMiniCards, .miniCards, "list.bullet")] {
-            let frame = rect(for: control)
-            let selected = style == option
-            if selected || hoveredControl == control {
-                (selected ? NSColor.white : NSColor.labelColor.withAlphaComponent(0.06)).setFill()
-                let pill = NSBezierPath(roundedRect: frame, xRadius: frame.height / 2, yRadius: frame.height / 2)
-                pill.fill()
-                if selected {
-                    NSColor.black.withAlphaComponent(0.08).setStroke()
-                    pill.lineWidth = 0.5
-                    pill.stroke()
-                }
-            }
-            drawSymbol(symbol, in: frame, pointSize: 10, weight: .semibold, color: selected ? .labelColor : .secondaryLabelColor)
-        }
     }
 
     private func drawSearch() {
@@ -244,17 +214,11 @@ final class GroupBarView: NSView, NSViewToolTipOwner {
     /// The app's name in the middle, as in a title bar, when the bar is wide enough.
     private static let titleFont = NSFont.systemFont(ofSize: 12, weight: .semibold)
 
-    /// The two view buttons (bubbles, mini cards), left of the search button, in a light
-    /// capsule like Finder's view control.
-    private var viewButtonsRect: CGRect {
-        let searchMinX = bounds.maxX - Self.inset - 18 - 8 - 18
-        return CGRect(x: searchMinX - 10 - 48, y: (bounds.midY - 11).rounded(), width: 48, height: 22)
-    }
-
-    /// Between the window buttons and the view buttons.
+    /// Between the window buttons and the search button. (The bubbles / mini cards buttons
+    /// left the bar on 08/12/2026 so the group name fits; they stay in Visualizar, ⌘1/⌘2.)
     private var titleSpace: CGRect {
         let minX = Self.inset + 2 * Self.dot + 8 + 10
-        let maxX = viewButtonsRect.minX - 8
+        let maxX = rect(for: .search).minX - 8
         return CGRect(x: minX, y: 0, width: max(maxX - minX, 0), height: bounds.height)
     }
 
@@ -395,8 +359,6 @@ final class GroupBarView: NSView, NSViewToolTipOwner {
         guard let control = pressed.control, control == self.control(at: point) else { return }
         switch control {
         case .title: onGroupMenu(titleRect)
-        case .viewBubbles: onChooseStyle(.bubbles)
-        case .viewMiniCards: onChooseStyle(.miniCards)
         case .close: onCloseAll()
         case .minimize: onMinimize()
         case .search: onSearch()
@@ -414,8 +376,6 @@ final class GroupBarView: NSView, NSViewToolTipOwner {
         case .close: "Fechar todos os cards"
         case .minimize: "Minimizar o Bilhetes"
         case .title: "Grupo de notas exibido neste Mac"
-        case .viewBubbles: "Ver como bolinhas (⌘1)"
-        case .viewMiniCards: "Ver como mini cards (⌘2)"
         case .search: "Buscar notas (⌘F)"
         case .pin: keepOnTop ? "Deixar de manter por cima" : "Manter o Bilhetes por cima de tudo"
         case nil: ""
