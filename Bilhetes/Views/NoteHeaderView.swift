@@ -1,7 +1,8 @@
 import SwiftUI
 
-/// Top strip of a card. While the pointer is over the card, its controls show in a small
-/// floating glass capsule at the right (as macOS 26 toolbars group their buttons).
+/// Top strip of a card: a dot in the note's color and when it was last edited (as Notes
+/// shows the date above a note); while the pointer is over the card, its controls show in
+/// a small floating glass capsule at the right (as macOS 26 toolbars group their buttons).
 struct NoteHeaderView: View {
     let note: NoteModel
     let actions: NoteActions
@@ -21,6 +22,19 @@ struct NoteHeaderView: View {
     var body: some View {
         ZStack(alignment: .trailing) {
             WindowDragArea()
+            HStack(spacing: 6) {
+                Circle()
+                    .fill(Color(nsColor: note.color.accent))
+                    .frame(width: 8, height: 8)
+                Text(NoteModel.editedLabel(for: note.updatedAt))
+                    .font(.system(size: 11, weight: .medium))
+                    .foregroundStyle(.secondary)
+                    .lineLimit(1)
+                Spacer(minLength: 0)
+            }
+            .padding(.leading, 15)
+            .allowsHitTesting(false)
+            .accessibilityElement(children: .combine)
             HStack(spacing: 0) {
                 HeaderButton(help: "Cor da nota") {
                     isChoosingColor.toggle()
@@ -110,13 +124,13 @@ struct ColorChoiceView: View {
                     choose(color)
                 } label: {
                     Circle()
-                        .fill(Color(nsColor: color.background))
+                        .fill(Color(nsColor: color.accent))
                         .overlay(Circle().strokeBorder(Color(nsColor: .separatorColor), lineWidth: 1))
                         .overlay {
                             if color == selected {
                                 Image(systemName: "checkmark")
                                     .font(.system(size: 10, weight: .bold))
-                                    .foregroundStyle(.primary)
+                                    .foregroundStyle(.white)
                             }
                         }
                         .frame(width: 22, height: 22)

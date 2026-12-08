@@ -203,7 +203,7 @@ final class BubbleView: NSView {
 
     override func viewDidMoveToWindow() {
         super.viewDidMoveToWindow()
-        Glass.setTint(color.glassTint, of: glass)
+        Glass.setTint(color.accent.withAlphaComponent(0.6), of: glass)
     }
 
     override func resizeSubviews(withOldSize oldSize: NSSize) {
@@ -228,7 +228,7 @@ final class BubbleView: NSView {
         title = note.title
         summary = note.summary
         setAccessibilityLabel(summary.isEmpty ? "Nota: \(title)" : "Nota: \(title). \(summary)")
-        Glass.setTint(color.glassTint, of: glass)
+        Glass.setTint(color.accent.withAlphaComponent(0.6), of: glass)
         face.needsDisplay = true
     }
 
@@ -242,6 +242,14 @@ final class BubbleView: NSView {
     }
 
     private static let titleFont = NSFont.systemFont(ofSize: 13, weight: .semibold)
+    /// Keeps the white letter readable on light colors (yellow).
+    private static let glyphShadow: NSShadow = {
+        let shadow = NSShadow()
+        shadow.shadowOffset = NSSize(width: 0, height: -0.5)
+        shadow.shadowBlurRadius = 1.5
+        shadow.shadowColor = NSColor.black.withAlphaComponent(0.25)
+        return shadow
+    }()
     private static let summaryFont = NSFont.systemFont(ofSize: 11.5)
 
     override func isAccessibilityElement() -> Bool { true }
@@ -255,7 +263,7 @@ final class BubbleView: NSView {
 
     override func viewDidChangeEffectiveAppearance() {
         super.viewDidChangeEffectiveAppearance()
-        Glass.setTint(color.glassTint, of: glass)
+        Glass.setTint(color.accent.withAlphaComponent(0.6), of: glass)
         needsDisplay = true
         face.needsDisplay = true
     }
@@ -312,18 +320,20 @@ final class BubbleView: NSView {
     /// Initial in the circle end, title and summary beside it in a pill (glass coordinates).
     private func drawContent(in bounds: CGRect) {
         let diameter = bounds.height
-        // The note's color, see-through, over the glass (`tintColor` alone barely shows on
-        // panels that are not key).
-        let shape = NSBezierPath(roundedRect: bounds, xRadius: diameter / 2, yRadius: diameter / 2)
-        color.glassFill.setFill()
-        shape.fill()
+        // The note's system color over the glass, like a Reminders list icon (`tintColor`
+        // alone barely shows on panels that are not key); the glass keeps its edge light.
+        // In a pill only the circle end is colored; the title and summary sit on plain glass.
         let circle = extendsLeft
             ? CGRect(x: bounds.maxX - diameter, y: 0, width: diameter, height: diameter)
             : CGRect(x: 0, y: 0, width: diameter, height: diameter)
+        let inset: CGFloat = bounds.width > diameter + 1 ? 3 : 0
+        color.accent.withAlphaComponent(0.92).setFill()
+        NSBezierPath(ovalIn: circle.insetBy(dx: inset, dy: inset)).fill()
         if !initial.isEmpty {
             let text = NSAttributedString(string: initial, attributes: [
-                .font: NSFont.systemFont(ofSize: round(diameter * 0.42), weight: .semibold).rounded,
-                .foregroundColor: NSColor.labelColor,
+                .font: NSFont.systemFont(ofSize: round(diameter * 0.42), weight: .bold).rounded,
+                .foregroundColor: NSColor.white,
+                .shadow: Self.glyphShadow,
             ])
             let size = text.size()
             text.draw(at: CGPoint(x: (circle.midX - size.width / 2).rounded(), y: (circle.midY - size.height / 2).rounded()))
@@ -331,7 +341,7 @@ final class BubbleView: NSView {
             // A blank note: a small pencil instead of a letter.
             let side = round(diameter * 0.36)
             let configuration = NSImage.SymbolConfiguration(pointSize: side, weight: .medium)
-                .applying(NSImage.SymbolConfiguration(paletteColors: [.secondaryLabelColor]))
+                .applying(NSImage.SymbolConfiguration(paletteColors: [.white]))
             if let pencil = NSImage(systemSymbolName: "pencil", accessibilityDescription: nil)?.withSymbolConfiguration(configuration) {
                 let size = pencil.size
                 pencil.draw(in: CGRect(x: circle.midX - size.width / 2, y: circle.midY - size.height / 2, width: size.width, height: size.height))

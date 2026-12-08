@@ -4,7 +4,8 @@ import AppKit
 nonisolated enum NoteColor: String, Codable, CaseIterable, Sendable {
     case yellow, orange, pink, purple, blue, green, gray
 
-    /// Background of the note, following the system appearance.
+    /// Background of the card: a clean pastel in light mode; in dark mode a dark gray with a
+    /// hint of the color, as native notes apps do (a full dark color looked muddy).
     var background: NSColor {
         let (light, dark) = hexes
         return NSColor(name: nil) { appearance in
@@ -13,10 +14,10 @@ nonisolated enum NoteColor: String, Codable, CaseIterable, Sendable {
         }
     }
 
-    /// Tint of the note's bubble glass: the system color of the same hue (the alpha sets how
-    /// strongly the glass takes it).
-    var glassTint: NSColor {
-        let base: NSColor = switch self {
+    /// The note's color at full strength: the system color of that hue (bubbles, color
+    /// swatches, the dot on the card). Adapts to dark mode like any system color.
+    var accent: NSColor {
+        switch self {
         case .yellow: .systemYellow
         case .orange: .systemOrange
         case .pink: .systemPink
@@ -24,16 +25,6 @@ nonisolated enum NoteColor: String, Codable, CaseIterable, Sendable {
         case .blue: .systemBlue
         case .green: .systemGreen
         case .gray: .systemGray
-        }
-        return base.withAlphaComponent(0.85)
-    }
-
-    /// The note's color laid over the bubble's glass: the card color, partly see-through.
-    var glassFill: NSColor {
-        let (light, dark) = hexes
-        return NSColor(name: nil) { appearance in
-            let isDark = appearance.bestMatch(from: [.aqua, .darkAqua]) == .darkAqua
-            return NSColor(hex: isDark ? dark : light).withAlphaComponent(isDark ? 0.8 : 0.75)
         }
     }
 
@@ -51,7 +42,7 @@ nonisolated enum NoteColor: String, Codable, CaseIterable, Sendable {
 
     /// Small filled circle for menus, drawn in the current appearance.
     func swatch(diameter: CGFloat = 12) -> NSImage {
-        let fill = background
+        let fill = accent
         let image = NSImage(size: NSSize(width: diameter, height: diameter), flipped: false) { rect in
             let circle = NSBezierPath(ovalIn: rect.insetBy(dx: 0.5, dy: 0.5))
             fill.setFill()
@@ -67,13 +58,13 @@ nonisolated enum NoteColor: String, Codable, CaseIterable, Sendable {
 
     private var hexes: (light: UInt32, dark: UInt32) {
         switch self {
-        case .yellow: (0xFFF4A8, 0x5C5222)
-        case .orange: (0xFFD8A8, 0x5E4022)
-        case .pink: (0xFFC9DE, 0x5A2C3E)
-        case .purple: (0xE2D4FF, 0x3F3460)
-        case .blue: (0xC9E4FF, 0x233F5C)
-        case .green: (0xCFF2C4, 0x2B4A2A)
-        case .gray: (0xE6E6E6, 0x3A3A3C)
+        case .yellow: (0xFFF6B8, 0x3A3524)
+        case .orange: (0xFFE2C4, 0x3C2F24)
+        case .pink: (0xFFDBE7, 0x3D2A32)
+        case .purple: (0xECE3FF, 0x332C42)
+        case .blue: (0xDBEBFF, 0x25303F)
+        case .green: (0xDDF3D5, 0x27352A)
+        case .gray: (0xEFEFF1, 0x2D2D30)
         }
     }
 }

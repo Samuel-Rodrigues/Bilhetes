@@ -409,3 +409,25 @@ import Testing
         #expect(BubbleSize.small.diameter > 40) // bigger than the old bubbles
     }
 }
+
+@Suite struct EditedLabelTests {
+    var calendar: Calendar {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(identifier: "America/Sao_Paulo")!
+        return calendar
+    }
+
+    func at(_ year: Int, _ month: Int, _ day: Int, _ hour: Int, _ minute: Int) -> Date {
+        calendar.date(from: DateComponents(year: year, month: month, day: day, hour: hour, minute: minute))!
+    }
+
+    @Test func todayYesterdayAndOlder() {
+        let now = at(2026, 12, 8, 15, 0)
+        #expect(NoteModel.editedLabel(for: at(2026, 12, 8, 10, 24), now: now, calendar: calendar) == "Hoje, 10:24")
+        #expect(NoteModel.editedLabel(for: at(2026, 12, 7, 18, 2), now: now, calendar: calendar) == "Ontem, 18:02")
+        let older = NoteModel.editedLabel(for: at(2026, 11, 3, 9, 5), now: now, calendar: calendar)
+        #expect(older.hasPrefix("3 de nov"))
+        #expect(older.hasSuffix(", 09:05"))
+        #expect(NoteModel.editedLabel(for: at(2025, 11, 3, 9, 5), now: now, calendar: calendar).contains("2025"))
+    }
+}

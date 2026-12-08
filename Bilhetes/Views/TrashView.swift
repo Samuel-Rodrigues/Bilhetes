@@ -81,8 +81,7 @@ private struct TrashRow: View {
     var body: some View {
         HStack(alignment: .firstTextBaseline, spacing: 8) {
             Circle()
-                .fill(Color(nsColor: note.color.background))
-                .overlay(Circle().strokeBorder(Color(nsColor: .separatorColor), lineWidth: 1))
+                .fill(Color(nsColor: note.color.accent))
                 .frame(width: 10, height: 10)
             VStack(alignment: .leading, spacing: 2) {
                 Text(note.title)

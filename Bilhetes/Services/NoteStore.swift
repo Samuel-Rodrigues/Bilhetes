@@ -87,6 +87,28 @@ final class NoteModel: Identifiable {
         return String(lines.dropFirst().joined(separator: " · ").prefix(140))
     }
 
+    /// When a note was last edited, as shown at the top of its card: "Hoje, 10:24",
+    /// "Ontem, 18:02", or "8 de dez., 10:24".
+    nonisolated static func editedLabel(for date: Date, now: Date = .now, calendar: Calendar = .current) -> String {
+        let locale = Locale(identifier: "pt_BR")
+        let time = date.formatted(
+            Date.FormatStyle(locale: locale, calendar: calendar, timeZone: calendar.timeZone)
+                .hour(.twoDigits(amPM: .omitted))
+                .minute(.twoDigits)
+        )
+        if calendar.isDate(date, inSameDayAs: now) {
+            return "Hoje, \(time)"
+        }
+        if let yesterday = calendar.date(byAdding: .day, value: -1, to: now), calendar.isDate(date, inSameDayAs: yesterday) {
+            return "Ontem, \(time)"
+        }
+        var style = Date.FormatStyle(locale: locale, calendar: calendar, timeZone: calendar.timeZone).day().month(.abbreviated)
+        if !calendar.isDate(date, equalTo: now, toGranularity: .year) {
+            style = style.year()
+        }
+        return "\(date.formatted(style)), \(time)"
+    }
+
     /// First letter or digit of the text, shown on the bubble.
     var initial: String {
         guard let character = text.first(where: { $0.isLetter || $0.isNumber }) else { return "" }

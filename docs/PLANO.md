@@ -48,9 +48,9 @@ App nativo para macOS de notas adesivas: cada nota é uma janelinha flutuante na
 
 ### Visual (decisão de 08/12/2026: cara de macOS 26, Liquid Glass)
 - **Barra do grupo e bolinhas em Liquid Glass** (`NSGlassEffectView` no macOS 26+; antes, material desfocado `.popover`). A barra tem 30 pt de altura, os botões vermelho e amarelo do tamanho e espaçamento dos de janela do Mac (12 pt, 8 pt), o alfinete na ponta direita (realçado com a cor de destaque quando ligado, círculo suave ao passar o mouse) e o nome "Bilhetes" no meio quando há espaço.
-- **Bolinhas:** vidro com a cor da nota por cima, um pouco transparente (o `tintColor` do vidro quase não aparece em painéis que não são a janela ativa); inicial em SF Rounded; nota vazia mostra um lápis. Nota com card aberto: anel de 2 pt na cor de destaque do sistema, com uma folga de 3 pt. A pílula do resumo também é de vidro.
+- **Bolinhas (revisto em 08/12/2026):** como os ícones de lista do Lembretes: cor do sistema (`NoteColor.accent`, viva) sobre o vidro, inicial branca em SF Rounded com sombra leve; nota vazia mostra um lápis. Na pílula do resumo só a ponta redonda é colorida; título e resumo ficam no vidro neutro. Nota com card aberto: anel de 2 pt na cor de destaque do sistema, com uma folga de 3 pt. A pílula do resumo também é de vidro.
 - **Grupo minimizado:** bolinha de vidro com o símbolo de notas e o número de notas.
-- **Cards:** controles (paleta multicolor, +, −, lixeira) numa cápsula de vidro flutuante no canto superior direito, que aparece com o mouse em cima (mola curta); botões com círculo de realce ao passar o mouse. Texto com mais margem.
+- **Cards (revisto em 08/12/2026):** fundo como app de notas nativo: pastel limpo no modo claro (como o Stickies) e, no escuro, cinza-escuro com só um toque da cor (a cor escura cheia ficava pesada). No topo, à esquerda, um ponto na cor da nota e quando foi editada ("Hoje, 10:24", "Ontem, 18:02", "3 de nov., 09:05"), como o Notas mostra a data. Controles (paleta multicolor, +, −, lixeira) numa cápsula de vidro flutuante no canto superior direito, que aparece com o mouse em cima (mola curta); botões com círculo de realce ao passar o mouse. Texto com mais margem.
 - **Ajustes:** formulário agrupado como os Ajustes do Sistema (Posição, Bolinhas, Manter por cima).
 
 ### Lixeira (decisões de 05/12/2026)
