@@ -1,7 +1,7 @@
 import SwiftUI
 
-/// Top strip of a card; the controls appear while the pointer is over it. (Keeping the app
-/// on top is for the whole group, in the group bar.)
+/// Top strip of a card. While the pointer is over the card, its controls show in a small
+/// floating glass capsule at the right (as macOS 26 toolbars group their buttons).
 struct NoteHeaderView: View {
     let note: NoteModel
     let actions: NoteActions
@@ -9,53 +9,92 @@ struct NoteHeaderView: View {
 
     @State private var isChoosingColor = false
 
-    private var showsControls: Bool { isHovering || isChoosingColor }
+    private var showsControls: Bool { isHovering || isChoosingColor || Self.alwaysShowControls }
+
+    #if DEBUG
+    /// `-debugShowCardControls YES` keeps the controls visible, to check their look.
+    private static let alwaysShowControls = UserDefaults.standard.bool(forKey: "debugShowCardControls")
+    #else
+    private static let alwaysShowControls = false
+    #endif
 
     var body: some View {
-        ZStack {
+        ZStack(alignment: .trailing) {
             WindowDragArea()
-            HStack(spacing: 2) {
-                Spacer(minLength: 0)
-
-                Group {
-                    HeaderButton(systemImage: "paintpalette", help: "Cor da nota") {
-                        isChoosingColor.toggle()
-                    }
-                    .popover(isPresented: $isChoosingColor, arrowEdge: .bottom) {
-                        ColorChoiceView(selected: note.color) { color in
-                            actions.setColor(color)
-                            isChoosingColor = false
-                        }
-                    }
-                    HeaderButton(systemImage: "plus", help: "Nova nota", action: actions.newNote)
-                    HeaderButton(systemImage: "minus", help: "Fechar (fica a bolinha)", action: actions.collapse)
-                    HeaderButton(systemImage: "trash", help: "Mover para a Lixeira", action: actions.delete)
+            HStack(spacing: 0) {
+                HeaderButton(help: "Cor da nota") {
+                    isChoosingColor.toggle()
+                } label: {
+                    Image(systemName: "paintpalette.fill")
+                        .symbolRenderingMode(.multicolor)
+                        .font(.system(size: 12, weight: .medium))
                 }
-                .opacity(showsControls ? 1 : 0)
-                .allowsHitTesting(showsControls)
+                .popover(isPresented: $isChoosingColor, arrowEdge: .bottom) {
+                    ColorChoiceView(selected: note.color) { color in
+                        actions.setColor(color)
+                        isChoosingColor = false
+                    }
+                }
+                HeaderButton(systemImage: "plus", help: "Nova nota", action: actions.newNote)
+                HeaderButton(systemImage: "minus", help: "Fechar (fica a bolinha)", action: actions.collapse)
+                HeaderButton(systemImage: "trash", help: "Mover para a Lixeira", action: actions.delete)
             }
-            .padding(.horizontal, 6)
+            .padding(.horizontal, 3)
+            .padding(.vertical, 2)
+            .glassCapsule()
+            .padding(.trailing, 6)
+            .opacity(showsControls ? 1 : 0)
+            .scaleEffect(showsControls ? 1 : 0.92, anchor: .trailing)
+            .allowsHitTesting(showsControls)
         }
-        .animation(.easeOut(duration: 0.12), value: showsControls)
+        .animation(.spring(duration: 0.25, bounce: 0.15), value: showsControls)
     }
 }
 
-private struct HeaderButton: View {
-    let systemImage: String
+private struct HeaderButton<Label: View>: View {
     let help: String
     let action: () -> Void
+    @ViewBuilder let label: () -> Label
+    @State private var isHovered = false
 
     var body: some View {
         Button(action: action) {
-            Image(systemName: systemImage)
-                .font(.system(size: 11, weight: .medium))
-                .frame(width: 22, height: 20)
+            label()
+                .frame(width: 26, height: 22)
+                .background(Circle().fill(.primary.opacity(isHovered ? 0.1 : 0)).frame(width: 22, height: 22))
                 .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .foregroundStyle(.secondary)
+        .onHover { isHovered = $0 }
         .help(help)
         .accessibilityLabel(help)
+    }
+}
+
+extension HeaderButton where Label == AnyView {
+    init(systemImage: String, help: String, action: @escaping () -> Void) {
+        self.help = help
+        self.action = action
+        self.label = {
+            AnyView(
+                Image(systemName: systemImage)
+                    .font(.system(size: 11, weight: .semibold))
+                    .foregroundStyle(.secondary)
+            )
+        }
+    }
+}
+
+private extension View {
+    /// Liquid Glass capsule on macOS 26 and later, a material capsule before.
+    @ViewBuilder
+    func glassCapsule() -> some View {
+        if #available(macOS 26.0, *) {
+            glassEffect(.regular, in: .capsule)
+        } else {
+            background(.regularMaterial, in: Capsule())
+                .overlay(Capsule().strokeBorder(.separator))
+        }
     }
 }
 

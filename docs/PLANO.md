@@ -46,6 +46,13 @@ App nativo para macOS de notas adesivas: cada nota é uma janelinha flutuante na
 - A bolinha não ativa o app e não entra no ⌘` nem no menu Janela.
 - Se um monitor for conectado, desconectado ou reorganizado, tudo se realinha na tela principal.
 
+### Visual (decisão de 08/12/2026: cara de macOS 26, Liquid Glass)
+- **Barra do grupo e bolinhas em Liquid Glass** (`NSGlassEffectView` no macOS 26+; antes, material desfocado `.popover`). A barra tem 30 pt de altura, os botões vermelho e amarelo do tamanho e espaçamento dos de janela do Mac (12 pt, 8 pt), o alfinete na ponta direita (realçado com a cor de destaque quando ligado, círculo suave ao passar o mouse) e o nome "Bilhetes" no meio quando há espaço.
+- **Bolinhas:** vidro com a cor da nota por cima, um pouco transparente (o `tintColor` do vidro quase não aparece em painéis que não são a janela ativa); inicial em SF Rounded; nota vazia mostra um lápis. Nota com card aberto: anel de 2 pt na cor de destaque do sistema, com uma folga de 3 pt. A pílula do resumo também é de vidro.
+- **Grupo minimizado:** bolinha de vidro com o símbolo de notas e o número de notas.
+- **Cards:** controles (paleta multicolor, +, −, lixeira) numa cápsula de vidro flutuante no canto superior direito, que aparece com o mouse em cima (mola curta); botões com círculo de realce ao passar o mouse. Texto com mais margem.
+- **Ajustes:** formulário agrupado como os Ajustes do Sistema (Posição, Bolinhas, Manter por cima).
+
 ### Lixeira (decisões de 05/12/2026)
 - Apagar uma nota (lixeira no topo, ⇧⌘⌫ "Mover para a Lixeira") a manda para a Lixeira **sem confirmação**; ⌘Z logo em seguida a traz de volta ("Desfazer Excluir Nota").
 - Notas vazias (só espaços) não vão para a Lixeira: são apagadas direto.

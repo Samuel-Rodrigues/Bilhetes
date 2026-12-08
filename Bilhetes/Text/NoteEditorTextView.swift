@@ -26,7 +26,7 @@ final class NoteEditorTextView: NSTextView {
         textView.drawsBackground = false
         textView.allowsDocumentBackgroundColorChange = false
         textView.insertionPointColor = .labelColor
-        textView.textContainerInset = NSSize(width: 6, height: 2)
+        textView.textContainerInset = NSSize(width: 10, height: 2)
         textView.isVerticallyResizable = true
         textView.isHorizontallyResizable = false
         textView.autoresizingMask = [.width]

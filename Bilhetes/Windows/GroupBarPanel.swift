@@ -55,8 +55,22 @@ final class GroupBarPanel: NSPanel {
     }
 }
 
-/// Draws the bar's buttons (or the minimized bubble) and turns clicks and drags into actions.
+/// The bar's glass with its buttons (or the minimized bubble), and the clicks and drags.
 final class GroupBarView: NSView, NSViewToolTipOwner {
+    private let face = GlassFaceView()
+    private lazy var glass = Glass.host(face, cornerRadius: ScreenPlacement.groupBarSize.height / 2)
+
+    override init(frame: NSRect) {
+        super.init(frame: frame)
+        addSubview(glass)
+        face.drawer = { [weak self] rect in self?.drawContent(in: rect) }
+    }
+
+    @available(*, unavailable)
+    required init?(coder: NSCoder) {
+        fatalError("init(coder:) is not supported")
+    }
+
     var onCloseAll: () -> Void = {}
     var onMinimize: () -> Void = {}
     var onRestore: () -> Void = {}
@@ -80,11 +94,14 @@ final class GroupBarView: NSView, NSViewToolTipOwner {
         case close, minimize, pin
     }
 
+    // The window buttons' size, spacing and colors, as in macOS title bars.
     private static let dot: CGFloat = 12
     private static let red = NSColor(srgbRed: 1, green: 0.373, blue: 0.341, alpha: 1)
     private static let yellow = NSColor(srgbRed: 0.996, green: 0.737, blue: 0.180, alpha: 1)
+    private static let inset: CGFloat = 11
 
     private var isHovering = false
+    private var hoveredControl: Control?
     private var pressed: (location: CGPoint, control: Control?)?
     private var isDragging = false
     private var trackingArea: NSTrackingArea?
@@ -94,7 +111,7 @@ final class GroupBarView: NSView, NSViewToolTipOwner {
     override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
 
     private func refresh() {
-        needsDisplay = true
+        face.needsDisplay = true
         needsLayout = true
         toolTip = isMinimized
             ? "Bilhetes: \(noteCount) \(noteCount == 1 ? "nota" : "notas"). Clique para mostrar."
@@ -104,22 +121,20 @@ final class GroupBarView: NSView, NSViewToolTipOwner {
 
     override func viewDidChangeEffectiveAppearance() {
         super.viewDidChangeEffectiveAppearance()
-        needsDisplay = true
+        face.needsDisplay = true
     }
 
     // MARK: Layout of the controls
 
+    /// Red and yellow on the left, like a window's buttons; the pin at the right end.
     private func rect(for control: Control) -> CGRect {
         let d = Self.dot
-        let y = bounds.midY - d / 2
-        let start: CGFloat = 9
-        let spacing: CGFloat = 8
-        let index: CGFloat = switch control {
-        case .close: 0
-        case .minimize: 1
-        case .pin: 2
+        let y = (bounds.midY - d / 2).rounded()
+        return switch control {
+        case .close: CGRect(x: Self.inset, y: y, width: d, height: d)
+        case .minimize: CGRect(x: Self.inset + d + 8, y: y, width: d, height: d)
+        case .pin: CGRect(x: bounds.maxX - Self.inset - 18, y: (bounds.midY - 9).rounded(), width: 18, height: 18)
         }
-        return CGRect(x: start + index * (d + spacing), y: y, width: d, height: d)
     }
 
     private func control(at point: CGPoint) -> Control? {
@@ -129,22 +144,27 @@ final class GroupBarView: NSView, NSViewToolTipOwner {
 
     // MARK: Drawing
 
-    override func draw(_ dirtyRect: NSRect) {
-        let radius = bounds.height / 2
-        let shape = NSBezierPath(roundedRect: bounds.insetBy(dx: 0.5, dy: 0.5), xRadius: radius - 0.5, yRadius: radius - 0.5)
-        NSColor.windowBackgroundColor.withAlphaComponent(0.95).setFill()
-        shape.fill()
-        NSColor.separatorColor.setStroke()
-        shape.lineWidth = 1
-        shape.stroke()
+    override func layout() {
+        super.layout()
+        glass.frame = bounds // Not autoresizing: the view starts out with a zero frame.
+        Glass.setCornerRadius(bounds.height / 2, of: glass)
+        removeAllToolTips()
+        if !isMinimized {
+            for control in [Control.close, .minimize, .pin] {
+                addToolTip(rect(for: control).insetBy(dx: -3, dy: -4), owner: self, userData: nil)
+            }
+        }
+    }
 
+    private func drawContent(in bounds: CGRect) {
         if isMinimized {
-            drawCount()
+            drawCount(in: bounds)
             return
         }
         drawDot(.close, color: Self.red, glyph: "xmark")
         drawDot(.minimize, color: Self.yellow, glyph: "minus")
         drawPin()
+        drawTitle(in: bounds)
     }
 
     private func drawDot(_ control: Control, color: NSColor, glyph: String) {
@@ -152,26 +172,54 @@ final class GroupBarView: NSView, NSViewToolTipOwner {
         let dot = NSBezierPath(ovalIn: frame)
         color.setFill()
         dot.fill()
-        NSColor.black.withAlphaComponent(0.12).setStroke()
+        NSColor.black.withAlphaComponent(0.15).setStroke()
         dot.lineWidth = 0.5
         dot.stroke()
         guard isHovering else { return }
-        drawSymbol(glyph, in: frame.insetBy(dx: 2.5, dy: 2.5), pointSize: 7, weight: .bold, color: NSColor.black.withAlphaComponent(0.55))
+        drawSymbol(glyph, in: frame, pointSize: 7.5, weight: .bold, color: NSColor.black.withAlphaComponent(0.5))
     }
 
     private func drawPin() {
-        let frame = rect(for: .pin).insetBy(dx: -1, dy: -1)
+        let frame = rect(for: .pin)
+        if hoveredControl == .pin || keepOnTop {
+            let highlight = NSBezierPath(ovalIn: frame.insetBy(dx: -2, dy: -2))
+            (keepOnTop ? NSColor.controlAccentColor.withAlphaComponent(0.18) : NSColor.labelColor.withAlphaComponent(0.08)).setFill()
+            highlight.fill()
+        }
         let color: NSColor = keepOnTop ? .controlAccentColor : .secondaryLabelColor
-        drawSymbol(keepOnTop ? "pin.fill" : "pin", in: frame, pointSize: 11, weight: .medium, color: color)
+        drawSymbol(keepOnTop ? "pin.fill" : "pin", in: frame, pointSize: 11, weight: .semibold, color: color)
     }
 
-    private func drawCount() {
+    /// The app's name in the middle, as in a title bar, when the bar is wide enough.
+    private func drawTitle(in bounds: CGRect) {
+        let titleSpace = bounds.insetBy(dx: Self.inset + 2 * Self.dot + 8 + 12, dy: 0)
+        guard titleSpace.width > 90 else { return }
+        let title = NSAttributedString(string: "Bilhetes", attributes: [
+            .font: NSFont.systemFont(ofSize: 12, weight: .semibold),
+            .foregroundColor: NSColor.secondaryLabelColor,
+        ])
+        let size = title.size()
+        title.draw(at: CGPoint(x: (bounds.midX - size.width / 2).rounded(), y: (bounds.midY - size.height / 2).rounded()))
+    }
+
+    /// The minimized group: the number of notes, with a small notes symbol above it.
+    private func drawCount(in bounds: CGRect) {
         let text = NSAttributedString(string: "\(noteCount)", attributes: [
-            .font: NSFont.systemFont(ofSize: round(bounds.height * 0.36), weight: .semibold),
+            .font: NSFont.systemFont(ofSize: round(bounds.height * 0.34), weight: .semibold).rounded,
             .foregroundColor: NSColor.labelColor,
         ])
         let size = text.size()
-        text.draw(at: CGPoint(x: bounds.midX - size.width / 2, y: bounds.midY - size.height / 2))
+        let symbolHeight = round(bounds.height * 0.22)
+        let total = symbolHeight + size.height - 2
+        let top = bounds.midY + total / 2
+        drawSymbol(
+            "note.text",
+            in: CGRect(x: bounds.midX - symbolHeight / 2, y: top - symbolHeight, width: symbolHeight, height: symbolHeight),
+            pointSize: symbolHeight * 0.8,
+            weight: .semibold,
+            color: .secondaryLabelColor
+        )
+        text.draw(at: CGPoint(x: (bounds.midX - size.width / 2).rounded(), y: (top - total).rounded()))
     }
 
     private func drawSymbol(_ name: String, in frame: CGRect, pointSize: CGFloat, weight: NSFont.Weight, color: NSColor) {
@@ -190,19 +238,32 @@ final class GroupBarView: NSView, NSViewToolTipOwner {
         if let trackingArea {
             removeTrackingArea(trackingArea)
         }
-        let area = NSTrackingArea(rect: .zero, options: [.mouseEnteredAndExited, .activeAlways, .inVisibleRect], owner: self)
+        let area = NSTrackingArea(rect: .zero, options: [.mouseEnteredAndExited, .mouseMoved, .activeAlways, .inVisibleRect], owner: self)
         addTrackingArea(area)
         trackingArea = area
     }
 
+    override func resizeSubviews(withOldSize oldSize: NSSize) {
+        super.resizeSubviews(withOldSize: oldSize)
+        needsLayout = true
+    }
+
     override func mouseEntered(with event: NSEvent) {
         isHovering = true
-        needsDisplay = true
+        face.needsDisplay = true
+    }
+
+    override func mouseMoved(with event: NSEvent) {
+        let control = control(at: convert(event.locationInWindow, from: nil))
+        guard control != hoveredControl else { return }
+        hoveredControl = control
+        face.needsDisplay = true
     }
 
     override func mouseExited(with event: NSEvent) {
         isHovering = false
-        needsDisplay = true
+        hoveredControl = nil
+        face.needsDisplay = true
     }
 
     // MARK: Mouse
@@ -262,13 +323,12 @@ final class GroupBarView: NSView, NSViewToolTipOwner {
         }
     }
 
-    override func layout() {
-        super.layout()
-        removeAllToolTips()
-        if !isMinimized {
-            for control in [Control.close, .minimize, .pin] {
-                addToolTip(rect(for: control).insetBy(dx: -3, dy: -4), owner: self, userData: nil)
-            }
-        }
+}
+
+extension NSFont {
+    /// The same font in SF Rounded (the system font otherwise).
+    var rounded: NSFont {
+        guard let descriptor = fontDescriptor.withDesign(.rounded) else { return self }
+        return NSFont(descriptor: descriptor, size: pointSize) ?? self
     }
 }

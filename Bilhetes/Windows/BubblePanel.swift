@@ -91,6 +91,8 @@ final class BubblePanel: NSPanel {
     /// Moves (and resizes) the circle to its place in the corner, sliding when `animated`.
     func move(to circle: CGRect, animated: Bool) {
         if isExpanded {
+            // A pill whose bubble stays put stays open (the pointer may be on it).
+            guard circle != circleFrame else { return }
             setExpanded(false, animated: false)
         }
         guard circle != frame else { return }
@@ -165,14 +167,48 @@ final class BubbleView: NSView {
     var onHover: (Bool) -> Void = { _ in }
     /// Which side the pill grows to (the circle stays on the other end).
     var extendsLeft = false {
-        didSet { needsDisplay = true }
+        didSet { face.needsDisplay = true }
     }
-    /// The note's card is open: drawn with a ring.
+    /// The note's card is open: drawn with a ring in the accent color around the glass.
     var isOpen = false {
         didSet {
             needsDisplay = true
             setAccessibilityValue(isOpen ? "Aberta" : "Fechada")
         }
+    }
+
+    /// Room around the glass for the "open" ring.
+    static let ringGap: CGFloat = 3
+
+    private let face = GlassFaceView()
+    private lazy var glass = Glass.host(face, cornerRadius: 20)
+
+    override init(frame: NSRect) {
+        super.init(frame: frame)
+        addSubview(glass)
+        face.drawer = { [weak self] rect in self?.drawContent(in: rect) }
+    }
+
+    @available(*, unavailable)
+    required init?(coder: NSCoder) {
+        fatalError("init(coder:) is not supported")
+    }
+
+    override func layout() {
+        super.layout()
+        // Set here, not with autoresizing: the view starts out with a zero frame.
+        glass.frame = bounds.insetBy(dx: Self.ringGap, dy: Self.ringGap)
+        Glass.setCornerRadius(glass.frame.height / 2, of: glass)
+    }
+
+    override func viewDidMoveToWindow() {
+        super.viewDidMoveToWindow()
+        Glass.setTint(color.glassTint, of: glass)
+    }
+
+    override func resizeSubviews(withOldSize oldSize: NSSize) {
+        super.resizeSubviews(withOldSize: oldSize)
+        needsLayout = true
     }
 
     private var color: NoteColor = .yellow
@@ -192,7 +228,8 @@ final class BubbleView: NSView {
         title = note.title
         summary = note.summary
         setAccessibilityLabel(summary.isEmpty ? "Nota: \(title)" : "Nota: \(title). \(summary)")
-        needsDisplay = true
+        Glass.setTint(color.glassTint, of: glass)
+        face.needsDisplay = true
     }
 
     /// Pill width that fits the title and summary (within limits).
@@ -201,7 +238,7 @@ final class BubbleView: NSView {
             (title as NSString).size(withAttributes: [.font: Self.titleFont]).width,
             (summary as NSString).size(withAttributes: [.font: Self.summaryFont]).width
         )
-        return ScreenPlacement.bubblePillWidth(textWidth: textWidth, diameter: diameter)
+        return ScreenPlacement.bubblePillWidth(textWidth: textWidth + 2 * Self.ringGap, diameter: diameter)
     }
 
     private static let titleFont = NSFont.systemFont(ofSize: 13, weight: .semibold)
@@ -218,7 +255,9 @@ final class BubbleView: NSView {
 
     override func viewDidChangeEffectiveAppearance() {
         super.viewDidChangeEffectiveAppearance()
+        Glass.setTint(color.glassTint, of: glass)
         needsDisplay = true
+        face.needsDisplay = true
     }
 
     // MARK: Hover
@@ -260,35 +299,43 @@ final class BubbleView: NSView {
 
     // MARK: Drawing
 
+    /// Only the "open" ring; the rest is on the glass (`drawContent`).
     override func draw(_ dirtyRect: NSRect) {
-        let diameter = bounds.height
-        let shape = NSBezierPath(
-            roundedRect: bounds.insetBy(dx: 1, dy: 1),
-            xRadius: diameter / 2 - 1,
-            yRadius: diameter / 2 - 1
-        )
-        color.background.setFill()
-        shape.fill()
-        NSColor.separatorColor.setStroke()
-        shape.lineWidth = 1
-        shape.stroke()
-        if isOpen {
-            let ring = NSBezierPath(ovalIn: bounds.insetBy(dx: 2.5, dy: 2.5))
-            NSColor.labelColor.withAlphaComponent(0.75).setStroke()
-            ring.lineWidth = 2.5
-            ring.stroke()
-        }
+        guard isOpen else { return }
+        let rect = bounds.insetBy(dx: 1, dy: 1)
+        let ring = NSBezierPath(roundedRect: rect, xRadius: rect.height / 2, yRadius: rect.height / 2)
+        NSColor.controlAccentColor.setStroke()
+        ring.lineWidth = 2
+        ring.stroke()
+    }
 
+    /// Initial in the circle end, title and summary beside it in a pill (glass coordinates).
+    private func drawContent(in bounds: CGRect) {
+        let diameter = bounds.height
+        // The note's color, see-through, over the glass (`tintColor` alone barely shows on
+        // panels that are not key).
+        let shape = NSBezierPath(roundedRect: bounds, xRadius: diameter / 2, yRadius: diameter / 2)
+        color.glassFill.setFill()
+        shape.fill()
         let circle = extendsLeft
             ? CGRect(x: bounds.maxX - diameter, y: 0, width: diameter, height: diameter)
             : CGRect(x: 0, y: 0, width: diameter, height: diameter)
         if !initial.isEmpty {
             let text = NSAttributedString(string: initial, attributes: [
-                .font: NSFont.systemFont(ofSize: round(diameter * 0.4), weight: .semibold),
+                .font: NSFont.systemFont(ofSize: round(diameter * 0.42), weight: .semibold).rounded,
                 .foregroundColor: NSColor.labelColor,
             ])
             let size = text.size()
-            text.draw(at: CGPoint(x: circle.midX - size.width / 2, y: circle.midY - size.height / 2))
+            text.draw(at: CGPoint(x: (circle.midX - size.width / 2).rounded(), y: (circle.midY - size.height / 2).rounded()))
+        } else {
+            // A blank note: a small pencil instead of a letter.
+            let side = round(diameter * 0.36)
+            let configuration = NSImage.SymbolConfiguration(pointSize: side, weight: .medium)
+                .applying(NSImage.SymbolConfiguration(paletteColors: [.secondaryLabelColor]))
+            if let pencil = NSImage(systemSymbolName: "pencil", accessibilityDescription: nil)?.withSymbolConfiguration(configuration) {
+                let size = pencil.size
+                pencil.draw(in: CGRect(x: circle.midX - size.width / 2, y: circle.midY - size.height / 2, width: size.width, height: size.height))
+            }
         }
 
         // Title and summary, only once there is room for them (also during the animation).

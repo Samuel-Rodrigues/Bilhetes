@@ -13,6 +13,30 @@ nonisolated enum NoteColor: String, Codable, CaseIterable, Sendable {
         }
     }
 
+    /// Tint of the note's bubble glass: the system color of the same hue (the alpha sets how
+    /// strongly the glass takes it).
+    var glassTint: NSColor {
+        let base: NSColor = switch self {
+        case .yellow: .systemYellow
+        case .orange: .systemOrange
+        case .pink: .systemPink
+        case .purple: .systemPurple
+        case .blue: .systemBlue
+        case .green: .systemGreen
+        case .gray: .systemGray
+        }
+        return base.withAlphaComponent(0.85)
+    }
+
+    /// The note's color laid over the bubble's glass: the card color, partly see-through.
+    var glassFill: NSColor {
+        let (light, dark) = hexes
+        return NSColor(name: nil) { appearance in
+            let isDark = appearance.bestMatch(from: [.aqua, .darkAqua]) == .darkAqua
+            return NSColor(hex: isDark ? dark : light).withAlphaComponent(isDark ? 0.8 : 0.75)
+        }
+    }
+
     var displayName: String {
         switch self {
         case .yellow: "Amarelo"

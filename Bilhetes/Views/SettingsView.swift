@@ -1,46 +1,51 @@
 import SwiftUI
 
-/// Ajustes: where the bubbles of collapsed notes line up, and how big they are.
+/// Ajustes, laid out like System Settings: where the group sits, how big the bubbles are,
+/// and whether Bilhetes stays above other windows.
 struct SettingsView: View {
     @Bindable var settings: BubbleSettings
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 14) {
-            VStack(alignment: .leading, spacing: 3) {
-                Text("Bolinhas")
-                    .font(.headline)
-                Text("As bolinhas de todas as notas ficam juntas, com os cards abertos ao lado. Arraste qualquer bolinha para mover o grupo, ou clique num canto para levá-lo até lá.")
-                    .font(.callout)
+        Form {
+            Section {
+                CornerPicker(
+                    selected: settings.anchor == nil ? settings.corner : nil,
+                    size: settings.size,
+                    choose: { settings.corner = $0 }
+                )
+                .frame(maxWidth: .infinity)
+                .padding(.vertical, 6)
+            } header: {
+                Text("Posição")
+            } footer: {
+                Text(settings.anchor == nil
+                    ? "Arraste qualquer bolinha ou a barra para mover o grupo; clique num canto para levá-lo até lá."
+                    : "O grupo está onde você o soltou. Clique num canto para levá-lo até lá.")
+                    .font(.footnote)
                     .foregroundStyle(.secondary)
-                    .fixedSize(horizontal: false, vertical: true)
             }
 
-            CornerPicker(
-                selected: settings.anchor == nil ? settings.corner : nil,
-                size: settings.size,
-                choose: { settings.corner = $0 }
-            )
-            .frame(maxWidth: .infinity)
-            if settings.anchor != nil {
-                Text("Agora o grupo está onde você o soltou.")
-                    .font(.callout)
-                    .foregroundStyle(.secondary)
-                    .frame(maxWidth: .infinity)
-            }
-
-            LabeledContent("Tamanho") {
+            Section("Bolinhas") {
                 Picker("Tamanho", selection: $settings.size) {
                     ForEach(BubbleSize.allCases) { size in
                         Text(size.title).tag(size)
                     }
                 }
                 .pickerStyle(.segmented)
-                .labelsHidden()
-                .frame(width: 220)
+            }
+
+            Section {
+                Toggle("Manter por cima das outras janelas", isOn: $settings.keepOnTop)
+            } footer: {
+                Text("Bolinhas e cards ficam por cima de tudo, em todas as mesas e sobre apps em tela cheia.")
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
             }
         }
-        .padding(20)
-        .frame(width: 360)
+        .formStyle(.grouped)
+        .scrollDisabled(true)
+        .frame(width: 420)
+        .fixedSize(horizontal: false, vertical: true)
     }
 }
 

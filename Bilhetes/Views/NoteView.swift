@@ -11,7 +11,7 @@ struct NoteActions {
 
 /// Content of a note window: the header strip (drag area and controls) and the text.
 struct NoteView: View {
-    static let headerHeight: CGFloat = 28
+    static let headerHeight: CGFloat = 32
 
     let note: NoteModel
     let actions: NoteActions
