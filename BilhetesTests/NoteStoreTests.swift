@@ -442,7 +442,8 @@ import Testing
         #expect(settings.style == .bubbles)
         #expect(settings.slotWidth == settings.size.diameter)
         settings.style = .miniCards
-        #expect(settings.slotWidth == settings.size.miniCardWidth)
+        #expect(settings.slotWidth == settings.size.miniCardSide)
+        #expect(settings.slotHeight == settings.size.miniCardSide)
         #expect(BubbleSettings(defaults: defaults).style == .miniCards)
     }
 

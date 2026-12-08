@@ -276,7 +276,7 @@ final class NoteDock {
         let desk = ScreenPlacement.desk(
             bubbleCount: order.count + 1, // The last slot is the "+".
             cardSizes: open.map(\.frame.size),
-            diameter: settings.size.diameter,
+            diameter: settings.slotHeight,
             slotWidth: settings.slotWidth,
             corner: settings.corner,
             anchor: settings.anchor,

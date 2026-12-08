@@ -57,7 +57,7 @@ final class AddNoteView: NSView {
     var onDragEnded: (CGVector) -> Void = { _ in }
     var makeMenu: () -> NSMenu? = { nil }
 
-    /// A round "+" with bubbles, a "+ Nova nota" tile with mini cards.
+    /// A round "+" with bubbles, a square "+" tile with mini cards.
     var style: BubbleStyle = .bubbles {
         didSet {
             guard style != oldValue else { return }
@@ -139,21 +139,14 @@ final class AddNoteView: NSView {
             NSColor.labelColor.withAlphaComponent(0.08).setFill()
             NSBezierPath(roundedRect: bounds, xRadius: radius, yRadius: radius).fill()
         }
+        // A square tile like the mini cards: only the "+" fits.
         let color: NSColor = isHovering ? .labelColor : .secondaryLabelColor
-        let title = NSAttributedString(string: "Nova nota", attributes: [
-            .font: NSFont.systemFont(ofSize: 12.5, weight: .semibold),
-            .foregroundColor: color,
-        ])
-        let configuration = NSImage.SymbolConfiguration(pointSize: 12, weight: .semibold)
+        let configuration = NSImage.SymbolConfiguration(pointSize: round(bounds.height * 0.3), weight: .semibold)
             .applying(NSImage.SymbolConfiguration(paletteColors: [color]))
-        let plus = NSImage(systemSymbolName: "plus", accessibilityDescription: nil)?.withSymbolConfiguration(configuration)
-        let plusSize = plus?.size ?? .zero
-        let titleSize = title.size()
-        let total = plusSize.width + 6 + titleSize.width
-        var x = (bounds.midX - total / 2).rounded()
-        plus?.draw(in: CGRect(x: x, y: (bounds.midY - plusSize.height / 2).rounded(), width: plusSize.width, height: plusSize.height))
-        x += plusSize.width + 6
-        title.draw(at: CGPoint(x: x, y: (bounds.midY - titleSize.height / 2).rounded()))
+        guard let plus = NSImage(systemSymbolName: "plus", accessibilityDescription: nil)?
+            .withSymbolConfiguration(configuration) else { return }
+        let size = plus.size
+        plus.draw(in: CGRect(x: (bounds.midX - size.width / 2).rounded(), y: (bounds.midY - size.height / 2).rounded(), width: size.width, height: size.height))
     }
 
     // MARK: Mouse

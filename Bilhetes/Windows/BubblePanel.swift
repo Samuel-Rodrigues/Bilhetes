@@ -33,8 +33,9 @@ final class BubblePanel: NSPanel {
         contentView = bubbleView
         bubbleView.onHover = { [weak self] inside in
             guard let self else { return }
-            // Mini cards already show the summary: no pill for them.
-            setExpanded(inside && !bubbleView.isOpen && bubbleView.style == .bubbles, animated: true)
+            // A closed note widens on hover: a bubble into a pill, a mini card into a row with
+            // the date and the summary (the square only fits the title).
+            setExpanded(inside && !bubbleView.isOpen, animated: true)
         }
     }
 
@@ -43,7 +44,7 @@ final class BubblePanel: NSPanel {
 
     /// Frame of the circle, also while expanded (where the note opens from and what is saved).
     var circleFrame: CGRect {
-        guard isExpanded else { return frame } // (Also a mini card, which never expands.)
+        guard isExpanded else { return frame }
         return ScreenPlacement.bubbleCircle(inPill: frame, extendsLeft: extendsLeft)
     }
 
@@ -197,7 +198,7 @@ final class BubbleView: NSView {
         }
     }
 
-    static let miniCardRadius: CGFloat = 12
+    static let miniCardRadius: CGFloat = 10
 
     private let face = GlassFaceView()
     private lazy var glass = Glass.host(face, cornerRadius: 20)
@@ -257,10 +258,11 @@ final class BubbleView: NSView {
 
     /// Pill width that fits the title and summary (within limits).
     func expandedWidth(diameter: CGFloat) -> CGFloat {
+        let secondLine = style == .miniCards ? NoteModel.listLine(date: dateLabel, summary: summary) : summary
         let textWidth = max(
             (title as NSString).size(withAttributes: [.font: Self.titleFont]).width,
-            (summary as NSString).size(withAttributes: [.font: Self.summaryFont]).width
-        )
+            (secondLine as NSString).size(withAttributes: [.font: Self.summaryFont]).width
+        ) + (style == .miniCards ? 12 : 0)
         return ScreenPlacement.bubblePillWidth(textWidth: textWidth + 2 * Self.ringGap, diameter: diameter)
     }
 
@@ -406,15 +408,47 @@ final class BubbleView: NSView {
             NSColor.black.withAlphaComponent(0.1).setStroke()
             outline.stroke()
         }
+        // Square tile: the title in up to three lines, after a dot on the first line. Hovering a
+        // closed one widens it to a row with the date and the summary.
+        guard bounds.width > bounds.height + 1 else {
+            drawTileTitle(in: bounds)
+            return
+        }
         let dot = CGRect(x: bounds.minX + 12, y: bounds.midY - 4, width: 8, height: 8)
         color.accent.setFill()
         NSBezierPath(ovalIn: dot).fill()
-
         let textX = bounds.minX + 27
         drawText(
             in: CGRect(x: textX, y: bounds.minY, width: bounds.maxX - textX - 10, height: bounds.height),
             secondLine: NoteModel.listLine(date: dateLabel, summary: summary)
         )
+    }
+
+    private static let tileFont = NSFont.systemFont(ofSize: 10.5, weight: .semibold)
+    private static let tileInset: CGFloat = 5
+    private static let tileDot: CGFloat = 6
+
+    /// The dot on its own row at the top, then the title in up to three lines, hyphenated
+    /// so long words ("Publicação") break at a syllable instead of anywhere.
+    private func drawTileTitle(in bounds: CGRect) {
+        let inset = Self.tileInset
+        let rect = bounds.insetBy(dx: inset, dy: inset)
+        let dot = CGRect(x: rect.minX, y: rect.maxY - Self.tileDot, width: Self.tileDot, height: Self.tileDot)
+        color.accent.setFill()
+        NSBezierPath(ovalIn: dot).fill()
+
+        let font = Self.tileFont
+        let paragraph = NSMutableParagraphStyle()
+        paragraph.lineBreakMode = .byWordWrapping
+        paragraph.hyphenationFactor = 1
+        // Slightly tight lines, so three fit in the tile.
+        paragraph.minimumLineHeight = 12
+        paragraph.maximumLineHeight = 12
+        let text = NSAttributedString(string: title, attributes: [
+            .font: font, .foregroundColor: NSColor.labelColor, .paragraphStyle: paragraph,
+        ])
+        let textRect = CGRect(x: rect.minX, y: rect.minY, width: rect.width, height: rect.height - Self.tileDot - 2)
+        text.draw(with: textRect, options: [.usesLineFragmentOrigin, .truncatesLastVisibleLine])
     }
 
     private func drawText(in rect: CGRect, secondLine: String) {
