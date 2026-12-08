@@ -114,16 +114,33 @@ import Testing
 
     // MARK: Group bar
 
-    @Test func barTakesTheFirstRowAndPushesTheCardsPastIt() {
+    @Test func barTakesTheFirstRowAndSpansTheBubblesAndCards() {
         let bar = ScreenPlacement.groupBarSize
         let layout = ScreenPlacement.desk(
-            bubbleCount: 2, cardSizes: [CGSize(width: 240, height: 200)],
+            bubbleCount: 2, cardSizes: [CGSize(width: 240, height: 200), CGSize(width: 320, height: 150)],
             diameter: d, corner: .topLeft, bar: bar, in: main
         )
-        #expect(layout.bar == CGRect(x: m, y: main.maxY - m - bar.height, width: bar.width, height: bar.height))
-        #expect(layout.bubbles[0].maxY == main.maxY - m - bar.height - gap)
-        #expect(layout.cards[0].maxY == main.maxY - m) // cards start level with the bar
-        #expect(layout.cards[0].minX == m + max(d, bar.width) + ScreenPlacement.cardGap)
+        let below = main.maxY - m - bar.height - gap
+        #expect(layout.bubbles[0].maxY == below)
+        #expect(layout.cards[0].maxY == below) // cards start below the bar too
+        #expect(layout.cards[0].minX == m + d + ScreenPlacement.cardGap)
+        // From the bubbles' edge to the far edge of the widest card.
+        #expect(layout.bar == CGRect(x: m, y: main.maxY - m - bar.height, width: d + ScreenPlacement.cardGap + 320, height: bar.height))
+    }
+
+    @Test func barKeepsItsSmallestWidthWithoutCards() {
+        let layout = ScreenPlacement.desk(bubbleCount: 3, cardSizes: [], diameter: d, corner: .topRight, bar: ScreenPlacement.groupBarSize, in: main)
+        #expect(layout.bar?.width == ScreenPlacement.groupBarSize.width)
+        #expect(layout.bar?.maxX == main.maxX - m)
+    }
+
+    @Test func barOverTwoCardColumnsReachesTheSecondOne() {
+        let layout = ScreenPlacement.desk(
+            bubbleCount: 1, cardSizes: [CGSize(width: 240, height: 500), CGSize(width: 260, height: 500)],
+            diameter: d, corner: .topRight, bar: ScreenPlacement.groupBarSize, in: main
+        )
+        #expect(layout.bar?.minX == layout.cards[1].minX)
+        #expect(layout.bar?.maxX == main.maxX - m)
     }
 
     @Test(arguments: BubbleCorner.allCases)

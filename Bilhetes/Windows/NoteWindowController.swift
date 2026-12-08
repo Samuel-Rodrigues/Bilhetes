@@ -88,10 +88,10 @@ final class NoteWindowController: NSWindowController, NSWindowDelegate, NSMenuIt
         if focus {
             window.makeKeyAndOrderFront(nil)
             focusText()
-        } else if inFront {
-            window.orderFrontRegardless()
         } else {
-            window.orderFront(nil)
+            // "Regardless" also without `inFront`: while the app is not active (at launch), a
+            // plain orderFront is sometimes dropped and the card never shows (as with bubbles).
+            window.orderFrontRegardless()
         }
     }
 
