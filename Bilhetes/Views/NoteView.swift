@@ -9,6 +9,8 @@ struct NoteActions {
     var delete: () -> Void
     /// Dragging the card's top strip moves the whole group.
     var groupDrag = GroupDragActions()
+    /// The text's height changed: the card is resized to fit it.
+    var contentHeightChanged: (CGFloat) -> Void = { _ in }
 }
 
 /// Content of a note window: the header strip (drag area and controls) and the text.
@@ -24,7 +26,12 @@ struct NoteView: View {
         VStack(spacing: 0) {
             NoteHeaderView(note: note, actions: actions, isHovering: isHovering)
                 .frame(height: Self.headerHeight)
-            NoteTextView(document: note.document, revision: note.remoteRevision, onChange: actions.documentChanged)
+            NoteTextView(
+                document: note.document,
+                revision: note.remoteRevision,
+                onChange: actions.documentChanged,
+                onContentHeightChange: actions.contentHeightChanged
+            )
         }
         .background(Color(nsColor: note.color.background))
         .ignoresSafeArea()

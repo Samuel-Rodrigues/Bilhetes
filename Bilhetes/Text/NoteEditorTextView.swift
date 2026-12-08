@@ -38,6 +38,32 @@ final class NoteEditorTextView: NSTextView {
 
     // MARK: Content
 
+    /// Height of the text (insets included), reported when it changes: the card follows it.
+    var onContentHeightChange: ((CGFloat) -> Void)?
+    private var reportedContentHeight: CGFloat = -1
+
+    var contentHeight: CGFloat {
+        guard let layoutManager, let textContainer else { return 0 }
+        layoutManager.ensureLayout(for: textContainer)
+        return ceil(layoutManager.usedRect(for: textContainer).height + 2 * textContainerInset.height)
+    }
+
+    func reportContentHeight() {
+        let height = contentHeight
+        guard abs(height - reportedContentHeight) > 0.5 else { return }
+        reportedContentHeight = height
+        onContentHeightChange?(height)
+    }
+
+    /// A new width rewraps the text, so the height may change too.
+    override func setFrameSize(_ newSize: NSSize) {
+        let widthChanged = abs(newSize.width - frame.width) > 0.5
+        super.setFrameSize(newSize)
+        if widthChanged {
+            reportContentHeight()
+        }
+    }
+
     func load(_ document: NoteDocument) {
         trailingKind = document.trailingKind
         textStorage?.setAttributedString(DocumentConverter.attributedString(from: document))
@@ -45,6 +71,7 @@ final class NoteEditorTextView: NSTextView {
         setSelectedRange(NSRange(location: 0, length: 0))
         updateTypingAttributesForTrailingParagraph()
         needsDisplay = true
+        reportContentHeight()
     }
 
     var document: NoteDocument {
@@ -138,6 +165,7 @@ final class NoteEditorTextView: NSTextView {
         }
         updateTypingAttributesForTrailingParagraph()
         super.didChangeText()
+        reportContentHeight()
     }
 
     override func setSelectedRanges(

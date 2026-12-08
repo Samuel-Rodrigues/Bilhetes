@@ -7,6 +7,8 @@ struct NoteTextView: NSViewRepresentable {
     let document: NoteDocument
     let revision: Int
     let onChange: (NoteDocument) -> Void
+    /// The text's height changed (typing, a new width, a version from another Mac).
+    var onContentHeightChange: (CGFloat) -> Void = { _ in }
 
     func makeCoordinator() -> Coordinator {
         Coordinator(onChange: onChange)
@@ -24,6 +26,7 @@ struct NoteTextView: NSViewRepresentable {
         textView.frame = CGRect(origin: .zero, size: scrollView.contentSize)
         textView.minSize = .zero
         textView.maxSize = NSSize(width: CGFloat.greatestFiniteMagnitude, height: .greatestFiniteMagnitude)
+        textView.onContentHeightChange = onContentHeightChange
         textView.load(document)
         textView.delegate = context.coordinator
         context.coordinator.loadedRevision = revision
@@ -33,6 +36,7 @@ struct NoteTextView: NSViewRepresentable {
 
     func updateNSView(_ scrollView: NSScrollView, context: Context) {
         context.coordinator.onChange = onChange
+        (scrollView.documentView as? NoteEditorTextView)?.onContentHeightChange = onContentHeightChange
         guard revision != context.coordinator.loadedRevision,
               let textView = scrollView.documentView as? NoteEditorTextView else { return }
         context.coordinator.loadedRevision = revision

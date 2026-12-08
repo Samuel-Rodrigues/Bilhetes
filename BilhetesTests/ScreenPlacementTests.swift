@@ -85,6 +85,14 @@ import Testing
         #expect(layout.cards[2].minX == cardsX + 450 + gap)
     }
 
+    @Test func cardsFitTheirTextWithinLimits() {
+        let header: CGFloat = 32
+        let fitted = ScreenPlacement.fittedCardHeight(textHeight: 100, headerHeight: header)
+        #expect(fitted == header + 100 + ScreenPlacement.cardBottomPadding)
+        #expect(ScreenPlacement.fittedCardHeight(textHeight: 5, headerHeight: header) == ScreenPlacement.cardMinSize.height)
+        #expect(ScreenPlacement.fittedCardHeight(textHeight: 2000, headerHeight: header) == ScreenPlacement.cardMaxFittedHeight)
+    }
+
     @Test func savedSizesStayWithinLimits() {
         #expect(ScreenPlacement.cardSize(.zero) == ScreenPlacement.defaultCardSize)
         #expect(ScreenPlacement.cardSize(CGSize(width: 50, height: 50)) == ScreenPlacement.cardMinSize)

@@ -18,8 +18,17 @@ nonisolated enum ScreenPlacement {
     /// Space between the bubble column and the card column.
     static let cardGap: CGFloat = 12
     /// Size of a new card; each card keeps its own size after it is resized.
-    static let defaultCardSize = CGSize(width: 240, height: 220)
-    static let cardMinSize = CGSize(width: 180, height: 120)
+    static let defaultCardSize = CGSize(width: 240, height: 96)
+    static let cardMinSize = CGSize(width: 180, height: 80)
+    /// Cards grow with their text up to this height; past it the text scrolls.
+    static let cardMaxFittedHeight: CGFloat = 480
+    /// Below the text of a card.
+    static let cardBottomPadding: CGFloat = 14
+
+    /// Card height that fits text `textHeight` tall under a header `headerHeight` tall.
+    static func fittedCardHeight(textHeight: CGFloat, headerHeight: CGFloat) -> CGFloat {
+        min(max(ceil(headerHeight + textHeight + cardBottomPadding), cardMinSize.height), cardMaxFittedHeight)
+    }
     static let cardMaxWidth: CGFloat = 640
 
     /// A saved card size within the limits (`.zero` or missing parts take the default).

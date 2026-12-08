@@ -40,7 +40,8 @@ final class NoteWindowController: NSWindowController, NSWindowDelegate, NSMenuIt
                 began: { [weak self] in self?.dock.beginGroupDrag() },
                 moved: { [weak self] in self?.dock.dragGroup(by: $0) },
                 ended: { [weak self] in self?.dock.endGroupDrag(by: $0) }
-            )
+            ),
+            contentHeightChanged: { [weak self] in self?.textHeightChanged($0) }
         )
         let hostingView = NoteHostingView(rootView: NoteView(note: note, actions: actions))
         hostingView.sizingOptions = []
@@ -267,11 +268,33 @@ final class NoteWindowController: NSWindowController, NSWindowDelegate, NSMenuIt
         window?.orderOut(nil)
     }
 
-    /// Only the size is kept (on this Mac): the dock decides where the card goes. Closing and
-    /// opening the card, or quitting, brings it back at this size.
+    /// Only the width is kept from a resize by hand (on this Mac): the height follows the
+    /// text (`textHeightChanged`), and the dock decides where the card goes.
     private func saveSize() {
         guard let window else { return }
-        store.setFrame(CGRect(origin: .zero, size: window.frame.size), of: note)
+        store.setFrame(CGRect(x: 0, y: 0, width: window.frame.width, height: note.frame.height), of: note)
+    }
+
+    /// The card is as tall as its text (within limits); only its width can be dragged.
+    private func textHeightChanged(_ textHeight: CGFloat) {
+        let height = ScreenPlacement.fittedCardHeight(textHeight: textHeight, headerHeight: NoteView.headerHeight)
+        lockHeight(to: height)
+        guard abs(height - note.frame.height) > 0.5 else { return }
+        let width = note.frame.width > 0 ? note.frame.width : ScreenPlacement.defaultCardSize.width
+        store.setFrame(CGRect(x: 0, y: 0, width: width, height: height), of: note)
+        // While the width is dragged, the dock leaves this card alone until the drag ends.
+        if window?.inLiveResize == true {
+            dock.relayout(animated: false, skipping: note.id)
+        } else {
+            dock.relayout(animated: false)
+        }
+    }
+
+    /// Dragging the card's edges then changes only its width.
+    private func lockHeight(to height: CGFloat) {
+        guard let window else { return }
+        window.minSize = NSSize(width: ScreenPlacement.cardMinSize.width, height: height)
+        window.maxSize = NSSize(width: ScreenPlacement.cardMaxWidth, height: height)
     }
 
     private func updateTitle() {
