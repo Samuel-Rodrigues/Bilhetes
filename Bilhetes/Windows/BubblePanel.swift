@@ -169,15 +169,21 @@ final class BubbleView: NSView {
     var extendsLeft = false {
         didSet { face.needsDisplay = true }
     }
-    /// The note's card is open: drawn with a ring in the accent color around the glass.
+    /// The note's card is open. Like a selected toolbar button: open is solid color with a
+    /// white letter, closed is light (a hint of the color, a fine outline, a colored letter).
     var isOpen = false {
         didSet {
-            needsDisplay = true
+            guard isOpen != oldValue else { return }
             setAccessibilityValue(isOpen ? "Aberta" : "Fechada")
+            let fade = CATransition()
+            fade.type = .fade
+            fade.duration = 0.18
+            face.layer?.add(fade, forKey: "openState")
+            face.needsDisplay = true
         }
     }
 
-    /// Room around the glass for the "open" ring.
+    /// Room between the glass and the panel edge (the panel's shadow needs it).
     static let ringGap: CGFloat = 3
 
     private let face = GlassFaceView()
@@ -186,6 +192,7 @@ final class BubbleView: NSView {
     override init(frame: NSRect) {
         super.init(frame: frame)
         addSubview(glass)
+        face.wantsLayer = true
         face.drawer = { [weak self] rect in self?.drawContent(in: rect) }
     }
 
@@ -307,16 +314,6 @@ final class BubbleView: NSView {
 
     // MARK: Drawing
 
-    /// Only the "open" ring; the rest is on the glass (`drawContent`).
-    override func draw(_ dirtyRect: NSRect) {
-        guard isOpen else { return }
-        let rect = bounds.insetBy(dx: 1, dy: 1)
-        let ring = NSBezierPath(roundedRect: rect, xRadius: rect.height / 2, yRadius: rect.height / 2)
-        NSColor.controlAccentColor.setStroke()
-        ring.lineWidth = 2
-        ring.stroke()
-    }
-
     /// Initial in the circle end, title and summary beside it in a pill (glass coordinates).
     private func drawContent(in bounds: CGRect) {
         let diameter = bounds.height
@@ -327,21 +324,34 @@ final class BubbleView: NSView {
             ? CGRect(x: bounds.maxX - diameter, y: 0, width: diameter, height: diameter)
             : CGRect(x: 0, y: 0, width: diameter, height: diameter)
         let inset: CGFloat = bounds.width > diameter + 1 ? 3 : 0
-        color.accent.withAlphaComponent(0.92).setFill()
-        NSBezierPath(ovalIn: circle.insetBy(dx: inset, dy: inset)).fill()
+        let disc = NSBezierPath(ovalIn: circle.insetBy(dx: inset + 0.75, dy: inset + 0.75))
+        if isOpen {
+            color.accent.withAlphaComponent(0.95).setFill()
+            disc.fill()
+        } else {
+            color.accent.withAlphaComponent(0.14).setFill()
+            disc.fill()
+            color.accent.withAlphaComponent(0.6).setStroke()
+            disc.lineWidth = 1.5
+            disc.stroke()
+        }
+        let glyphColor: NSColor = isOpen ? .white : color.ink
         if !initial.isEmpty {
-            let text = NSAttributedString(string: initial, attributes: [
+            var attributes: [NSAttributedString.Key: Any] = [
                 .font: NSFont.systemFont(ofSize: round(diameter * 0.42), weight: .bold).rounded,
-                .foregroundColor: NSColor.white,
-                .shadow: Self.glyphShadow,
-            ])
+                .foregroundColor: glyphColor,
+            ]
+            if isOpen {
+                attributes[.shadow] = Self.glyphShadow
+            }
+            let text = NSAttributedString(string: initial, attributes: attributes)
             let size = text.size()
             text.draw(at: CGPoint(x: (circle.midX - size.width / 2).rounded(), y: (circle.midY - size.height / 2).rounded()))
         } else {
             // A blank note: a small pencil instead of a letter.
             let side = round(diameter * 0.36)
             let configuration = NSImage.SymbolConfiguration(pointSize: side, weight: .medium)
-                .applying(NSImage.SymbolConfiguration(paletteColors: [.white]))
+                .applying(NSImage.SymbolConfiguration(paletteColors: [glyphColor]))
             if let pencil = NSImage(systemSymbolName: "pencil", accessibilityDescription: nil)?.withSymbolConfiguration(configuration) {
                 let size = pencil.size
                 pencil.draw(in: CGRect(x: circle.midX - size.width / 2, y: circle.midY - size.height / 2, width: size.width, height: size.height))

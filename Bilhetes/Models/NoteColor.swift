@@ -28,6 +28,12 @@ nonisolated enum NoteColor: String, Codable, CaseIterable, Sendable {
         }
     }
 
+    /// A darker shade of `accent`, readable on a light background (the letter of a closed
+    /// note's bubble).
+    var ink: NSColor {
+        accent.blended(withFraction: self == .yellow ? 0.45 : 0.3, of: .black) ?? accent
+    }
+
     var displayName: String {
         switch self {
         case .yellow: "Amarelo"
