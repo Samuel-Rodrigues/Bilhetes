@@ -394,6 +394,13 @@ import Testing
         #expect(reloaded.keepOnTop && reloaded.isMinimized)
     }
 
+    @Test func globalShortcutsAreOnUnlessTurnedOff() {
+        let defaults = UserDefaults(suiteName: "BilhetesTests-\(UUID().uuidString)")!
+        #expect(BubbleSettings(defaults: defaults).globalShortcuts)
+        BubbleSettings(defaults: defaults).globalShortcuts = false
+        #expect(!BubbleSettings(defaults: defaults).globalShortcuts)
+    }
+
     @Test func unknownSavedValuesFallBackToTheDefaults() {
         let defaults = UserDefaults(suiteName: "BilhetesTests-\(UUID().uuidString)")!
         defaults.set("middle", forKey: BubbleSettings.cornerKey)

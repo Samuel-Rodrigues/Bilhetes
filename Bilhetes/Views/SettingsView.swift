@@ -35,6 +35,20 @@ struct SettingsView: View {
             }
 
             Section {
+                Toggle("Atalhos em qualquer app", isOn: $settings.globalShortcuts)
+                LabeledContent("Nova nota", value: GlobalHotKeys.newNote.display)
+                    .foregroundStyle(settings.globalShortcuts ? .primary : .tertiary)
+                LabeledContent("Mostrar ou esconder o Bilhetes", value: GlobalHotKeys.toggleGroup.display)
+                    .foregroundStyle(settings.globalShortcuts ? .primary : .tertiary)
+            } header: {
+                Text("Atalhos")
+            } footer: {
+                Text("Funcionam mesmo com outro app na frente.")
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+            }
+
+            Section {
                 Toggle("Manter por cima das outras janelas", isOn: $settings.keepOnTop)
             } footer: {
                 Text("Bolinhas e cards ficam por cima de tudo, em todas as mesas e sobre apps em tela cheia.")

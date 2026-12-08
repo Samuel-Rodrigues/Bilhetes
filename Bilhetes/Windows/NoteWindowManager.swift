@@ -42,6 +42,7 @@ final class NoteWindowManager {
             controller(for: note).show(focus: false)
         }
         dock.relayout(animated: false)
+        applyGlobalShortcuts()
         Log.windows.info("Opened \(self.store.notes.count) note window(s)")
     }
 
@@ -161,9 +162,37 @@ final class NoteWindowManager {
         dock.settings.isMinimized = false
     }
 
+    /// Whether ⌃⌥N / ⌃⌥B are registered right now.
+    private var shortcutsRegistered = false
+
+    /// Registers or removes the shortcuts that work from any app, following the settings.
+    func applyGlobalShortcuts() {
+        let wanted = dock.settings.globalShortcuts // (Tests never get here: the test host opens no notes.)
+        guard wanted != shortcutsRegistered else { return }
+        shortcutsRegistered = wanted
+        guard wanted else {
+            GlobalHotKeys.unregisterAll()
+            return
+        }
+        GlobalHotKeys.register([
+            (GlobalHotKeys.newNote, { [weak self] in self?.newNote() }),
+            (GlobalHotKeys.toggleGroup, { [weak self] in self?.toggleGroup() }),
+        ])
+    }
+
+    /// ⌃⌥B: minimizes the group, or brings it back (in front).
+    func toggleGroup() {
+        let settings = dock.settings
+        settings.isMinimized.toggle()
+        if !settings.isMinimized {
+            bringAllToFront()
+        }
+    }
+
     /// After a settings change: levels for "keep on top", and hiding or showing everything
     /// when the group is minimized or brought back.
     private func applyWindowState() {
+        applyGlobalShortcuts()
         for controller in controllers.values {
             controller.applyLevel()
         }

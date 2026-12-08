@@ -54,6 +54,7 @@ final class BubbleSettings {
     static let anchorYKey = "bubbleAnchorY"
     static let keepOnTopKey = "keepOnTop"
     static let minimizedKey = "groupMinimized"
+    static let globalShortcutsKey = "globalShortcuts"
 
     @ObservationIgnored private let defaults: UserDefaults
     /// Called after any change (set by `NoteWindowManager` to move the bubbles).
@@ -75,6 +76,15 @@ final class BubbleSettings {
         didSet {
             guard keepOnTop != oldValue else { return }
             defaults.set(keepOnTop, forKey: Self.keepOnTopKey)
+            onChange()
+        }
+    }
+
+    /// ⌃⌥N and ⌃⌥B work from any app (see `GlobalHotKeys`). On unless turned off.
+    var globalShortcuts: Bool {
+        didSet {
+            guard globalShortcuts != oldValue else { return }
+            defaults.set(globalShortcuts, forKey: Self.globalShortcutsKey)
             onChange()
         }
     }
@@ -128,6 +138,7 @@ final class BubbleSettings {
         size = defaults.string(forKey: Self.sizeKey).flatMap(BubbleSize.init(rawValue:)) ?? .medium
         keepOnTop = defaults.bool(forKey: Self.keepOnTopKey)
         isMinimized = defaults.bool(forKey: Self.minimizedKey)
+        globalShortcuts = defaults.object(forKey: Self.globalShortcutsKey) as? Bool ?? true
         if defaults.object(forKey: Self.anchorXKey) != nil, defaults.object(forKey: Self.anchorYKey) != nil {
             anchor = CGPoint(x: defaults.double(forKey: Self.anchorXKey), y: defaults.double(forKey: Self.anchorYKey))
         }
