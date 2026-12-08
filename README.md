@@ -17,6 +17,7 @@ Notas adesivas para o Mac: cada nota é uma janelinha colorida que fica na tela,
 - **Cores:** amarelo, laranja, rosa, roxo, azul, verde e cinza. O Bilhetes fica sempre no modo claro, mesmo com o Mac no escuro. Notas novas usam a última cor escolhida.
 - **Janela › Fechar Todas** (⌥⌘M) e **Abrir Todas** fazem isso com todos os cards.
 - **Título:** a primeira linha da nota aparece grande e em negrito, como no Notas (se ela for uma lista, não).
+- **Links:** endereços de site e e-mails viram links sozinhos (sublinhados, na cor de link); um clique abre no navegador ou no app de e-mail.
 - **Formatação:** ⌘B negrito, ⌘I itálico, ⇧⌘7 lista com marcadores, ⇧⌘L checklist, ⇧⌘U marcar item. Clique na caixinha para marcar. Return continua a lista; Return num item vazio sai dela.
 - **Apagar:** lixeira no topo ou ⇧⌘⌫ manda a nota para a **Lixeira**, sem perguntar; ⌘Z logo em seguida a traz de volta. Notas em branco são apagadas direto.
 - **Lixeira** (Janela › Lixeira, ⌥⌘⌫, ou clique direito no ícone do Dock): lista as notas apagadas com uma prévia. **Recuperar** devolve a nota ao lugar de antes. A Lixeira nunca se esvazia sozinha: uma nota só some de vez com **Apagar Permanentemente…** ou **Esvaziar Lixeira…**, que pedem confirmação.

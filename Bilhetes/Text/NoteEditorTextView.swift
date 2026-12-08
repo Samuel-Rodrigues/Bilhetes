@@ -27,6 +27,13 @@ final class NoteEditorTextView: NSTextView {
         textView.allowsDocumentBackgroundColorChange = false
         textView.insertionPointColor = .labelColor
         textView.textContainerInset = NSSize(width: 10, height: 2)
+        // Links (found by `TextStyle.addLinks`): link color, underlined, a pointing hand;
+        // one click opens them.
+        textView.linkTextAttributes = [
+            .foregroundColor: NSColor.linkColor,
+            .underlineStyle: NSUnderlineStyle.single.rawValue,
+            .cursor: NSCursor.pointingHand,
+        ]
         textView.isVerticallyResizable = true
         textView.isHorizontallyResizable = false
         textView.autoresizingMask = [.width]

@@ -197,3 +197,41 @@ import Testing
         #expect(snippet.count <= NoteSearch.snippetLength + 2)
     }
 }
+
+@MainActor
+@Suite struct LinkTests {
+    @Test func webAddressesAndEmailsBecomeLinks() {
+        let document = NoteDocument(paragraphs: [
+            NoteParagraph(.text, text: "Links"),
+            NoteParagraph(.text, text: "veja https://www.apple.com/br hoje"),
+            NoteParagraph(.bullet, text: "escrever para ana@exemplo.com"),
+        ])
+        let text = DocumentConverter.attributedString(from: document)
+        let string = text.string as NSString
+        let web = string.range(of: "https://www.apple.com/br")
+        let link = text.attribute(.link, at: web.location, effectiveRange: nil) as? URL
+        #expect(link?.absoluteString == "https://www.apple.com/br")
+        let email = string.range(of: "ana@exemplo.com")
+        #expect((text.attribute(.link, at: email.location, effectiveRange: nil) as? URL)?.scheme == "mailto")
+        #expect(text.attribute(.link, at: string.range(of: "veja").location, effectiveRange: nil) == nil)
+    }
+
+    @Test func linksAreNotKeptInTheDocument() {
+        let document = NoteDocument(paragraphs: [
+            NoteParagraph(.text, text: "Título"),
+            NoteParagraph(.text, runs: [TextRun("site "), TextRun("www.exemplo.com.br", bold: true)]),
+        ])
+        let text = DocumentConverter.attributedString(from: document)
+        #expect(DocumentConverter.document(from: text, trailingKind: .text) == document)
+    }
+
+    @Test func editingFindsLinksAgain() {
+        let text = NSMutableAttributedString(attributedString: DocumentConverter.attributedString(from: NoteDocument(plainText: "Nota\nabc")))
+        text.replaceCharacters(in: NSRange(location: 5, length: 3), with: "github.com")
+        TextStyle.normalize(text, around: NSRange(location: 5, length: 10))
+        #expect(text.attribute(.link, at: 6, effectiveRange: nil) != nil)
+        text.replaceCharacters(in: NSRange(location: 5, length: 10), with: "sem link")
+        TextStyle.normalize(text, around: NSRange(location: 5, length: 8))
+        #expect(text.attribute(.link, at: 6, effectiveRange: nil) == nil)
+    }
+}

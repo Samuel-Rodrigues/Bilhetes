@@ -54,6 +54,7 @@ App nativo para macOS de notas adesivas: cada nota é uma janelinha flutuante na
 - **Grupo minimizado:** bolinha de vidro com o símbolo de notas e o número de notas.
 - **Cards (revisto em 08/12/2026):** fundo como app de notas nativo: pastel limpo no modo claro (como o Stickies) e, no escuro, cinza-escuro com só um toque da cor (a cor escura cheia ficava pesada). No topo, à esquerda, um ponto na cor da nota e quando foi editada ("Hoje, 10:24", "Ontem, 18:02", "3 de nov., 09:05"), como o Notas mostra a data. Controles (paleta multicolor, +, −, lixeira) numa cápsula de vidro flutuante no canto superior direito, que aparece com o mouse em cima (mola curta); botões com círculo de realce ao passar o mouse. Texto com mais margem.
 - **Título (decisão de 08/12/2026):** a primeira linha, quando é texto (não lista), aparece como título, 19 pt em negrito, como no Notas. É só aparência: o documento salvo e sincronizado não muda. Negrito posto pelo usuário no título aparece mais pesado que o título, para continuar sendo guardado.
+- **Links (decisão de 08/12/2026):** sites e e-mails viram links automaticamente (`NSDataDetector`), na cor de link, sublinhados, com cursor de mãozinha; um clique abre. Só aparência: o documento salvo e sincronizado guarda só o texto.
 - **Ajustes:** formulário agrupado como os Ajustes do Sistema (Posição, Bolinhas, Manter por cima).
 
 ### Grupos (decisões de 08/12/2026)

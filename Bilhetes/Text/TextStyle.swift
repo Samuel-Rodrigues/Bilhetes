@@ -132,12 +132,32 @@ nonisolated enum TextStyle {
     }
 
     /// Gives every paragraph touching `range` uniform attributes for its kind (read from
-    /// the character in `kindIndex`), dropping fonts, colors and anything else from outside.
+    /// the character in `kindIndex`), dropping fonts, colors and anything else from outside;
+    /// then marks the links in those paragraphs again.
     static func normalize(_ text: NSMutableAttributedString, around range: NSRange) {
         for span in paragraphs(in: text.string as NSString) {
             guard span.full.location <= NSMaxRange(range), NSMaxRange(span.full) >= range.location,
                   let index = span.kindIndex else { continue }
             apply(kind: kind(in: text, at: index), to: text, range: span.full)
+            addLinks(in: text, range: span.content)
+        }
+    }
+
+    // MARK: Links
+
+    /// Finds web addresses and e-mails. Only how the text looks: links are not kept in the
+    /// document, they are found again whenever the text is shown or edited.
+    private static let linkDetector = try? NSDataDetector(
+        types: NSTextCheckingResult.CheckingType.link.rawValue
+    )
+
+    /// Marks the links found in `range` with `.link` (the text view draws and opens them).
+    static func addLinks(in text: NSMutableAttributedString, range: NSRange) {
+        guard range.length > 0, let detector = linkDetector else { return }
+        text.removeAttribute(.link, range: range)
+        detector.enumerateMatches(in: text.string, options: [], range: range) { match, _, _ in
+            guard let match, let url = match.url else { return }
+            text.addAttribute(.link, value: url, range: match.range)
         }
     }
 

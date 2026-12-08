@@ -16,6 +16,7 @@ nonisolated enum DocumentConverter {
                 result.append(NSAttributedString(string: "\n", attributes: attributes))
             }
         }
+        TextStyle.addLinks(in: result, range: NSRange(location: 0, length: result.length))
         return result
     }
 
