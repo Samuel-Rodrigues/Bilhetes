@@ -57,7 +57,7 @@ App nativo para macOS de notas adesivas: cada nota é uma janelinha flutuante na
 - **Ajustes:** formulário agrupado como os Ajustes do Sistema (Posição, Bolinhas, Manter por cima).
 
 ### Grupos (decisões de 08/12/2026)
-- Cada nota tem um grupo opcional (`group`, nome livre, comparado sem maiúsculas/acentos). O grupo **sincroniza** (campo novo `group` no registro `Note` do CloudKit; o esquema de produção só ganha campos). Mudar de grupo atualiza `changedAt`, não `updatedAt`.
+- Cada nota tem um grupo opcional (`group`, nome livre, comparado sem maiúsculas/acentos). O grupo **sincroniza** (campo novo `group` no registro `Note` do CloudKit, publicado em produção em 08/12/2026 pelo painel do CloudKit, só com o campo e seus 3 índices; o esquema de produção só ganha campos). Mudar de grupo atualiza `changedAt`, não `updatedAt`.
 - **Grupo exibido é de cada Mac** (`BubbleSettings.visibleGroup`, `nil` = Todos, o padrão). Só as notas do grupo exibido ficam na tela (bolinhas, cards, contagem do grupo minimizado); notas sem grupo aparecem só em Todos. Nota nova entra no grupo exibido. Reordenar dentro de um grupo não mexe na posição das notas de outros grupos.
 - **No app:** o título da barra é um botão de menu ("Todos ⌄"): Todos, os grupos, Novo Grupo…, Gerenciar Grupos…. Mudar a nota de grupo: botão de pasta nos controles do card (cheia quando tem grupo) ou "Mover para o Grupo ▸" no botão direito da bolinha. O topo do card mostra "data · grupo".
 - **Ajustes › Grupos:** escolher o grupo deste Mac, lista com quantidade de notas, Renomear… (vale em todos os Macs), Apagar… (pede confirmação; as notas ficam sem grupo), Novo Grupo…. Um grupo criado sem notas fica guardado só neste Mac (`localGroups`) até alguma nota entrar nele.
