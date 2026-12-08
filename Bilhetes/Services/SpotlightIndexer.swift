@@ -13,7 +13,7 @@ final class SpotlightIndexer {
 
     private let store: NoteStore
     private var pending: Task<Void, Never>?
-    /// What is in the index: note id → indexed text (so unchanged notes are skipped).
+    /// What is in the index: note id → indexed text and group (so unchanged notes are skipped).
     private var indexed: [UUID: String]?
 
     static var isEnabled: Bool {
@@ -38,7 +38,7 @@ final class SpotlightIndexer {
     private func update() async {
         let index = CSSearchableIndex.default()
         let notes = store.notes.filter { !$0.isBlank }
-        let current = Dictionary(uniqueKeysWithValues: notes.map { ($0.id, $0.text) })
+        let current = Dictionary(uniqueKeysWithValues: notes.map { ($0.id, Self.signature(of: $0)) })
         do {
             if indexed == nil {
                 // First run after launch: start from a clean index for this app's notes.
@@ -47,7 +47,7 @@ final class SpotlightIndexer {
             }
             let previous = indexed ?? [:]
             let removed = previous.keys.filter { current[$0] == nil }.map(\.uuidString)
-            let changed = notes.filter { previous[$0.id] != $0.text }
+            let changed = notes.filter { previous[$0.id] != Self.signature(of: $0) }
             if !removed.isEmpty {
                 try await index.deleteSearchableItems(withIdentifiers: removed)
             }
@@ -63,6 +63,10 @@ final class SpotlightIndexer {
         }
     }
 
+    private static func signature(of note: NoteModel) -> String {
+        "\(note.group ?? "")\u{1}\(note.text)"
+    }
+
     private static func item(for note: NoteModel) -> CSSearchableItem {
         let attributes = CSSearchableItemAttributeSet(contentType: .text)
         attributes.title = note.title
@@ -70,6 +74,10 @@ final class SpotlightIndexer {
         attributes.textContent = note.text
         attributes.contentModificationDate = note.updatedAt
         attributes.contentCreationDate = note.createdAt
+        if let group = note.group {
+            attributes.keywords = [group]
+            attributes.containerTitle = group
+        }
         return CSSearchableItem(uniqueIdentifier: note.id.uuidString, domainIdentifier: domain, attributeSet: attributes)
     }
 

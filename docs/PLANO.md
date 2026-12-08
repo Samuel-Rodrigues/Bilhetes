@@ -56,6 +56,13 @@ App nativo para macOS de notas adesivas: cada nota é uma janelinha flutuante na
 - **Título (decisão de 08/12/2026):** a primeira linha, quando é texto (não lista), aparece como título, 19 pt em negrito, como no Notas. É só aparência: o documento salvo e sincronizado não muda. Negrito posto pelo usuário no título aparece mais pesado que o título, para continuar sendo guardado.
 - **Ajustes:** formulário agrupado como os Ajustes do Sistema (Posição, Bolinhas, Manter por cima).
 
+### Grupos (decisões de 08/12/2026)
+- Cada nota tem um grupo opcional (`group`, nome livre, comparado sem maiúsculas/acentos). O grupo **sincroniza** (campo novo `group` no registro `Note` do CloudKit; o esquema de produção só ganha campos). Mudar de grupo atualiza `changedAt`, não `updatedAt`.
+- **Grupo exibido é de cada Mac** (`BubbleSettings.visibleGroup`, `nil` = Todos, o padrão). Só as notas do grupo exibido ficam na tela (bolinhas, cards, contagem do grupo minimizado); notas sem grupo aparecem só em Todos. Nota nova entra no grupo exibido. Reordenar dentro de um grupo não mexe na posição das notas de outros grupos.
+- **No app:** o título da barra é um botão de menu ("Todos ⌄"): Todos, os grupos, Novo Grupo…, Gerenciar Grupos…. Mudar a nota de grupo: botão de pasta nos controles do card (cheia quando tem grupo) ou "Mover para o Grupo ▸" no botão direito da bolinha. O topo do card mostra "data · grupo".
+- **Ajustes › Grupos:** escolher o grupo deste Mac, lista com quantidade de notas, Renomear… (vale em todos os Macs), Apagar… (pede confirmação; as notas ficam sem grupo), Novo Grupo…. Um grupo criado sem notas fica guardado só neste Mac (`localGroups`) até alguma nota entrar nele.
+- **Busca e Spotlight:** a busca mostra o grupo de cada nota; abrir uma nota de outro grupo passa este Mac para o grupo dela. O Spotlight indexa o grupo como palavra-chave.
+
 ### Atalhos, altura automática e busca (decisões de 08/12/2026)
 - **Atalhos em qualquer app:** ⌃⌥N cria uma nota pronta para digitar; ⌃⌥B minimiza o grupo ou o traz de volta na frente. Carbon hot keys (sem pedir permissão); se outro app já usa a combinação, só aquela fica sem funcionar. Ligados por padrão, com chave nos Ajustes (seção Atalhos).
 - **Card do tamanho do texto:** a altura segue o texto (cabeçalho + texto + 14 pt), entre 80 e 480 pt; acima disso o texto rola. Só a largura se ajusta puxando a borda (guardada por nota). Nota nova começa com 96 pt.

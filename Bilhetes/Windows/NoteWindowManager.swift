@@ -255,9 +255,13 @@ final class NoteWindowManager {
         searchWindow.show()
     }
 
-    /// Shows a note's card, in front and ready to type (from search or Spotlight).
+    /// Shows a note's card, in front and ready to type (from search or Spotlight). A note of
+    /// a group that is not shown switches this Mac to that group (no group: Todos).
     func openNote(id: UUID) {
         guard let note = store.note(id: id) else { return }
+        if !dock.isVisible(note) {
+            dock.settings.visibleGroup = note.group
+        }
         showGroup()
         let controller = controller(for: note)
         if note.isCollapsed {

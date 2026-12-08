@@ -4,6 +4,7 @@ Notas adesivas para o Mac: cada nota é uma janelinha colorida que fica na tela,
 
 ## Como usar
 
+- **Grupos:** cada nota pode estar num grupo (Casa, Trabalho…). O título da barra ("Todos ⌄") escolhe qual grupo este Mac mostra; cada Mac pode mostrar um grupo diferente, e notas sem grupo aparecem só em Todos. Notas novas entram no grupo exibido. Para mudar uma nota de grupo, use a pasta nos controles do card ou o botão direito na bolinha (Mover para o Grupo). Em **Ajustes › Grupos** dá para escolher o grupo, criar, renomear e apagar grupos (apagar não apaga as notas). O grupo de cada nota sincroniza pelo iCloud.
 - **Atalhos em qualquer app:** **⌃⌥N** cria uma nota pronta para digitar e **⌃⌥B** mostra ou esconde o Bilhetes, mesmo com outro app na frente (dá para desligar nos Ajustes).
 - **Buscar:** **⌘F** ou a lupa da barra abre uma busca no estilo do Spotlight: digite, escolha com ↑ ↓ e Return abre a nota. As notas também aparecem no Spotlight do Mac; clicar num resultado abre a nota.
 - **Nova nota:** o botão **+** depois da última bolinha, ⌘N, o **+** no topo de uma nota, ou clique no ícone do Dock quando não houver nenhuma.

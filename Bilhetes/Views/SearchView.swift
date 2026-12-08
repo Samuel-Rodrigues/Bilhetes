@@ -99,6 +99,13 @@ struct SearchView: View {
                 }
             }
             Spacer(minLength: 8)
+            if let group = note?.group {
+                Label(group, systemImage: "folder")
+                    .font(.system(size: 11))
+                    .labelStyle(.titleAndIcon)
+                    .foregroundStyle(isSelected ? AnyShapeStyle(.white.opacity(0.85)) : AnyShapeStyle(.secondary))
+                    .lineLimit(1)
+            }
             if let note {
                 Text(NoteModel.editedLabel(for: note.updatedAt))
                     .font(.system(size: 11))
