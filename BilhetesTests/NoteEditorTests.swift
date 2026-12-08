@@ -124,6 +124,37 @@ import Testing
         #expect(editor.document.paragraphs[0].runs == [TextRun("a"), TextRun("b", italic: true)])
     }
 
+    @Test func underlineColorAndFontApplyToTheSelection() {
+        let editor = editor(NoteDocument(plainText: "Nota\nolá mundo"))
+        editor.setSelectedRange(NSRange(location: 9, length: 5))
+        editor.toggleUnderline(nil)
+        editor.apply(color: .red)
+        editor.apply(font: .serif)
+        #expect(editor.document.paragraphs[1].runs == [TextRun("olá "), TextRun("mundo", underline: true, color: .red, font: .serif)])
+        #expect(editor.currentStyle == RunStyle(underline: true, color: .red, font: .serif))
+        editor.apply(color: nil)
+        editor.toggleUnderline(nil)
+        #expect(editor.document.paragraphs[1].runs == [TextRun("olá "), TextRun("mundo", font: .serif)])
+    }
+
+    @Test func colorWithoutSelectionAppliesToWhatIsTypedNext() {
+        let editor = editor(NoteDocument(plainText: "Nota\n"))
+        moveToEnd(editor)
+        editor.apply(color: .blue)
+        type("azul", in: editor)
+        #expect(editor.document.paragraphs[1].runs == [TextRun("azul", color: .blue)])
+    }
+
+    @Test func typingAfterFormattedTextKeepsItsFormatting() {
+        let editor = editor(NoteDocument(paragraphs: [
+            NoteParagraph(.text, text: "Nota"),
+            NoteParagraph(.text, runs: [TextRun("verde", color: .green)]),
+        ]))
+        moveToEnd(editor)
+        type("!", in: editor)
+        #expect(editor.document.paragraphs[1].runs == [TextRun("verde!", color: .green)])
+    }
+
     @Test func pasteIsCleanedAndTakesTheKindOfTheItem() {
         let editor = editor(NoteDocument(paragraphs: [NoteParagraph(.todo, text: "x")]))
         moveToEnd(editor)

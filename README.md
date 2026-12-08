@@ -19,7 +19,7 @@ Notas adesivas para o Mac: cada nota é uma janelinha colorida que fica na tela,
 - **Janela › Fechar Todas** (⌥⌘M) e **Abrir Todas** fazem isso com todos os cards.
 - **Título:** a primeira linha da nota aparece grande e em negrito, como no Notas (se ela for uma lista, não).
 - **Links:** endereços de site e e-mails viram links sozinhos (sublinhados, na cor de link); um clique abre no navegador ou no app de e-mail.
-- **Formatação:** ⌘B negrito, ⌘I itálico, ⇧⌘7 lista com marcadores, ⇧⌘L checklist, ⇧⌘U marcar item. Clique na caixinha para marcar. Return continua a lista; Return num item vazio sai dela.
+- **Formatação:** o botão **Aa** nos controles do card abre um painel como o do Notas: negrito, itálico, sublinhado, lista com marcadores, checklist, **cor do texto** (automática e mais seis) e **fonte** (Sistema, Serifada, Arredondada, Monoespaçada, Manuscrita). Também pelo menu Formatar: ⌘B negrito, ⌘I itálico, ⌘U sublinhado, ⇧⌘7 lista, ⇧⌘L checklist, ⇧⌘U marcar item, Cor do Texto ▸ e Fonte ▸. Clique na caixinha para marcar. Return continua a lista; Return num item vazio sai dela. Sem nada selecionado, a escolha vale para o que você digitar em seguida.
 - **Apagar:** lixeira no topo ou ⇧⌘⌫ manda a nota para a **Lixeira**, sem perguntar; ⌘Z logo em seguida a traz de volta. Notas em branco são apagadas direto.
 - **Lixeira** (Janela › Lixeira, ⌥⌘⌫, ou clique direito no ícone do Dock): lista as notas apagadas com uma prévia. **Recuperar** devolve a nota ao lugar de antes. A Lixeira nunca se esvazia sozinha: uma nota só some de vez com **Apagar Permanentemente…** ou **Esvaziar Lixeira…**, que pedem confirmação.
 - **Abrir ao iniciar a sessão:** menu **Bilhetes › Abrir ao Iniciar Sessão** (só na cópia instalada, veja abaixo).

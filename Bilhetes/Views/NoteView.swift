@@ -17,6 +17,10 @@ struct NoteActions {
     var moveToGroup: (String?) -> Void = { _ in }
     /// Asks a new group's name and moves the note there.
     var moveToNewGroup: () -> Void = {}
+    /// The "Aa" panel: the formatting where the text is selected, and applying a change
+    /// (returns `true` when the panel should close).
+    var formatState: () -> FormatState = { FormatState() }
+    var format: (FormatCommand) -> Bool = { _ in false }
 }
 
 /// Content of a note window: the header strip (drag area and controls) and the text.

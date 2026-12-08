@@ -47,7 +47,9 @@ final class NoteWindowController: NSWindowController, NSWindowDelegate, NSMenuIt
             moveToNewGroup: {
                 guard let name = dock.askNewGroup() else { return }
                 dock.moveNote(note, toGroup: name)
-            }
+            },
+            formatState: { [weak self] in self?.formatState() ?? FormatState() },
+            format: { [weak self] in self?.format($0) ?? false }
         )
         let hostingView = NoteHostingView(rootView: NoteView(note: note, actions: actions))
         hostingView.sizingOptions = []
@@ -277,6 +279,40 @@ final class NoteWindowController: NSWindowController, NSWindowDelegate, NSMenuIt
     func hideFromScreen() {
         bubble.orderOut(nil)
         window?.orderOut(nil)
+    }
+
+    // MARK: Format panel
+
+    private var editor: NoteEditorTextView? {
+        window?.contentView?.firstDescendant(of: NoteEditorTextView.self)
+    }
+
+    private func formatState() -> FormatState {
+        guard let editor else { return FormatState() }
+        return FormatState(style: editor.currentStyle, kind: editor.currentKind)
+    }
+
+    /// Applies a change from the "Aa" panel. With nothing selected it is for what is typed
+    /// next: the text gets the focus back (returns `true`, so the panel closes).
+    private func format(_ command: FormatCommand) -> Bool {
+        guard let editor else { return false }
+        switch command {
+        case .bold: editor.toggleBold(nil)
+        case .italic: editor.toggleItalic(nil)
+        case .underline: editor.toggleUnderline(nil)
+        case .bulletList: editor.toggleBulletList(nil)
+        case .checklist: editor.toggleChecklist(nil)
+        case .color(let color): editor.apply(color: color)
+        case .font(let font): editor.apply(font: font)
+        }
+        guard editor.selectedRange().length == 0 else { return false }
+        if case .bulletList = command { return false }
+        if case .checklist = command { return false }
+        let typing = editor.typingAttributes
+        window?.makeKeyAndOrderFront(nil)
+        window?.makeFirstResponder(editor)
+        editor.typingAttributes = typing // Focusing may reset them from the text.
+        return true
     }
 
     /// Only the width is kept from a resize by hand (on this Mac): the height follows the

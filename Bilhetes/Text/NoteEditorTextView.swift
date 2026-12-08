@@ -144,10 +144,10 @@ final class NoteEditorTextView: NSTextView {
     private func updateTypingAttributesForTrailingParagraph() {
         let selection = selectedRange()
         guard selection.length == 0, selection.location == (string as NSString).length, finalParagraphIsEmpty else { return }
-        let (bold, italic) = TextStyle.traits(of: typingAttributes[.font] as? NSFont)
+        let style = TextStyle.style(from: typingAttributes)
         // In an empty note the trailing paragraph is the first one: the title.
         let title = (string as NSString).length == 0
-        typingAttributes = TextStyle.attributes(kind: trailingKind, bold: bold, italic: italic, title: title)
+        typingAttributes = TextStyle.attributes(kind: trailingKind, style: style, title: title)
     }
 
     // MARK: Editing hooks
@@ -279,55 +279,103 @@ final class NoteEditorTextView: NSTextView {
         updateTypingAttributesForTrailingParagraph()
     }
 
+    @objc func toggleUnderline(_ sender: Any?) {
+        toggleFlag(\.underline)
+    }
+
+    /// Menu items and the format popover pass a `TextColor` raw value (none: automatic).
+    @objc func chooseTextColor(_ sender: Any?) {
+        let color = ((sender as? NSMenuItem)?.representedObject as? String).flatMap(TextColor.init(rawValue:))
+        apply(color: color)
+    }
+
+    /// Menu items and the format popover pass a `TextFont` raw value (none: system).
+    @objc func chooseTextFont(_ sender: Any?) {
+        let font = ((sender as? NSMenuItem)?.representedObject as? String).flatMap(TextFont.init(rawValue:))
+        apply(font: font)
+    }
+
+    func apply(color: TextColor?) {
+        changeStyle { $0.color = color }
+    }
+
+    func apply(font: TextFont?) {
+        changeStyle { $0.font = font }
+    }
+
+    /// Paragraph kind where the text is selected.
+    var currentKind: ParagraphKind {
+        selectedSpans().first.map(kind(of:)) ?? trailingKind
+    }
+
+    /// The formatting where the text is selected (or what will be typed next).
+    var currentStyle: RunStyle {
+        let selection = selectedRange()
+        if selection.length > 0, let textStorage {
+            return TextStyle.style(in: textStorage, at: selection.location)
+        }
+        return TextStyle.style(from: typingAttributes)
+    }
+
     private func toggleTrait(bold isBoldTrait: Bool) {
+        toggleFlag(isBoldTrait ? \.bold : \.italic)
+    }
+
+    /// Bold, italic or underline: on for the whole selection unless all of it already has it.
+    private func toggleFlag(_ flag: WritableKeyPath<RunStyle, Bool>) {
         guard let textStorage else { return }
         let range = selectedRange()
-        func flipped(_ font: NSFont?, to value: Bool) -> NSFont {
-            let (bold, italic) = TextStyle.traits(of: font)
-            let title = TextStyle.isTitleFont(font)
-            return isBoldTrait
-                ? TextStyle.font(bold: value, italic: italic, title: title)
-                : TextStyle.font(bold: bold, italic: value, title: title)
-        }
-        func has(_ font: NSFont?) -> Bool {
-            let traits = TextStyle.traits(of: font)
-            return isBoldTrait ? traits.bold : traits.italic
-        }
-
-        if range.length == 0 {
-            let font = typingAttributes[.font] as? NSFont
-            typingAttributes[.font] = flipped(font, to: !has(font))
-            return
-        }
-
-        var allHave = true
-        textStorage.enumerateAttribute(.font, in: range) { value, _, stop in
-            if !has(value as? NSFont) {
-                allHave = false
-                stop.pointee = true
+        var allHave = range.length > 0
+        if range.length > 0 {
+            textStorage.enumerateAttributes(in: range) { attributes, _, stop in
+                if !TextStyle.style(from: attributes)[keyPath: flag] {
+                    allHave = false
+                    stop.pointee = true
+                }
             }
+        } else {
+            allHave = TextStyle.style(from: typingAttributes)[keyPath: flag]
+        }
+        changeStyle { $0[keyPath: flag] = !allHave }
+    }
+
+    /// Changes the formatting of the selection as one undoable step; with nothing selected,
+    /// of what is typed next.
+    private func changeStyle(_ change: (inout RunStyle) -> Void) {
+        guard let textStorage else { return }
+        let range = selectedRange()
+        guard range.length > 0 else {
+            var style = TextStyle.style(from: typingAttributes)
+            change(&style)
+            let kind = (typingAttributes[.paragraphKind] as? String).flatMap(ParagraphKind.init(rawValue:)) ?? .text
+            let title = range.location < TextStyle.firstParagraphEnd(in: string as NSString)
+                || (string as NSString).length == 0
+            typingAttributes = TextStyle.attributes(kind: kind, style: style, title: title)
+            return
         }
         guard shouldChangeText(in: range, replacementString: nil) else { return }
         textStorage.beginEditing()
-        textStorage.enumerateAttribute(.font, in: range) { value, runRange, _ in
-            textStorage.addAttribute(.font, value: flipped(value as? NSFont, to: !allHave), range: runRange)
-        }
+        TextStyle.restyle(textStorage, range: range, change: change)
         textStorage.endEditing()
         didChangeText()
     }
 
     override func validateMenuItem(_ menuItem: NSMenuItem) -> Bool {
         switch menuItem.action {
-        case #selector(toggleBold(_:)), #selector(toggleItalic(_:)):
-            let selection = selectedRange()
-            let font: NSFont? = if selection.length > 0, let textStorage {
-                textStorage.attribute(.font, at: selection.location, effectiveRange: nil) as? NSFont
-            } else {
-                typingAttributes[.font] as? NSFont
-            }
-            let traits = TextStyle.traits(of: font)
-            let isOn = menuItem.action == #selector(toggleBold(_:)) ? traits.bold : traits.italic
-            menuItem.state = isOn ? .on : .off
+        case #selector(toggleBold(_:)):
+            menuItem.state = currentStyle.bold ? .on : .off
+            return true
+        case #selector(toggleItalic(_:)):
+            menuItem.state = currentStyle.italic ? .on : .off
+            return true
+        case #selector(toggleUnderline(_:)):
+            menuItem.state = currentStyle.underline ? .on : .off
+            return true
+        case #selector(chooseTextColor(_:)):
+            menuItem.state = (menuItem.representedObject as? String) == currentStyle.color?.rawValue ? .on : .off
+            return true
+        case #selector(chooseTextFont(_:)):
+            menuItem.state = (menuItem.representedObject as? String) == currentStyle.font?.rawValue ? .on : .off
             return true
         case #selector(toggleBulletList(_:)):
             menuItem.state = selectedSpans().first.map(kind(of:)) == .bullet ? .on : .off

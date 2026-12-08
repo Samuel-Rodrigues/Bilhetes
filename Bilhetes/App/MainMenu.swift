@@ -86,10 +86,45 @@ enum MainMenu {
         return menu
     }
 
+    /// Small filled circle for the text color menu.
+    private static func swatch(_ color: NSColor) -> NSImage {
+        NSImage(size: NSSize(width: 12, height: 12), flipped: false) { rect in
+            color.setFill()
+            NSBezierPath(ovalIn: rect.insetBy(dx: 0.5, dy: 0.5)).fill()
+            return true
+        }
+    }
+
     private static func formatMenu() -> NSMenu {
         let menu = NSMenu(title: "Formatar")
         menu.addItem(item("Negrito", #selector(NoteEditorTextView.toggleBold(_:)), key: "b"))
         menu.addItem(item("Itálico", #selector(NoteEditorTextView.toggleItalic(_:)), key: "i"))
+        menu.addItem(item("Sublinhado", #selector(NoteEditorTextView.toggleUnderline(_:)), key: "u"))
+        menu.addItem(.separator())
+
+        let colors = NSMenu(title: "Cor do Texto")
+        colors.addItem(item("Automática", #selector(NoteEditorTextView.chooseTextColor(_:))))
+        colors.addItem(.separator())
+        for color in TextColor.allCases {
+            let colorItem = item(color.title, #selector(NoteEditorTextView.chooseTextColor(_:)))
+            colorItem.representedObject = color.rawValue
+            colorItem.image = swatch(color.color)
+            colors.addItem(colorItem)
+        }
+        menu.addItem(submenu(colors, title: "Cor do Texto"))
+
+        let fonts = NSMenu(title: "Fonte")
+        fonts.addItem(item("Sistema", #selector(NoteEditorTextView.chooseTextFont(_:))))
+        for font in TextFont.allCases {
+            let fontItem = item(font.title, #selector(NoteEditorTextView.chooseTextFont(_:)))
+            fontItem.representedObject = font.rawValue
+            // Each name in its own typeface, as in the Fonts menus of the Mac.
+            fontItem.attributedTitle = NSAttributedString(string: font.title, attributes: [
+                .font: TextStyle.font(bold: false, italic: false, family: font).withSize(NSFont.systemFontSize),
+            ])
+            fonts.addItem(fontItem)
+        }
+        menu.addItem(submenu(fonts, title: "Fonte"))
         menu.addItem(.separator())
         // ⇧⌘7 is also caught by the editor by physical key, for keyboards where it would not match.
         menu.addItem(item("Lista com Marcadores", #selector(NoteEditorTextView.toggleBulletList(_:)), key: "7", modifiers: [.command, .shift]))

@@ -8,7 +8,7 @@ nonisolated enum DocumentConverter {
         for (index, paragraph) in paragraphs.enumerated() {
             let title = index == 0
             for run in paragraph.runs {
-                let attributes = TextStyle.attributes(kind: paragraph.kind, bold: run.isBold, italic: run.isItalic, title: title)
+                let attributes = TextStyle.attributes(kind: paragraph.kind, style: run.style, title: title)
                 result.append(NSAttributedString(string: run.text, attributes: attributes))
             }
             if index < paragraphs.count - 1 {
@@ -33,13 +33,13 @@ nonisolated enum DocumentConverter {
         var runs: [TextRun] = []
         guard range.length > 0 else { return runs }
         let string = text.string as NSString
-        text.enumerateAttribute(.font, in: range) { value, runRange, _ in
-            let (bold, italic) = TextStyle.traits(of: value as? NSFont)
+        text.enumerateAttributes(in: range) { attributes, runRange, _ in
+            let style = TextStyle.style(from: attributes)
             let piece = string.substring(with: runRange)
-            if let last = runs.last, last.isBold == bold, last.isItalic == italic {
+            if let last = runs.last, last.style == style {
                 runs[runs.count - 1].text += piece
             } else {
-                runs.append(TextRun(piece, bold: bold, italic: italic))
+                runs.append(TextRun(piece, style: style))
             }
         }
         return runs

@@ -10,8 +10,9 @@ struct NoteHeaderView: View {
     let isHovering: Bool
 
     @State private var isChoosingColor = false
+    @State private var isFormatting = false
 
-    private var showsControls: Bool { isHovering || isChoosingColor || Self.alwaysShowControls }
+    private var showsControls: Bool { isHovering || isChoosingColor || isFormatting || Self.alwaysShowControls }
 
     #if DEBUG
     /// `-debugShowCardControls YES` keeps the controls visible, to check their look.
@@ -55,6 +56,27 @@ struct NoteHeaderView: View {
                         actions.setColor(color)
                         isChoosingColor = false
                     }
+                }
+                HeaderButton(systemImage: "textformat", help: "Formatar texto") {
+                    isFormatting.toggle()
+                }
+                #if DEBUG
+                // `-debugShowFormat YES` opens the format panel at launch, to check it.
+                .onAppear {
+                    if UserDefaults.standard.bool(forKey: "debugShowFormat") {
+                        Task {
+                            try? await Task.sleep(for: .seconds(1.5)) // Once the card is on screen.
+                            isFormatting = true
+                        }
+                    }
+                }
+                #endif
+                .popover(isPresented: $isFormatting, arrowEdge: .bottom) {
+                    FormatPopover(
+                        current: actions.formatState,
+                        perform: actions.format,
+                        close: { isFormatting = false }
+                    )
                 }
                 GroupMenuButton(note: note, actions: actions)
                 HeaderButton(systemImage: "plus", help: "Nova nota", action: actions.newNote)

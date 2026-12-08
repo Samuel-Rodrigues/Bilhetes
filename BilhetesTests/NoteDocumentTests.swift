@@ -235,3 +235,66 @@ import Testing
         #expect(text.attribute(.link, at: 6, effectiveRange: nil) == nil)
     }
 }
+
+@MainActor
+@Suite struct RichFormattingTests {
+    let document = NoteDocument(paragraphs: [
+        NoteParagraph(.text, runs: [TextRun("Título ", color: .red), TextRun("serifado", font: .serif)]),
+        NoteParagraph(.text, runs: [
+            TextRun("normal "),
+            TextRun("sublinhado", underline: true),
+            TextRun(" azul", bold: true, color: .blue),
+            TextRun(" à mão", italic: true, font: .handwriting),
+        ]),
+        NoteParagraph(.todo, runs: [TextRun("tarefa", color: .green, font: .mono)]),
+    ])
+
+    @Test func everyFormattingSurvivesTheEditorAndBack() {
+        let text = DocumentConverter.attributedString(from: document)
+        #expect(DocumentConverter.document(from: text, trailingKind: .text) == document)
+    }
+
+    @Test func formattingIsDrawn() {
+        let text = DocumentConverter.attributedString(from: document)
+        let string = text.string as NSString
+        let underline = string.range(of: "sublinhado").location
+        #expect(text.attribute(.underlineStyle, at: underline, effectiveRange: nil) as? Int == NSUnderlineStyle.single.rawValue)
+        let blue = string.range(of: "azul").location
+        #expect((text.attribute(.foregroundColor, at: blue, effectiveRange: nil) as? NSColor) == TextColor.blue.color)
+        let serif = string.range(of: "serifado").location
+        let serifFont = text.attribute(.font, at: serif, effectiveRange: nil) as? NSFont
+        #expect(serifFont?.pointSize == TextStyle.titleFontSize) // still the title
+        #expect(serifFont?.fontName != NSFont.systemFont(ofSize: TextStyle.titleFontSize, weight: .bold).fontName)
+    }
+
+    @Test func savedJSONKeepsOnlyWhatIsSet() throws {
+        let data = try JSONEncoder().encode(TextRun("x", color: .purple, font: .rounded))
+        let json = String(decoding: data, as: UTF8.self)
+        #expect(json.contains("\"color\":\"purple\"") && json.contains("\"font\":\"rounded\""))
+        #expect(!json.contains("bold") && !json.contains("underline"))
+        let plain = String(decoding: try JSONEncoder().encode(TextRun("y")), as: UTF8.self)
+        #expect(plain == "{\"text\":\"y\"}")
+    }
+
+    @Test func unknownColorsAndFontsFromNewerVersionsReadAsDefault() throws {
+        let json = #"{"text":"z","color":"magenta","font":"gothic","bold":true}"#
+        let run = try JSONDecoder().decode(TextRun.self, from: Data(json.utf8))
+        #expect(run == TextRun("z", bold: true))
+    }
+
+    @Test func restyleChangesOnlyWhatWasAsked() {
+        let text = NSMutableAttributedString(attributedString: DocumentConverter.attributedString(from: document))
+        let range = (text.string as NSString).range(of: "normal sublinhado")
+        TextStyle.restyle(text, range: range) { $0.color = .orange }
+        let runs = DocumentConverter.document(from: text, trailingKind: .text).paragraphs[1].runs
+        #expect(runs[0] == TextRun("normal ", color: .orange))
+        #expect(runs[1] == TextRun("sublinhado", underline: true, color: .orange))
+        #expect(runs[2] == TextRun(" azul", bold: true, color: .blue))
+    }
+
+    @Test func styleAttributeRoundTrips() {
+        let style = RunStyle(bold: true, italic: false, underline: true, color: .gray, font: .mono)
+        #expect(RunStyle(attributeValue: style.attributeValue) == style)
+        #expect(RunStyle(attributeValue: RunStyle().attributeValue) == RunStyle())
+    }
+}

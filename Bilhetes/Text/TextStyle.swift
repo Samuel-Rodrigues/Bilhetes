@@ -3,10 +3,48 @@ import AppKit
 extension NSAttributedString.Key {
     /// `ParagraphKind` raw value, on every character of a paragraph (newline included).
     nonisolated static let paragraphKind = NSAttributedString.Key("BilhetesParagraphKind")
+    /// `RunStyle.attributeValue` of the character: the formatting the user set. Font, color
+    /// and underline are drawn from it.
+    nonisolated static let runStyle = NSAttributedString.Key("BilhetesRunStyle")
 }
 
-/// Fonts, attributes and marker drawing for note text. The only formatting kept is
-/// bold, italic and the paragraph kind; everything else is rebuilt from these.
+extension RunStyle {
+    /// Compact text form kept in the `.runStyle` attribute, e.g. "bu|blue|serif".
+    nonisolated var attributeValue: String {
+        let flags = (bold ? "b" : "") + (italic ? "i" : "") + (underline ? "u" : "")
+        return [flags, color?.rawValue ?? "", font?.rawValue ?? ""].joined(separator: "|")
+    }
+
+    nonisolated init(attributeValue: String) {
+        let parts = attributeValue.split(separator: "|", omittingEmptySubsequences: false).map(String.init)
+        let flags = parts.first ?? ""
+        self.init(
+            bold: flags.contains("b"),
+            italic: flags.contains("i"),
+            underline: flags.contains("u"),
+            color: parts.count > 1 ? TextColor(rawValue: parts[1]) : nil,
+            font: parts.count > 2 ? TextFont(rawValue: parts[2]) : nil
+        )
+    }
+}
+
+extension TextColor {
+    /// Readable on the pastel note backgrounds.
+    nonisolated var color: NSColor {
+        switch self {
+        case .red: NSColor(srgbRed: 0.84, green: 0.16, blue: 0.16, alpha: 1)
+        case .orange: NSColor(srgbRed: 0.85, green: 0.42, blue: 0.0, alpha: 1)
+        case .green: NSColor(srgbRed: 0.13, green: 0.55, blue: 0.22, alpha: 1)
+        case .blue: NSColor(srgbRed: 0.0, green: 0.42, blue: 0.86, alpha: 1)
+        case .purple: NSColor(srgbRed: 0.52, green: 0.24, blue: 0.78, alpha: 1)
+        case .gray: NSColor(srgbRed: 0.45, green: 0.45, blue: 0.47, alpha: 1)
+        }
+    }
+}
+
+/// Fonts, attributes and marker drawing for note text. The formatting kept is the run style
+/// (bold, italic, underline, color, font) and the paragraph kind; everything else is
+/// rebuilt from these.
 ///
 /// The first paragraph, when it is plain text, shows as the note's title (larger and bold,
 /// as in Notes). That is only how it looks: the document stores it like any paragraph. In
@@ -20,19 +58,24 @@ nonisolated enum TextStyle {
 
     static var baseFont: NSFont { .systemFont(ofSize: fontSize) }
 
-    static func font(bold: Bool, italic: Bool, title: Bool = false) -> NSFont {
-        if title {
-            let base = NSFont.systemFont(ofSize: titleFontSize, weight: bold ? .heavy : .bold)
-            guard italic else { return base }
-            let descriptor = base.fontDescriptor.withSymbolicTraits(base.fontDescriptor.symbolicTraits.union(.italic))
-            return NSFont(descriptor: descriptor, size: titleFontSize) ?? base
+    static func font(bold: Bool, italic: Bool, title: Bool = false, family: TextFont? = nil) -> NSFont {
+        let size = title ? titleFontSize : fontSize
+        let weight: NSFont.Weight = title ? (bold ? .heavy : .bold) : (bold ? .bold : .regular)
+        let system = NSFont.systemFont(ofSize: size, weight: weight)
+        var font: NSFont
+        switch family {
+        case nil:
+            font = system
+        case .serif, .rounded, .mono:
+            let design: NSFontDescriptor.SystemDesign = family == .serif ? .serif : (family == .rounded ? .rounded : .monospaced)
+            font = system.fontDescriptor.withDesign(design).flatMap { NSFont(descriptor: $0, size: size) } ?? system
+        case .handwriting:
+            // The Stickies font; it has no italic.
+            font = NSFont(name: bold || title ? "Noteworthy-Bold" : "Noteworthy-Light", size: size) ?? system
         }
-        var traits: NSFontDescriptor.SymbolicTraits = []
-        if bold { traits.insert(.bold) }
-        if italic { traits.insert(.italic) }
-        let base = baseFont
-        guard !traits.isEmpty else { return base }
-        return NSFont(descriptor: base.fontDescriptor.withSymbolicTraits(traits), size: fontSize) ?? base
+        guard italic else { return font }
+        let descriptor = font.fontDescriptor.withSymbolicTraits(font.fontDescriptor.symbolicTraits.union(.italic))
+        return NSFont(descriptor: descriptor, size: size) ?? font
     }
 
     /// Fonts of the title have exactly the title size (large fonts pasted from elsewhere do
@@ -61,20 +104,66 @@ nonisolated enum TextStyle {
         return style
     }
 
-    /// `title`: the first paragraph, shown as the note's title (only for plain text).
     static func attributes(kind: ParagraphKind, bold: Bool, italic: Bool, title: Bool = false) -> [NSAttributedString.Key: Any] {
+        attributes(kind: kind, style: RunStyle(bold: bold, italic: italic), title: title)
+    }
+
+    /// `title`: the first paragraph, shown as the note's title (only for plain text).
+    static func attributes(kind: ParagraphKind, style: RunStyle, title: Bool = false) -> [NSAttributedString.Key: Any] {
         let title = title && kind == .text
+        let textColor: NSColor = kind == .done ? .secondaryLabelColor : (style.color?.color ?? .labelColor)
         var attributes: [NSAttributedString.Key: Any] = [
-            .font: font(bold: bold, italic: italic, title: title),
+            .font: font(bold: style.bold, italic: style.italic, title: title, family: style.font),
             .paragraphStyle: paragraphStyle(for: kind, title: title),
-            .foregroundColor: kind == .done ? NSColor.secondaryLabelColor : NSColor.labelColor,
+            .foregroundColor: textColor,
             .paragraphKind: kind.rawValue,
+            .runStyle: style.attributeValue,
         ]
+        if style.underline {
+            attributes[.underlineStyle] = NSUnderlineStyle.single.rawValue
+        }
         if kind == .done {
             attributes[.strikethroughStyle] = NSUnderlineStyle.single.rawValue
             attributes[.strikethroughColor] = NSColor.secondaryLabelColor
         }
         return attributes
+    }
+
+    /// The formatting the user set, from the `.runStyle` attribute (or, for text without it,
+    /// such as text from outside, bold and italic read from its font).
+    static func style(from attributes: [NSAttributedString.Key: Any]) -> RunStyle {
+        if let value = attributes[.runStyle] as? String {
+            return RunStyle(attributeValue: value)
+        }
+        let (bold, italic) = traits(of: attributes[.font] as? NSFont)
+        return RunStyle(bold: bold, italic: italic)
+    }
+
+    static func style(in text: NSAttributedString, at index: Int) -> RunStyle {
+        guard index >= 0, index < text.length else { return RunStyle() }
+        return style(from: text.attributes(at: index, effectiveRange: nil))
+    }
+
+    /// Changes the formatting of every run in `range` with `change`, and redraws it.
+    static func restyle(_ text: NSMutableAttributedString, range: NSRange, change: (inout RunStyle) -> Void) {
+        guard range.length > 0 else { return }
+        let titleEnd = firstParagraphEnd(in: text.string as NSString)
+        text.enumerateAttributes(in: range) { attributes, runRange, _ in
+            var style = style(from: attributes)
+            change(&style)
+            let kind = (attributes[.paragraphKind] as? String).flatMap(ParagraphKind.init(rawValue:)) ?? .text
+            text.setAttributes(Self.attributes(kind: kind, style: style, title: runRange.location < titleEnd), range: runRange)
+        }
+        for span in paragraphs(in: text.string as NSString)
+        where span.full.location <= NSMaxRange(range) && NSMaxRange(span.full) >= range.location {
+            addLinks(in: text, range: span.content)
+        }
+    }
+
+    /// Location right after the first paragraph's newline (the title's characters are before).
+    static func firstParagraphEnd(in string: NSString) -> Int {
+        let newline = string.range(of: "\n")
+        return newline.location == NSNotFound ? string.length : NSMaxRange(newline)
     }
 
     static func kind(in text: NSAttributedString, at index: Int) -> ParagraphKind {
@@ -83,14 +172,13 @@ nonisolated enum TextStyle {
         return ParagraphKind(rawValue: raw) ?? .text
     }
 
-    /// Rebuilds the attributes of the paragraph in `range` for `kind`, keeping only bold and
-    /// italic (the paragraph at the start of the text is the title).
+    /// Rebuilds the attributes of the paragraph in `range` for `kind`, keeping only each run's
+    /// style (the paragraph at the start of the text is the title).
     static func apply(kind: ParagraphKind, to text: NSMutableAttributedString, range: NSRange) {
         guard range.length > 0 else { return }
         let title = range.location == 0
-        text.enumerateAttribute(.font, in: range) { value, runRange, _ in
-            let (bold, italic) = traits(of: value as? NSFont)
-            text.setAttributes(attributes(kind: kind, bold: bold, italic: italic, title: title), range: runRange)
+        text.enumerateAttributes(in: range) { attributes, runRange, _ in
+            text.setAttributes(Self.attributes(kind: kind, style: style(from: attributes), title: title), range: runRange)
         }
     }
 
