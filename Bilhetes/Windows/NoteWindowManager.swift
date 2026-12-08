@@ -25,6 +25,16 @@ final class NoteWindowManager {
         dock.closeAllCards = { [weak self] in self?.collapseAll() }
         dock.newNote = { [weak self] in self?.newNote() }
         dock.showSearch = { [weak self] in self?.showSearch() }
+        dock.moveNoteToGroup = { [weak self] note, group in
+            guard let self else { return }
+            store.setGroup(group, of: note)
+            // Created on this Mac: no longer only local once a note is in it.
+            if let group {
+                dock.settings.localGroups.removeAll { NoteGroups.same($0, group) }
+            }
+            applyWindowState() // Moved out of the group shown: it leaves the screen.
+            dock.relayout()
+        }
         dock.onSettingsChange = { [weak self] in self?.applyWindowState() }
         dock.groupWindows = { [weak self] in
             self?.controllers.values.flatMap(\.groupWindows) ?? []

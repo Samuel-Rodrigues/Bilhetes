@@ -23,6 +23,8 @@ final class NoteDock {
     var closeAllCards: () -> Void = {}
     /// The "+" after the last bubble (set by `NoteWindowManager`).
     var newNote: () -> Void = {}
+    /// Moves a note to a group and updates what is on screen (set by `NoteWindowManager`).
+    var moveNoteToGroup: (NoteModel, String?) -> Void = { _, _ in }
     /// The magnifying glass on the bar (set by `NoteWindowManager`).
     var showSearch: () -> Void = {}
     /// Called before the relayout that follows a settings change (levels, minimizing).
@@ -156,6 +158,10 @@ final class NoteDock {
         })
         menu.addItem(actionMenuItem("Gerenciar Grupos…") { [weak self] in self?.showSettings() })
         return menu
+    }
+
+    func moveNote(_ note: NoteModel, toGroup group: String?) {
+        moveNoteToGroup(note, group)
     }
 
     /// Asks for a new group's name and keeps it on this Mac until a note is in it.
@@ -294,6 +300,26 @@ final class NoteDock {
         let menu = NSMenu()
         if let note, let toggle {
             menu.addItem(actionMenuItem(note.isCollapsed ? "Abrir Nota" : "Fechar Nota", handler: toggle))
+            let groups = NSMenu()
+            groups.addItem(actionMenuItem("Sem Grupo", checked: note.group == nil) { [weak self] in
+                self?.moveNote(note, toGroup: nil)
+            })
+            if !allGroups.isEmpty {
+                groups.addItem(.separator())
+            }
+            for group in allGroups {
+                groups.addItem(actionMenuItem(group, checked: NoteGroups.same(note.group, group)) { [weak self] in
+                    self?.moveNote(note, toGroup: group)
+                })
+            }
+            groups.addItem(.separator())
+            groups.addItem(actionMenuItem("Novo Grupo…") { [weak self] in
+                guard let self, let name = askNewGroup() else { return }
+                moveNote(note, toGroup: name)
+            })
+            let groupsItem = NSMenuItem(title: "Mover para o Grupo", action: nil, keyEquivalent: "")
+            groupsItem.submenu = groups
+            menu.addItem(groupsItem)
             menu.addItem(.separator())
         }
         menu.addItem(actionMenuItem("Manter Bilhetes por Cima", checked: settings.keepOnTop) { [weak self] in

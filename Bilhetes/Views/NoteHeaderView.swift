@@ -31,6 +31,12 @@ struct NoteHeaderView: View {
                     .font(.system(size: 11, weight: .medium))
                     .foregroundStyle(.secondary)
                     .lineLimit(1)
+                if let group = note.group {
+                    Text("· \(group)")
+                        .font(.system(size: 11, weight: .medium))
+                        .foregroundStyle(.tertiary)
+                        .lineLimit(1)
+                }
                 Spacer(minLength: 0)
             }
             .padding(.leading, 15)
@@ -50,6 +56,7 @@ struct NoteHeaderView: View {
                         isChoosingColor = false
                     }
                 }
+                GroupMenuButton(note: note, actions: actions)
                 HeaderButton(systemImage: "plus", help: "Nova nota", action: actions.newNote)
                 HeaderButton(systemImage: "minus", help: "Fechar (fica a bolinha)", action: actions.collapse)
                 HeaderButton(systemImage: "trash", help: "Mover para a Lixeira", action: actions.delete)
@@ -63,6 +70,57 @@ struct NoteHeaderView: View {
             .allowsHitTesting(showsControls)
         }
         .animation(.spring(duration: 0.25, bounce: 0.15), value: showsControls)
+    }
+}
+
+/// The folder in the card's controls: which group the note is in, and moving it.
+private struct GroupMenuButton: View {
+    let note: NoteModel
+    let actions: NoteActions
+    @State private var isHovered = false
+
+    var body: some View {
+        Menu {
+            Button {
+                actions.moveToGroup(nil)
+            } label: {
+                checkedLabel("Sem Grupo", checked: note.group == nil)
+            }
+            let groups = actions.groups()
+            if !groups.isEmpty {
+                Divider()
+                ForEach(groups, id: \.self) { group in
+                    Button {
+                        actions.moveToGroup(group)
+                    } label: {
+                        checkedLabel(group, checked: NoteGroups.same(note.group, group))
+                    }
+                }
+            }
+            Divider()
+            Button("Novo Grupo…", action: actions.moveToNewGroup)
+        } label: {
+            Image(systemName: note.group == nil ? "folder" : "folder.fill")
+                .font(.system(size: 11, weight: .semibold))
+                .foregroundStyle(.secondary)
+        }
+        .menuStyle(.borderlessButton)
+        .menuIndicator(.hidden)
+        .fixedSize()
+        .frame(width: 26, height: 22)
+        .background(Circle().fill(.primary.opacity(isHovered ? 0.1 : 0)).frame(width: 22, height: 22))
+        .onHover { isHovered = $0 }
+        .help(note.group.map { "Grupo: \($0)" } ?? "Mover para um grupo")
+        .accessibilityLabel("Grupo da nota")
+    }
+
+    @ViewBuilder
+    private func checkedLabel(_ title: String, checked: Bool) -> some View {
+        if checked {
+            Label(title, systemImage: "checkmark")
+        } else {
+            Text(title)
+        }
     }
 }
 

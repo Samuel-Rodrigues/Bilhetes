@@ -11,6 +11,12 @@ struct NoteActions {
     var groupDrag = GroupDragActions()
     /// The text's height changed: the card is resized to fit it.
     var contentHeightChanged: (CGFloat) -> Void = { _ in }
+    /// Every group (for the card's group menu).
+    var groups: () -> [String] = { [] }
+    /// Moves the note to a group (`nil`: none).
+    var moveToGroup: (String?) -> Void = { _ in }
+    /// Asks a new group's name and moves the note there.
+    var moveToNewGroup: () -> Void = {}
 }
 
 /// Content of a note window: the header strip (drag area and controls) and the text.

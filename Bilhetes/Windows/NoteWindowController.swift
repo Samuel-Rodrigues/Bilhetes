@@ -41,7 +41,13 @@ final class NoteWindowController: NSWindowController, NSWindowDelegate, NSMenuIt
                 moved: { [weak self] in self?.dock.dragGroup(by: $0) },
                 ended: { [weak self] in self?.dock.endGroupDrag(by: $0) }
             ),
-            contentHeightChanged: { [weak self] in self?.textHeightChanged($0) }
+            contentHeightChanged: { [weak self] in self?.textHeightChanged($0) },
+            groups: { [weak self] in self?.dock.allGroups ?? [] },
+            moveToGroup: { group in dock.moveNote(note, toGroup: group) },
+            moveToNewGroup: {
+                guard let name = dock.askNewGroup() else { return }
+                dock.moveNote(note, toGroup: name)
+            }
         )
         let hostingView = NoteHostingView(rootView: NoteView(note: note, actions: actions))
         hostingView.sizingOptions = []
