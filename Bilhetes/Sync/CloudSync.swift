@@ -161,6 +161,14 @@ final class CloudSync: CKSyncEngineDelegate {
 
     private func apply(remote record: CKRecord) {
         guard record.recordID.zoneID == zoneID, let remote = NoteCloudRecord.note(from: record) else { return }
+        // A fetch also returns the version this Mac just saved. It is not news, and treating
+        // it as another Mac's while a newer local edit is pending made a conflict copy in the
+        // Trash. Same change tag as the one we keep: already known, skip it.
+        let known = file.systemFields[record.recordID.recordName]
+            .flatMap(NoteCloudRecord.record(fromSystemFields:))?.recordChangeTag
+        if let tag = record.recordChangeTag, tag == known {
+            return
+        }
         remember(record)
         let result = store.applyRemote(remote, localHasPendingChanges: hasPendingSave(remote.id))
         for id in result.toSend {
