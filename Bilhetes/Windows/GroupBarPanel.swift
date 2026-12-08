@@ -29,7 +29,8 @@ final class GroupBarPanel: NSPanel {
     override var canBecomeMain: Bool { false }
 
     /// Puts the bar (or the minimized bubble) at `frame` and shows it.
-    func place(at frame: CGRect, minimized: Bool, noteCount: Int, keepOnTop: Bool, animated: Bool) {
+    func place(at frame: CGRect, minimized: Bool, noteCount: Int, keepOnTop: Bool, groupTitle: String, animated: Bool) {
+        barView.groupTitle = groupTitle
         barView.isMinimized = minimized
         barView.noteCount = noteCount
         barView.keepOnTop = keepOnTop
@@ -90,9 +91,15 @@ final class GroupBarView: NSView, NSViewToolTipOwner {
     var keepOnTop = false {
         didSet { if keepOnTop != oldValue { refresh() } }
     }
+    /// The group shown ("Todos" for every note): the title, which opens the group menu.
+    var groupTitle = "Todos" {
+        didSet { if groupTitle != oldValue { refresh() } }
+    }
+    /// The title was clicked: show the group menu below `rect` (view coordinates).
+    var onGroupMenu: (_ rect: CGRect) -> Void = { _ in }
 
     private enum Control {
-        case close, minimize, search, pin
+        case close, minimize, title, search, pin
     }
 
     // The window buttons' size, spacing and colors, as in macOS title bars.
@@ -134,6 +141,7 @@ final class GroupBarView: NSView, NSViewToolTipOwner {
         return switch control {
         case .close: CGRect(x: Self.inset, y: y, width: d, height: d)
         case .minimize: CGRect(x: Self.inset + d + 8, y: y, width: d, height: d)
+        case .title: titleRect
         case .search: CGRect(x: bounds.maxX - Self.inset - 18 - 8 - 18, y: (bounds.midY - 9).rounded(), width: 18, height: 18)
         case .pin: CGRect(x: bounds.maxX - Self.inset - 18, y: (bounds.midY - 9).rounded(), width: 18, height: 18)
         }
@@ -141,7 +149,7 @@ final class GroupBarView: NSView, NSViewToolTipOwner {
 
     private func control(at point: CGPoint) -> Control? {
         guard !isMinimized else { return nil }
-        return [Control.close, .minimize, .search, .pin].first { rect(for: $0).insetBy(dx: -3, dy: -4).contains(point) }
+        return [Control.close, .minimize, .search, .pin, .title].first { rect(for: $0).insetBy(dx: -3, dy: -4).contains(point) }
     }
 
     // MARK: Drawing
@@ -152,7 +160,7 @@ final class GroupBarView: NSView, NSViewToolTipOwner {
         Glass.setCornerRadius(bounds.height / 2, of: glass)
         removeAllToolTips()
         if !isMinimized {
-            for control in [Control.close, .minimize, .search, .pin] {
+            for control in [Control.close, .minimize, .title, .search, .pin] {
                 addToolTip(rect(for: control).insetBy(dx: -3, dy: -4), owner: self, userData: nil)
             }
         }
@@ -203,15 +211,48 @@ final class GroupBarView: NSView, NSViewToolTipOwner {
     }
 
     /// The app's name in the middle, as in a title bar, when the bar is wide enough.
+    private static let titleFont = NSFont.systemFont(ofSize: 12, weight: .semibold)
+
+    /// Between the window buttons and the search button.
+    private var titleSpace: CGRect {
+        let minX = Self.inset + 2 * Self.dot + 8 + 10
+        let maxX = bounds.maxX - Self.inset - 2 * 18 - 8 - 10
+        return CGRect(x: minX, y: 0, width: max(maxX - minX, 0), height: bounds.height)
+    }
+
+    /// The group name with a ⌄, centered in `titleSpace` (cut with … if it does not fit).
+    private var titleRect: CGRect {
+        let space = titleSpace
+        let textWidth = ceil((groupTitle as NSString).size(withAttributes: [.font: Self.titleFont]).width)
+        let width = min(textWidth + 4 + 9 + 12, space.width)
+        return CGRect(x: (space.midX - width / 2).rounded(), y: (bounds.midY - 10).rounded(), width: width, height: 20)
+    }
+
+    /// "Todos ⌄" / "Trabalho ⌄", as a pop-up button: a soft capsule shows on hover.
     private func drawTitle(in bounds: CGRect) {
-        let titleSpace = bounds.insetBy(dx: Self.inset + 2 * 18 + 8 + 12, dy: 0)
-        guard titleSpace.width > 90 else { return }
-        let title = NSAttributedString(string: "Bilhetes", attributes: [
-            .font: NSFont.systemFont(ofSize: 12, weight: .semibold),
-            .foregroundColor: NSColor.secondaryLabelColor,
+        guard titleSpace.width > 40 else { return }
+        let rect = titleRect
+        if hoveredControl == .title {
+            NSColor.labelColor.withAlphaComponent(0.08).setFill()
+            NSBezierPath(roundedRect: rect, xRadius: rect.height / 2, yRadius: rect.height / 2).fill()
+        }
+        let truncating = NSMutableParagraphStyle()
+        truncating.lineBreakMode = .byTruncatingTail
+        let title = NSAttributedString(string: groupTitle, attributes: [
+            .font: Self.titleFont,
+            .foregroundColor: NSColor.labelColor.withAlphaComponent(0.75),
+            .paragraphStyle: truncating,
         ])
-        let size = title.size()
-        title.draw(at: CGPoint(x: (bounds.midX - size.width / 2).rounded(), y: (bounds.midY - size.height / 2).rounded()))
+        let textHeight = ceil(title.size().height)
+        let textRect = CGRect(x: rect.minX + 6, y: (bounds.midY - textHeight / 2).rounded(), width: rect.width - 6 - 15, height: textHeight)
+        title.draw(in: textRect)
+        drawSymbol(
+            "chevron.down",
+            in: CGRect(x: rect.maxX - 15, y: rect.midY - 5, width: 9, height: 10),
+            pointSize: 8,
+            weight: .bold,
+            color: .secondaryLabelColor
+        )
     }
 
     /// The minimized group: the number of notes, with a small notes symbol above it.
@@ -315,6 +356,7 @@ final class GroupBarView: NSView, NSViewToolTipOwner {
         // A button acts only if the press started and ended on it.
         guard let control = pressed.control, control == self.control(at: point) else { return }
         switch control {
+        case .title: onGroupMenu(titleRect)
         case .close: onCloseAll()
         case .minimize: onMinimize()
         case .search: onSearch()
@@ -331,6 +373,7 @@ final class GroupBarView: NSView, NSViewToolTipOwner {
         switch control(at: point) {
         case .close: "Fechar todos os cards"
         case .minimize: "Minimizar o Bilhetes"
+        case .title: "Grupo de notas exibido neste Mac"
         case .search: "Buscar notas (⌘F)"
         case .pin: keepOnTop ? "Deixar de manter por cima" : "Manter o Bilhetes por cima de tudo"
         case nil: ""

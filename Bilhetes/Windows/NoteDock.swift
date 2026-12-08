@@ -52,6 +52,10 @@ final class NoteDock {
         view.onRestore = { [weak self] in self?.settings.isMinimized = false }
         view.onToggleKeepOnTop = { [weak self] in self?.settings.keepOnTop.toggle() }
         view.onSearch = { [weak self] in self?.showSearch() }
+        view.onGroupMenu = { [weak self] rect in
+            guard let self else { return }
+            groupMenu().popUp(positioning: nil, at: CGPoint(x: rect.minX, y: rect.minY - 4), in: bar.barView)
+        }
         view.onDragBegan = { [weak self] in self?.beginGroupDrag() }
         view.onDragged = { [weak self] in self?.dragGroup(by: $0) }
         view.onDragEnded = { [weak self] in self?.endGroupDrag(by: $0) }
@@ -118,8 +122,54 @@ final class NoteDock {
             minimized: settings.isMinimized,
             noteCount: visibleOrder.count,
             keepOnTop: settings.keepOnTop,
+            groupTitle: settings.visibleGroup ?? "Todos",
             animated: animated
         )
+    }
+
+    // MARK: Groups
+
+    /// Every group: those of the notes, those created on this Mac, and the one shown.
+    var allGroups: [String] {
+        NoteGroups.sorted(store.groups + settings.localGroups + [settings.visibleGroup].compactMap { $0 })
+    }
+
+    /// The bar title's menu: which group this Mac shows, a new group, the Ajustes.
+    func groupMenu() -> NSMenu {
+        let menu = NSMenu()
+        menu.addItem(actionMenuItem("Todos", checked: settings.visibleGroup == nil) { [weak self] in
+            self?.settings.visibleGroup = nil
+        })
+        let groups = allGroups
+        if !groups.isEmpty {
+            menu.addItem(.separator())
+        }
+        for group in groups {
+            menu.addItem(actionMenuItem(group, checked: NoteGroups.same(group, settings.visibleGroup)) { [weak self] in
+                self?.settings.visibleGroup = group
+            })
+        }
+        menu.addItem(.separator())
+        menu.addItem(actionMenuItem("Novo Grupo…") { [weak self] in
+            guard let self, let name = askNewGroup() else { return }
+            settings.visibleGroup = name
+        })
+        menu.addItem(actionMenuItem("Gerenciar Grupos…") { [weak self] in self?.showSettings() })
+        return menu
+    }
+
+    /// Asks for a new group's name and keeps it on this Mac until a note is in it.
+    func askNewGroup() -> String? {
+        guard let name = GroupPrompt.askName(
+            title: "Novo grupo",
+            message: "Notas novas entram no grupo que está sendo exibido.",
+            button: "Criar"
+        ) else { return nil }
+        let existing = allGroups.first { NoteGroups.same($0, name) }
+        if existing == nil {
+            settings.localGroups = NoteGroups.sorted(settings.localGroups + [name])
+        }
+        return existing ?? name
     }
 
     private var barFrame: CGRect {
