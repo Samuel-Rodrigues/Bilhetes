@@ -72,6 +72,7 @@ nonisolated enum ScreenPlacement {
         cardSizes: [CGSize],
         diameter: CGFloat,
         slotWidth: CGFloat? = nil,
+        slotSpacing: CGFloat = bubbleSpacing,
         corner: BubbleCorner,
         anchor requestedAnchor: CGPoint? = nil,
         bar: CGSize = .zero,
@@ -82,12 +83,12 @@ nonisolated enum ScreenPlacement {
         let requested = clampedAnchor(requestedAnchor ?? cornerAnchor(corner, in: screen), in: screen)
         let top = screen.maxY - bubbleMargin
         // How tall the group is when it has the whole screen height...
-        let natural = deskDown(bubbleCount: bubbleCount, cardSizes: cardSizes, diameter: diameter, slotWidth: slotWidth, corner: corner,
+        let natural = deskDown(bubbleCount: bubbleCount, cardSizes: cardSizes, diameter: diameter, slotWidth: slotWidth, slotSpacing: slotSpacing, corner: corner,
                                anchor: CGPoint(x: requested.x, y: top), bar: bar, in: screen)
         let height = top - natural.lowestY(below: top)
         // ...decides how high it must start to end above the bottom edge.
         let anchorY = min(max(requested.y, screen.minY + bubbleMargin + height), top)
-        return deskDown(bubbleCount: bubbleCount, cardSizes: cardSizes, diameter: diameter, slotWidth: slotWidth, corner: corner,
+        return deskDown(bubbleCount: bubbleCount, cardSizes: cardSizes, diameter: diameter, slotWidth: slotWidth, slotSpacing: slotSpacing, corner: corner,
                         anchor: CGPoint(x: requested.x, y: anchorY), bar: bar, in: screen)
     }
 
@@ -96,6 +97,7 @@ nonisolated enum ScreenPlacement {
         cardSizes: [CGSize],
         diameter: CGFloat,
         slotWidth: CGFloat,
+        slotSpacing: CGFloat,
         corner: BubbleCorner,
         anchor: CGPoint,
         bar: CGSize,
@@ -106,9 +108,10 @@ nonisolated enum ScreenPlacement {
         // The bar takes the first row; the bubbles and the cards start below it.
         let barRow = hasBar ? bar.height + bubbleSpacing : 0
         let usableHeight = max(totalHeight - barRow, 0)
-        let step = diameter + bubbleSpacing
-        let columnStep = slotWidth + bubbleSpacing
-        let perColumn = max(1, Int((usableHeight + bubbleSpacing) / step))
+        // `slotSpacing`: the gap between bubbles or mini cards in the column (cards keep theirs).
+        let step = diameter + slotSpacing
+        let columnStep = slotWidth + slotSpacing
+        let perColumn = max(1, Int((usableHeight + slotSpacing) / step))
         let bubbleCount = max(bubbleCount, 0)
 
         func x(offset: CGFloat, width: CGFloat) -> CGFloat {
@@ -130,7 +133,7 @@ nonisolated enum ScreenPlacement {
         }
 
         let bubbleColumns = (bubbleCount + perColumn - 1) / perColumn
-        let columnsWidth = bubbleColumns == 0 ? 0 : CGFloat(bubbleColumns) * columnStep - bubbleSpacing
+        let columnsWidth = bubbleColumns == 0 ? 0 : CGFloat(bubbleColumns) * columnStep - slotSpacing
         let cardsStart = columnsWidth == 0 ? 0 : columnsWidth + cardGap
         var cards: [CGRect] = []
         var columnStart = cardsStart

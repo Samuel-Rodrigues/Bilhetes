@@ -378,23 +378,17 @@ final class BubbleView: NSView {
         drawText(in: textRect, secondLine: summary)
     }
 
-    /// List row of the column (decisions of 08/12/2026): neutral glass with a dot in the
-    /// note's color, the title on the first line and the start of the text on the second,
-    /// each cut with "…". An open note gets an outline in its color (and a faint wash)
-    /// instead of the card's pastel, so the row reads as the index and the card as the paper.
+    /// List row of the column (decisions of 08/12/2026): the note's own pastel, open or
+    /// closed, with a dot in its color, the title on the first line and the start of the text
+    /// on the second, each cut with "…". Only an open note gets an outline in its color.
     private func drawMiniCard(in bounds: CGRect) {
         let radius = Self.miniCardRadius
+        color.background.setFill()
+        NSBezierPath(roundedRect: bounds, xRadius: radius, yRadius: radius).fill()
         if isOpen {
-            color.accent.withAlphaComponent(0.08).setFill()
-            NSBezierPath(roundedRect: bounds, xRadius: radius, yRadius: radius).fill()
             let outline = NSBezierPath(roundedRect: bounds.insetBy(dx: 1, dy: 1), xRadius: radius - 1, yRadius: radius - 1)
             outline.lineWidth = 2
             color.accent.setStroke()
-            outline.stroke()
-        } else {
-            let outline = NSBezierPath(roundedRect: bounds.insetBy(dx: 0.5, dy: 0.5), xRadius: radius - 0.5, yRadius: radius - 0.5)
-            outline.lineWidth = 1
-            NSColor.black.withAlphaComponent(0.1).setStroke()
             outline.stroke()
         }
         let dot = CGRect(x: bounds.minX + 12, y: bounds.midY - 4, width: 8, height: 8)

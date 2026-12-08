@@ -278,6 +278,7 @@ final class NoteDock {
             cardSizes: open.map(\.frame.size),
             diameter: settings.slotHeight,
             slotWidth: settings.slotWidth,
+            slotSpacing: settings.slotSpacing,
             corner: settings.corner,
             anchor: settings.anchor,
             bar: ScreenPlacement.groupBarSize,

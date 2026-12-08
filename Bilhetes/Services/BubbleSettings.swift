@@ -129,6 +129,11 @@ final class BubbleSettings {
         style == .miniCards ? size.miniCardWidth : size.diameter
     }
 
+    /// Gap between slots of the column: mini cards sit closer together (decision of 08/12/2026).
+    var slotSpacing: CGFloat {
+        style == .miniCards ? 5 : ScreenPlacement.bubbleSpacing
+    }
+
     /// Height of one slot of the column.
     var slotHeight: CGFloat {
         style == .miniCards ? size.miniCardHeight : size.diameter
