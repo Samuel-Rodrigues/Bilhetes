@@ -173,7 +173,7 @@ Etapas:
 1. **Repositório pronto para ser público** (feita em 08/12/2026). `LICENSE`, os dois READMEs, conferir o que está no Git (nada de `build/`, `dist/`, certificados).
 2. **App 1.0** (feita em 08/12/2026). Versão 1.0 e copyright; nota de boas-vindas só na primeira vez (o que é a bolinha, arrastar, ⌃⌥N, ⌃⌥B); menu Ajuda com link para o repositório; conferir o visual no macOS 14 e 15 (revisado só no código: todo uso de API do macOS 26 tem alternativa com material desfocado; falta ver numa máquina com macOS 14/15).
 3. **Aviso de versão nova** (feita em 08/12/2026). "Procurar Atualizações…" lê a última release pela API do GitHub e oferece abrir a página de download; checagem automática no máximo uma vez por dia, que dá para desligar nos Ajustes.
-4. **Publicar.** Criar o repositório (e-mail dos commits decidido antes), subir o código, `scripts/distribuir.sh` gerar também as notas da release, criar a release `v1.0` com o zip, imagens/GIF no README.
+4. **Publicar** (feita em 08/12/2026: github.com/Samuel-Rodrigues/Bilhetes, release v1.0). Criar o repositório (e-mail dos commits decidido antes), subir o código, `scripts/distribuir.sh` gerar também as notas da release, criar a release `v1.0` com o zip, imagens/GIF no README.
 
 ## Questões em aberto (com o padrão que vou usar se você não mudar)
 
