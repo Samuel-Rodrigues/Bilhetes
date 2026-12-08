@@ -1,84 +1,75 @@
+[🇧🇷 Leia em português](README.pt-BR.md)
+
 # Bilhetes
 
-Notas adesivas para o Mac: cada nota é uma janelinha colorida que fica na tela, onde você escreve direto. Cada nota tem uma bolinha numa coluna num canto da tela; clique na bolinha para abrir o card da nota ao lado, embaixo dos que já estão abertos. Feito em Swift 6, SwiftUI e AppKit, sem dependências de terceiros e sem pedir nenhuma permissão de privacidade.
+**Sticky notes that float on your Mac.** Every note is a colored bubble in a corner of the screen; click it and the note opens right beside it, ready to type. Notes sync across your Macs through iCloud.
 
-## Como usar
+A native app written in Swift, SwiftUI and AppKit, with no third-party dependencies, no account to create and no privacy permissions to grant.
 
-- **Grupos:** cada nota pode estar num grupo (Casa, Trabalho…). O título da barra ("Todos ⌄") escolhe qual grupo este Mac mostra; cada Mac pode mostrar um grupo diferente, e notas sem grupo aparecem só em Todos. Notas novas entram no grupo exibido. Para mudar uma nota de grupo, use a pasta nos controles do card ou o botão direito na bolinha (Mover para o Grupo). Em **Ajustes › Grupos** dá para escolher o grupo, criar, renomear e apagar grupos (apagar não apaga as notas). O grupo de cada nota sincroniza pelo iCloud.
-- **Atalhos em qualquer app:** **⌃⌥N** cria uma nota pronta para digitar e **⌃⌥B** mostra ou esconde o Bilhetes, mesmo com outro app na frente (dá para desligar nos Ajustes).
-- **Buscar:** **⌘F** ou a lupa da barra abre uma busca no estilo do Spotlight: digite, escolha com ↑ ↓ e Return abre a nota. As notas também aparecem no Spotlight do Mac; clicar num resultado abre a nota.
-- **Nova nota:** o botão **+** depois da última bolinha, ⌘N, o **+** no topo de uma nota, ou clique no ícone do Dock quando não houver nenhuma.
-- **Bolinhas e cards:** cada nota tem uma bolinha com a cor dela e a primeira letra do texto, numa coluna num canto da tela principal (padrão: superior esquerdo), na ordem em que as notas foram criadas (ou na que você arrumou). Clique numa bolinha para abrir o card da nota na coluna ao lado, na mesma ordem das bolinhas; clique de novo (ou no **−** do card, ou ⌘M) para fechar, e os de baixo sobem. A bolinha de um card aberto fica preenchida com a cor e a letra branca; a de um card fechado fica clara, com contorno e letra na cor. Com o mouse em cima de uma bolinha fechada, ela mostra o título e um resumo da nota. Os cards não se movem; a altura acompanha o texto (até um limite, depois rola) e a largura você ajusta puxando as bordas, guardada neste Mac. Se não couberem na altura da tela, continuam numa segunda coluna.
-- **Reordenar:** segure uma bolinha parada por meio segundo; ela cresce um pouco e se solta da fila. Arraste para cima ou para baixo: as outras bolinhas e os cards abertos abrem espaço. Solte para fixar a nova ordem. Os cards abertos seguem sempre a ordem das bolinhas. A ordem fica guardada só neste Mac; notas novas entram no fim.
-- **Mover o grupo:** arraste a faixa do topo de qualquer card, qualquer bolinha e todas as bolinhas e os cards abertos vão juntos (não dá para mover uma sozinha). Solte onde quiser, em qualquer tela; perto de uma borda, o grupo gruda nela. Na metade esquerda da tela os cards abrem à direita das bolinhas, na direita abrem à esquerda. De cima para baixo a ordem é sempre a mesma: a barra no topo, as bolinhas logo abaixo e os cards descendo; perto da parte de baixo da tela, o grupo sobe só o necessário para caber. A posição fica guardada neste Mac.
-- **Bolinhas ou mini cards:** nos dois ícones de visualização da barra, ao lado da lupa (como no Finder), no menu **Visualizar** (**⌘1** bolinhas, **⌘2** mini cards), em **Ajustes › Notas na coluna › Estilo** ou no botão direito da barra dá para trocar as bolinhas por mini cards com o título e um resumo de cada nota. O card aberto fica no tom da nota com uma faixa colorida; o fechado, claro com um ponto.
-- **Canto e tamanho:** **Bilhetes › Ajustes…** (⌘,) ou botão direito numa bolinha. Escolher um canto leva o grupo de volta para ele. Valem só para o Mac em que você os escolheu.
-- **Controles:** passe o mouse sobre a nota para ver, no topo, a cor, o **+**, o **−** (fechar o card) e a lixeira.
-- **Barra do grupo:** em cima da coluna de bolinhas e, com cards abertos, da largura do grupo todo (bolinhas + cards), para ficar fácil de arrastar. O botão vermelho fecha todos os cards (ficam as bolinhas); o amarelo minimiza o Bilhetes numa bolinha só, com o número de notas (clique nela para trazer tudo de volta); o alfinete deixa o app inteiro por cima de todas as janelas, em todas as mesas e sobre apps em tela cheia (⌥⌘P, ou Janela › Manter Bilhetes por Cima). Arrastar a barra move o grupo. Ao criar uma nota com o grupo minimizado, ele volta.
-- **Cores:** amarelo, laranja, rosa, roxo, azul, verde e cinza. O Bilhetes fica sempre no modo claro, mesmo com o Mac no escuro. Notas novas usam a última cor escolhida.
-- **Janela › Fechar Todas** (⌥⌘M) e **Abrir Todas** fazem isso com todos os cards.
-- **Título:** a primeira linha da nota aparece grande e em negrito, como no Notas (se ela for uma lista, não).
-- **Links:** endereços de site e e-mails viram links sozinhos (sublinhados, na cor de link); um clique abre no navegador ou no app de e-mail.
-- **Formatação:** o botão **Aa** nos controles do card abre um painel como o do Notas: negrito, itálico, sublinhado, lista com marcadores, checklist, **cor do texto** (automática e mais seis), **tamanho** (Pequeno, Normal, Grande, Enorme) e **fonte** (Sistema, Serifada, Arredondada, Monoespaçada, Manuscrita). Também pelo menu Formatar: ⌘B negrito, ⌘I itálico, ⌘U sublinhado, ⇧⌘7 lista, ⇧⌘L checklist, ⇧⌘U marcar item, ⌘+ aumentar e ⌘− diminuir o texto, Cor do Texto ▸, Fonte ▸ e Tamanho ▸. Clique na caixinha para marcar. Return continua a lista; Return num item vazio sai dela. Sem nada selecionado, a escolha vale para o que você digitar em seguida.
-- **Apagar:** lixeira no topo ou ⇧⌘⌫ manda a nota para a **Lixeira**, sem perguntar; ⌘Z logo em seguida a traz de volta. Notas em branco são apagadas direto.
-- **Lixeira** (Janela › Lixeira, ⌥⌘⌫, ou clique direito no ícone do Dock): lista as notas apagadas com uma prévia. **Recuperar** devolve a nota ao lugar de antes. A Lixeira nunca se esvazia sozinha: uma nota só some de vez com **Apagar Permanentemente…** ou **Esvaziar Lixeira…**, que pedem confirmação.
-- **Abrir ao iniciar a sessão:** menu **Bilhetes › Abrir ao Iniciar Sessão** (só na cópia instalada, veja abaixo).
+> *Bilhete* is Portuguese for a short handwritten note, the kind you leave on the fridge.
+>
+> **The app is currently in Portuguese (pt-BR) only.** English localization is planned.
 
-- **Sincronização entre Macs:** pelo iCloud da conta conectada no Mac, sem login no app. Texto, formatação, cor e Lixeira aparecem nos seus outros Macs com o Bilhetes instalado (mesmo Apple ID e iCloud ligado). Posição e tamanho das notas ficam separados em cada Mac. Se a mesma nota for editada nos dois antes de sincronizar, fica a edição mais recente e a outra vai para a Lixeira. O estado aparece em **Bilhetes › Sincronização**, que também tem **Sincronizar Agora**.
+## Download
 
-As notas são gravadas sozinhas, meio segundo depois de cada mudança e ao encerrar o app, em `~/Library/Application Support/Bilhetes/notes.json`. A versão anterior fica em `notes.json.bak`. Se o arquivo estragar, o app o guarda como `notes-unreadable-<data>.json` e abre a cópia anterior.
+1. Download **Bilhetes.zip** from the [latest release](../../releases/latest).
+2. Unzip it and drag **Bilhetes** into your **Applications** folder.
+3. Open it. The app is signed and notarized by Apple, so it opens without a security warning.
 
-## Requisitos
+Requires **macOS 14 (Sonoma) or later**. To sync between Macs, just keep iCloud on with the same Apple ID on each one.
 
-- macOS 14 ou mais novo.
-- Xcode 26 ou mais novo para compilar (testado com o Xcode 27.2 no macOS 26.6).
+## Highlights
 
-## Instalar em outros Macs (sem compilar)
+- Bubbles or mini cards in a screen corner; drag the whole group anywhere, on any display.
+- Notes-style formatting: title, bold, italic, underline, bullet lists, checklists, colors, fonts and sizes.
+- Note groups (Home, Work…), ⌘F search, and notes show up in Spotlight.
+- Shortcuts that work from any app: **⌃⌥N** creates a note, **⌃⌥B** shows or hides Bilhetes.
+- "Keep on top" of every window, including full-screen apps.
+- Trash with restore and ⌘Z.
+- macOS 26 Liquid Glass look.
 
-```bash
-scripts/distribuir.sh
-```
+## Quick start
 
-Gera `dist/Bilhetes.zip`: o app assinado com Developer ID e notarizado pela Apple. Copie o zip para qualquer Mac com macOS 14 ou mais novo, descompacte e arraste o Bilhetes para Aplicativos; ele abre sem aviso de segurança. O app não leva notas nem configurações: no Mac novo ele usa o iCloud conectado ali e baixa as notas sozinho. `scripts/distribuir.sh --instalar` também instala a cópia notarizada neste Mac.
+| To… | Do this |
+| --- | --- |
+| Create a note | **+** after the last bubble, ⌘N, or ⌃⌥N from any app |
+| Open / close a note | Click its bubble (or ⌘M to close) |
+| Reorder notes | Hold a bubble for half a second, then drag it |
+| Move everything | Drag any bubble, the bar or the top of a card |
+| Search | ⌘F or the magnifier in the bar |
+| Change corner, size or style | **Bilhetes › Ajustes…** (⌘,) or right-click a bubble |
+| Delete | Trash button on the card or ⇧⌘⌫ (undo with ⌘Z) |
 
-## Instalar neste Mac
+The full user guide is in the [Portuguese README](README.pt-BR.md#como-usar).
 
-```bash
-scripts/instalar.sh --abrir
-```
+## Privacy
 
-O script compila em Release, encerra a cópia aberta (que grava as notas ao sair) e instala em `/Applications/Bilhetes.app`, a pasta Aplicativos do Finder (precisa de conta de administrador, sem pedir senha). Rode de novo para instalar uma versão nova; as notas não são tocadas. Se houver uma cópia antiga em `~/Applications`, ela é removida.
+Bilhetes collects nothing. Your notes live on your Mac (`~/Library/Application Support/Bilhetes`) and in **your own** private iCloud database; nobody else can read them, not even the author. No analytics, no ads, no servers of its own.
 
-## Compilar e rodar para desenvolvimento
+## Building from source
+
+Requires **Xcode 26 or later**.
+
+Sync uses the iCloud container `iCloud.com.samuelrodrigues.Bilhetes`, which belongs to the author's developer team. To build your own copy, pick your team under **Signing & Capabilities** in Xcode and replace the bundle ID and container (in `Config/Bilhetes.entitlements` and `CloudProbe.containerIdentifier`) with your own, or run without sync: passing `-debugStoreDirectory` turns it off.
 
 ```bash
 xcodebuild -project Bilhetes.xcodeproj -scheme Bilhetes -configuration Debug -destination 'platform=macOS' -derivedDataPath build build
 ```
 
 ```bash
-open build/Build/Products/Debug/Bilhetes.app --args -debugStoreDirectory /tmp/bilhetes-teste
+open build/Build/Products/Debug/Bilhetes.app --args -debugStoreDirectory /tmp/bilhetes-test
 ```
-
-Em Debug, `-debugStoreDirectory` usa outra pasta para as notas, sem mexer nas suas. Testes:
 
 ```bash
 xcodebuild -project Bilhetes.xcodeproj -scheme Bilhetes -destination 'platform=macOS' -derivedDataPath build test
 ```
 
-O ícone é desenhado por código; para refazê-lo depois de mudar o desenho:
+In Debug builds, `-debugStoreDirectory` keeps notes in a separate folder so your real ones are never touched. Code and comments are in English; project docs ([docs/PLANO.md](docs/PLANO.md), [CLAUDE.md](CLAUDE.md)) are in Portuguese.
 
-```bash
-swift scripts/gerar-icone.swift Bilhetes/Assets.xcassets/AppIcon.appiconset
-```
+## Uninstall
 
-## Diagnóstico
+Quit the app and delete `/Applications/Bilhetes.app`. To remove your notes too, delete `~/Library/Application Support/Bilhetes`. If you turned on "Abrir ao Iniciar Sessão" (open at login), turn it off first, or remove it in System Settings › General › Login Items.
 
-```bash
-/usr/bin/log stream --level debug --predicate 'subsystem == "com.samuelrodrigues.Bilhetes"'
-```
+## License
 
-## Desinstalar
-
-Encerre o app, apague `/Applications/Bilhetes.app` e, se quiser apagar as notas, `~/Library/Application Support/Bilhetes`. Se tiver ativado "Abrir ao Iniciar Sessão", desative antes (ou remova em Ajustes do Sistema › Geral › Itens de Início).
-
-Mais detalhes de projeto em [docs/PLANO.md](docs/PLANO.md) e [CLAUDE.md](CLAUDE.md).
+[MIT](LICENSE). The "Bilhetes" name and icon are not covered by the license.

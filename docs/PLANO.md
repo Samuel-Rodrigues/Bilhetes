@@ -161,6 +161,20 @@ Ao fim de cada uma: compilar sem warnings, rodar os testes, commit e parar com u
 4. **Formatação.** `NoteDocument` e conversor, negrito/itálico, lista com marcador, checklist clicável, regras do Return, colar texto limpo. Testes de ida e volta do conversor e das regras de lista.
 5. **Acabamento.** Abrir ao iniciar sessão, ícone do app (desenhado por `scripts/gerar-icone.swift`), `scripts/instalar.sh` (compila em Release e copia para `/Applications`, sem `sudo`; decisão de 05/12/2026: `/Applications` em vez de `~/Applications`, para aparecer em Aplicativos no Finder), README e CLAUDE.md, medição de CPU e memória.
 
+## Publicação no GitHub (decisões de 08/12/2026)
+
+- **Onde:** repositório público no GitHub, com o app notarizado na aba Releases (como o Reactotron). Sem Mac App Store por enquanto.
+- **Nome:** continua **Bilhetes** ("Post-it" é marca da 3M). Bundle ID e container do iCloud não mudam.
+- **Licença:** MIT. Cobre o código; o nome e o ícone continuam do autor.
+- **README:** `README.md` em inglês (vitrine) e `README.pt-BR.md` em português (vitrine + guia completo de uso), com link de um para o outro. O app continua só em pt-BR; o README em inglês avisa isso.
+
+Etapas:
+
+1. **Repositório pronto para ser público.** `LICENSE`, os dois READMEs, conferir o que está no Git (nada de `build/`, `dist/`, certificados).
+2. **App 1.0.** Versão 1.0 e copyright; nota de boas-vindas só na primeira vez (o que é a bolinha, arrastar, ⌃⌥N, ⌃⌥B); menu Ajuda com link para o repositório; conferir o visual no macOS 14 e 15.
+3. **Aviso de versão nova.** "Procurar Atualizações…" lê a última release pela API do GitHub e oferece abrir a página de download; checagem automática no máximo uma vez por dia, que dá para desligar nos Ajustes.
+4. **Publicar.** Criar o repositório (e-mail dos commits decidido antes), subir o código, `scripts/distribuir.sh` gerar também as notas da release, criar a release `v1.0` com o zip, imagens/GIF no README.
+
 ## Questões em aberto (com o padrão que vou usar se você não mudar)
 
 - **Nome:** Bilhetes.

@@ -3,3 +3,9 @@ xcuserdata/
 .DS_Store
 *.profraw
 dist/
+*.xcarchive
+*.p12
+*.cer
+*.provisionprofile
+*.mobileprovision
+*.xcresult
