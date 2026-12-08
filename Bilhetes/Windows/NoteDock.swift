@@ -15,6 +15,8 @@ final class NoteDock {
     let bar = GroupBarPanel()
     /// The "+" after the last bubble.
     let addButton = AddNotePanel()
+    /// The bubbles / mini cards switch under the "+".
+    let styleSwitch = StyleSwitchPanel()
 
     /// Moves one note's bubble and, when open, its card (set by `NoteWindowManager`).
     var place: (NoteModel, _ placement: Placement, _ animated: Bool) -> Void = { _, _, _ in }
@@ -62,6 +64,12 @@ final class NoteDock {
         view.onDragged = { [weak self] in self?.dragGroup(by: $0) }
         view.onDragEnded = { [weak self] in self?.endGroupDrag(by: $0) }
         view.makeMenu = { [weak self] in self?.menu(for: nil, toggle: nil) }
+        let toggle = styleSwitch.switchView
+        toggle.onChoose = { [weak self] style in self?.settings.style = style }
+        toggle.onDragBegan = { [weak self] in self?.beginGroupDrag() }
+        toggle.onDragged = { [weak self] in self?.dragGroup(by: $0) }
+        toggle.onDragEnded = { [weak self] in self?.endGroupDrag(by: $0) }
+        toggle.makeMenu = { [weak self] in self?.menu(for: nil, toggle: nil) }
         let add = addButton.addView
         add.onClick = { [weak self] in self?.newNote() }
         add.onDragBegan = { [weak self] in self?.beginGroupDrag() }
@@ -113,10 +121,16 @@ final class NoteDock {
     private func placeBar(animated: Bool) {
         if settings.isMinimized {
             addButton.orderOut(nil)
+            styleSwitch.orderOut(nil)
         } else {
             let desk = layout(order: visibleOrder).desk
-            if let slot = desk.bubbles.last {
-                addButton.place(at: slot, style: settings.style, keepOnTop: settings.keepOnTop, animated: animated)
+            let slots = desk.bubbles
+            if slots.count >= 2 {
+                addButton.place(at: slots[slots.count - 2], style: settings.style, keepOnTop: settings.keepOnTop, animated: animated)
+                // The switch is shorter than a slot: at the top of its slot, just under the "+".
+                let slot = slots[slots.count - 1]
+                let frame = CGRect(x: slot.minX, y: slot.maxY - StyleSwitchPanel.height, width: slot.width, height: StyleSwitchPanel.height)
+                styleSwitch.place(at: frame, style: settings.style, keepOnTop: settings.keepOnTop, animated: animated)
             }
         }
         bar.place(
@@ -242,7 +256,7 @@ final class NoteDock {
     // MARK: Dragging the group
 
     func beginGroupDrag() {
-        dragStart = ([bar] + (settings.isMinimized ? [] : [addButton] + groupWindows())).map { ($0, $0.frame.origin) }
+        dragStart = ([bar] + (settings.isMinimized ? [] : [addButton, styleSwitch] + groupWindows())).map { ($0, $0.frame.origin) }
     }
 
     /// Moves everything by how far the pointer went since the drag began.
@@ -272,7 +286,7 @@ final class NoteDock {
     private func layout(order: [NoteModel]) -> (order: [NoteModel], open: [NoteModel], desk: ScreenPlacement.Desk) {
         let open = order.filter { !$0.isCollapsed }
         let desk = ScreenPlacement.desk(
-            bubbleCount: order.count + 1, // The last slot is the "+".
+            bubbleCount: order.count + 2, // The last two slots: the "+" and the style switch.
             cardSizes: open.map(\.frame.size),
             diameter: settings.size.diameter,
             slotWidth: settings.slotWidth,
