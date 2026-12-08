@@ -9,6 +9,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
     private var lastActivationSync = Date.distantPast
 
     func applicationDidFinishLaunching(_ notification: Notification) {
+        // Always light (decision of 08/12/2026): sticky notes in their pastel colors, also
+        // when the Mac is in dark mode. Set before any window exists.
+        NSApp.appearance = NSAppearance(named: .aqua)
         // Alerts showed the generic icon on macOS 26 even with AppIcon in the bundle.
         if let icon = NSImage(named: "AppIcon") {
             NSApp.applicationIconImage = icon

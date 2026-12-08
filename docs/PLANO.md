@@ -48,6 +48,7 @@ App nativo para macOS de notas adesivas: cada nota é uma janelinha flutuante na
 - Se um monitor for conectado, desconectado ou reorganizado, tudo se realinha na tela principal.
 
 ### Visual (decisão de 08/12/2026: cara de macOS 26, Liquid Glass)
+- **Sempre modo claro (decisão de 08/12/2026):** o app não tem modo escuro; `NSApp.appearance = .aqua` no início, mesmo com o Mac no escuro. As variantes escuras das cores continuam no código, sem uso.
 - **Barra do grupo e bolinhas em Liquid Glass** (`NSGlassEffectView` no macOS 26+; antes, material desfocado `.popover`). A barra tem 30 pt de altura, os botões vermelho e amarelo do tamanho e espaçamento dos de janela do Mac (12 pt, 8 pt), o alfinete na ponta direita (realçado com a cor de destaque quando ligado, círculo suave ao passar o mouse) e o nome "Bilhetes" no meio quando há espaço.
 - **Bolinhas (revisto em 08/12/2026):** como os ícones de lista do Lembretes: cor do sistema (`NoteColor.accent`, viva) sobre o vidro, inicial branca em SF Rounded com sombra leve; nota vazia mostra um lápis. Na pílula do resumo só a ponta redonda é colorida; título e resumo ficam no vidro neutro. Nota com card aberto: anel de 2 pt na cor de destaque do sistema, com uma folga de 3 pt. A pílula do resumo também é de vidro.
 - **Grupo minimizado:** bolinha de vidro com o símbolo de notas e o número de notas.
