@@ -82,7 +82,7 @@ final class NoteWindowController: NSWindowController, NSWindowDelegate, NSMenuIt
     /// `inFront` puts them in front even while the app is in the background (notes arriving
     /// from another Mac), without taking focus from the app in use.
     func show(focus: Bool, inFront: Bool = false) {
-        guard let window, !dock.settings.isMinimized else { return }
+        guard let window, !dock.settings.isMinimized, dock.isVisible(note) else { return }
         let placement = dock.placement(for: note)
         if !bubble.isVisible {
             bubble.show(note: note, frame: placement.bubble, isOpen: !note.isCollapsed)
@@ -262,8 +262,11 @@ final class NoteWindowController: NSWindowController, NSWindowDelegate, NSMenuIt
             : [.managed, .fullScreenNone, .ignoresCycle]
     }
 
-    /// While the group is minimized, neither the bubble nor the card shows.
-    func hideForMinimizedGroup() {
+    /// Bubble (and card) on screen: hidden while the group is minimized or the note's group
+    /// is not the one shown.
+    var isOnScreen: Bool { bubble.isVisible }
+
+    func hideFromScreen() {
         bubble.orderOut(nil)
         window?.orderOut(nil)
     }

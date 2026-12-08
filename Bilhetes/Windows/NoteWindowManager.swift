@@ -41,7 +41,6 @@ final class NoteWindowManager {
     /// Shows every saved note: all the bubbles and the cards that were open (or only the
     /// minimized group's bubble, if it was left minimized).
     func openAll() {
-        isShowingNotes = !dock.settings.isMinimized
         for note in store.notes {
             controller(for: note).show(focus: false)
         }
@@ -54,20 +53,24 @@ final class NoteWindowManager {
     /// `reference` is the note whose "+" was clicked (the place no longer depends on it).
     func newNote(after reference: NoteModel? = nil) {
         showGroup()
-        let note = store.createNote(frame: CGRect(origin: .zero, size: ScreenPlacement.defaultCardSize))
+        // A new note goes into the group being shown.
+        let note = store.createNote(
+            frame: CGRect(origin: .zero, size: ScreenPlacement.defaultCardSize),
+            group: dock.settings.visibleGroup
+        )
         NSApp.activate()
         controller(for: note).show(focus: true)
         dock.relayout()
     }
 
     func collapseAll() {
-        for note in store.notes {
+        for note in store.notes where dock.isVisible(note) {
             controllers[note.id]?.collapse()
         }
     }
 
     func expandAll() {
-        for note in store.bubbleOrder where note.isCollapsed {
+        for note in dock.visibleOrder where note.isCollapsed {
             controllers[note.id]?.expand(focus: false)
         }
         NSApp.activate()
@@ -80,7 +83,7 @@ final class NoteWindowManager {
 
     func bringAllToFront() {
         showGroup()
-        for note in store.notes {
+        for note in store.notes where dock.isVisible(note) {
             controllers[note.id]?.show(focus: false)
         }
         NSApp.activate()
@@ -133,7 +136,7 @@ final class NoteWindowManager {
             switch change {
             case .inserted(let note):
                 if note.deletedAt == nil {
-                    showGroup()
+                    if dock.isVisible(note) { showGroup() }
                     giveCardSize(note)
                     dock.relayout()
                     controller(for: note).show(focus: false, inFront: true)
@@ -142,7 +145,7 @@ final class NoteWindowManager {
                 if note.deletedAt != nil {
                     controllers.removeValue(forKey: note.id)?.closeWindow()
                 } else if wasInTrash {
-                    showGroup()
+                    if dock.isVisible(note) { showGroup() }
                     giveCardSize(note)
                     dock.relayout()
                     controller(for: note).show(focus: false, inFront: true)
@@ -153,13 +156,11 @@ final class NoteWindowManager {
                 controllers.removeValue(forKey: note.id)?.closeWindow()
             }
         }
+        applyWindowState() // A note may have moved to another group.
         dock.relayout()
     }
 
     // MARK: Whole app: minimized group, keep on top
-
-    /// Whether the bubbles and cards are on screen (not while the group is minimized).
-    private var isShowingNotes = true
 
     /// Brings a minimized group back (a new or restored note must be seen).
     private func showGroup() {
@@ -193,23 +194,22 @@ final class NoteWindowManager {
         }
     }
 
-    /// After a settings change: levels for "keep on top", and hiding or showing everything
-    /// when the group is minimized or brought back.
-    private func applyWindowState() {
+    /// After a settings change (or a note changing group): levels for "keep on top", and
+    /// which notes are on screen: none while the group is minimized, otherwise those of the
+    /// group shown.
+    func applyWindowState() {
         applyGlobalShortcuts()
         for controller in controllers.values {
             controller.applyLevel()
         }
-        if dock.settings.isMinimized {
-            guard isShowingNotes else { return }
-            isShowingNotes = false
-            for controller in controllers.values {
-                controller.hideForMinimizedGroup()
-            }
-        } else if !isShowingNotes {
-            isShowingNotes = true
-            for note in store.bubbleOrder {
-                controllers[note.id]?.show(focus: false, inFront: true)
+        let minimized = dock.settings.isMinimized
+        for note in store.bubbleOrder {
+            guard let controller = controllers[note.id] else { continue }
+            let belongs = !minimized && dock.isVisible(note)
+            if belongs, !controller.isOnScreen {
+                controller.show(focus: false, inFront: true)
+            } else if !belongs, controller.isOnScreen {
+                controller.hideFromScreen()
             }
         }
     }

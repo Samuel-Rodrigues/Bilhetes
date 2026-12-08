@@ -64,6 +64,16 @@ final class NoteDock {
         add.makeMenu = { [weak self] in self?.menu(for: nil, toggle: nil) }
     }
 
+    /// Notes of the group shown on this Mac (every note when "Todos" is shown).
+    func isVisible(_ note: NoteModel) -> Bool {
+        settings.visibleGroup == nil || NoteGroups.same(note.group, settings.visibleGroup)
+    }
+
+    /// The visible notes, in their order.
+    var visibleOrder: [NoteModel] {
+        store.bubbleOrder.filter(isVisible)
+    }
+
     /// Where `note`'s bubble and card go right now.
     func placement(for note: NoteModel) -> Placement {
         placements()[note.id] ?? Placement(bubble: .zero, card: nil)
@@ -98,7 +108,7 @@ final class NoteDock {
         if settings.isMinimized {
             addButton.orderOut(nil)
         } else {
-            let desk = layout(order: store.bubbleOrder).desk
+            let desk = layout(order: visibleOrder).desk
             if let slot = desk.bubbles.last {
                 addButton.place(at: slot, keepOnTop: settings.keepOnTop, animated: animated)
             }
@@ -106,7 +116,7 @@ final class NoteDock {
         bar.place(
             at: barFrame,
             minimized: settings.isMinimized,
-            noteCount: store.notes.count,
+            noteCount: visibleOrder.count,
             keepOnTop: settings.keepOnTop,
             animated: animated
         )
@@ -121,7 +131,7 @@ final class NoteDock {
                 in: screen
             )
         }
-        return layout(order: store.bubbleOrder).desk.bar ?? .zero
+        return layout(order: visibleOrder).desk.bar ?? .zero
     }
 
     // MARK: Reordering
@@ -131,7 +141,7 @@ final class NoteDock {
 
     /// The bubble of `note` was held still: it is lifted out of the column.
     func beginReorder(_ note: NoteModel, panel: BubblePanel) {
-        guard let index = store.bubbleOrder.firstIndex(where: { $0.id == note.id }) else { return }
+        guard let index = visibleOrder.firstIndex(where: { $0.id == note.id }) else { return }
         reorder = (note, panel, index)
         panel.lift()
     }
@@ -141,7 +151,7 @@ final class NoteDock {
     func reorderMove(to point: CGPoint) {
         guard var current = reorder else { return }
         current.panel.follow(point)
-        let order = store.bubbleOrder
+        let order = visibleOrder
         let slots = Array(layout(order: order).desk.bubbles.prefix(order.count)) // Not the "+".
         let index = ScreenPlacement.nearestSlot(to: point, in: slots)
         guard index != current.index else { return }
@@ -155,12 +165,12 @@ final class NoteDock {
     func endReorder() {
         guard let current = reorder else { return }
         reorder = nil
-        store.move(current.note, to: current.index)
+        store.move(current.note, to: current.index, among: visibleOrder)
         relayout()
     }
 
     private func previewOrder(moving note: NoteModel, to index: Int) -> [NoteModel] {
-        var order = store.bubbleOrder
+        var order = visibleOrder
         guard let from = order.firstIndex(where: { $0.id == note.id }) else { return order }
         order.insert(order.remove(at: from), at: min(index, order.count - 1))
         return order
@@ -218,7 +228,7 @@ final class NoteDock {
     }
 
     private func placements(order: [NoteModel]? = nil) -> [UUID: Placement] {
-        let (bubbles, open, desk) = layout(order: order ?? store.bubbleOrder)
+        let (bubbles, open, desk) = layout(order: order ?? visibleOrder)
         var result: [UUID: Placement] = [:]
         for (note, frame) in zip(bubbles, desk.bubbles) {
             result[note.id] = Placement(bubble: frame, card: nil)

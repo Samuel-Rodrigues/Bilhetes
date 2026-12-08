@@ -209,6 +209,24 @@ import Testing
         #expect(!store.hasUnsavedChanges)
     }
 
+    @Test func reorderingInsideAGroupKeepsTheOtherGroupsInPlace() throws {
+        let folder = try TemporaryDirectory()
+        let store = folder.makeStore()
+        let a1 = store.createNote(frame: .zero, group: "A", now: date(0))
+        let b1 = store.createNote(frame: .zero, group: "B", now: date(1))
+        let a2 = store.createNote(frame: .zero, group: "A", now: date(2))
+        let b2 = store.createNote(frame: .zero, group: "B", now: date(3))
+        let a3 = store.createNote(frame: .zero, group: "A", now: date(4))
+        let groupA = { store.bubbleOrder.filter { $0.group == "A" } }
+
+        store.move(a3, to: 0, among: groupA()) // a3 first among A
+        #expect(groupA().map(\.id) == [a3.id, a1.id, a2.id])
+        #expect(store.bubbleOrder.filter { $0.group == "B" }.map(\.id) == [b1.id, b2.id])
+
+        store.move(a3, to: 2, among: groupA()) // back to the end of A
+        #expect(groupA().map(\.id) == [a1.id, a2.id, a3.id])
+    }
+
     @Test func newNotesGoLastAfterReordering() throws {
         let folder = try TemporaryDirectory()
         let store = folder.makeStore()
@@ -399,6 +417,23 @@ import Testing
         #expect(BubbleSettings(defaults: defaults).globalShortcuts)
         BubbleSettings(defaults: defaults).globalShortcuts = false
         #expect(!BubbleSettings(defaults: defaults).globalShortcuts)
+    }
+
+    @Test func visibleGroupIsEverythingUntilOneIsChosen() {
+        let defaults = UserDefaults(suiteName: "BilhetesTests-\(UUID().uuidString)")!
+        let settings = BubbleSettings(defaults: defaults)
+        #expect(settings.visibleGroup == nil)
+        var changes = 0
+        settings.onChange = { changes += 1 }
+        settings.visibleGroup = "Trabalho"
+        settings.visibleGroup = "trabalho" // the same group
+        #expect(changes == 1)
+        settings.localGroups = ["Casa"]
+        let reloaded = BubbleSettings(defaults: defaults)
+        #expect(reloaded.visibleGroup == "Trabalho")
+        #expect(reloaded.localGroups == ["Casa"])
+        settings.visibleGroup = nil
+        #expect(BubbleSettings(defaults: defaults).visibleGroup == nil)
     }
 
     @Test func unknownSavedValuesFallBackToTheDefaults() {

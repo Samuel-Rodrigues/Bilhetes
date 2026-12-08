@@ -361,9 +361,26 @@ final class NoteStore {
 
     /// Puts `note` at `index` of `bubbleOrder` (reordering is a setting of this Mac, not an edit).
     func move(_ note: NoteModel, to index: Int) {
+        move(note, to: index, among: bubbleOrder)
+    }
+
+    /// Puts `note` at `index` of `visible` (the notes of the group on screen, in order); the
+    /// notes of other groups keep their places around them.
+    func move(_ note: NoteModel, to index: Int, among visible: [NoteModel]) {
         var order = bubbleOrder
         guard let from = order.firstIndex(where: { $0.id == note.id }) else { return }
-        order.insert(order.remove(at: from), at: min(max(index, 0), order.count))
+        order.remove(at: from)
+        let others = visible.filter { $0.id != note.id }
+        let clamped = min(max(index, 0), others.count)
+        let position: Int
+        if clamped < others.count, let next = order.firstIndex(where: { $0.id == others[clamped].id }) {
+            position = next
+        } else if let last = others.last, let previous = order.firstIndex(where: { $0.id == last.id }) {
+            position = previous + 1
+        } else {
+            position = order.count
+        }
+        order.insert(note, at: position)
         var changed = false
         for (position, item) in order.enumerated() where item.sortIndex != Double(position) {
             item.sortIndex = Double(position)

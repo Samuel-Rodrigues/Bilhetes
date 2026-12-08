@@ -55,6 +55,8 @@ final class BubbleSettings {
     static let keepOnTopKey = "keepOnTop"
     static let minimizedKey = "groupMinimized"
     static let globalShortcutsKey = "globalShortcuts"
+    static let visibleGroupKey = "visibleGroup"
+    static let localGroupsKey = "localGroups"
 
     @ObservationIgnored private let defaults: UserDefaults
     /// Called after any change (set by `NoteWindowManager` to move the bubbles).
@@ -86,6 +88,27 @@ final class BubbleSettings {
             guard globalShortcuts != oldValue else { return }
             defaults.set(globalShortcuts, forKey: Self.globalShortcutsKey)
             onChange()
+        }
+    }
+
+    /// The notes group shown on this Mac; `nil` shows every note (the default).
+    var visibleGroup: String? {
+        didSet {
+            guard !NoteGroups.same(visibleGroup, oldValue) else { return }
+            if let visibleGroup {
+                defaults.set(visibleGroup, forKey: Self.visibleGroupKey)
+            } else {
+                defaults.removeObject(forKey: Self.visibleGroupKey)
+            }
+            onChange()
+        }
+    }
+
+    /// Groups created on this Mac that may have no note yet (the rest come from the notes).
+    var localGroups: [String] {
+        didSet {
+            guard localGroups != oldValue else { return }
+            defaults.set(localGroups, forKey: Self.localGroupsKey)
         }
     }
 
@@ -139,6 +162,8 @@ final class BubbleSettings {
         keepOnTop = defaults.bool(forKey: Self.keepOnTopKey)
         isMinimized = defaults.bool(forKey: Self.minimizedKey)
         globalShortcuts = defaults.object(forKey: Self.globalShortcutsKey) as? Bool ?? true
+        visibleGroup = defaults.string(forKey: Self.visibleGroupKey).flatMap(NoteGroups.cleaned)
+        localGroups = NoteGroups.sorted(defaults.stringArray(forKey: Self.localGroupsKey) ?? [])
         if defaults.object(forKey: Self.anchorXKey) != nil, defaults.object(forKey: Self.anchorYKey) != nil {
             anchor = CGPoint(x: defaults.double(forKey: Self.anchorXKey), y: defaults.double(forKey: Self.anchorYKey))
         }
