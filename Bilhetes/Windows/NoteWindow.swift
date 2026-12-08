@@ -2,7 +2,7 @@ import AppKit
 
 /// Frameless-looking note card: a titled window with a transparent, hidden title bar, so it
 /// keeps native resizing, rounded corners, shadow and window cycling (⌘`). Cards are placed
-/// by `NoteDock`: they cannot be moved, and only their height can be changed.
+/// by `NoteDock`: they cannot be moved, but they can be resized.
 final class NoteWindow: NSWindow {
 
     init(frame: CGRect) {
@@ -23,8 +23,8 @@ final class NoteWindow: NSWindow {
         isRestorable = false
         tabbingMode = .disallowed
         collectionBehavior = [.fullScreenNone]
-        minSize = NSSize(width: ScreenPlacement.cardWidth, height: ScreenPlacement.cardMinHeight)
-        maxSize = NSSize(width: ScreenPlacement.cardWidth, height: .greatestFiniteMagnitude)
+        minSize = ScreenPlacement.cardMinSize
+        maxSize = NSSize(width: ScreenPlacement.cardMaxWidth, height: .greatestFiniteMagnitude)
         setFrame(frame, display: false)
     }
 

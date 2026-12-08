@@ -16,11 +16,16 @@ import Testing
     let d: CGFloat = 52
     let m = ScreenPlacement.bubbleMargin
     let gap = ScreenPlacement.bubbleSpacing
-    let w = ScreenPlacement.cardWidth
+    let w = ScreenPlacement.defaultCardSize.width
     let cardsX = ScreenPlacement.bubbleMargin + 52 + ScreenPlacement.cardGap
 
+    /// Cards of the default width with these heights.
     func desk(_ bubbles: Int, _ heights: [CGFloat], _ corner: BubbleCorner, in screen: CGRect? = nil) -> ScreenPlacement.Desk {
-        ScreenPlacement.desk(bubbleCount: bubbles, cardHeights: heights, diameter: d, corner: corner, in: screen ?? main)
+        desk(bubbles, sizes: heights.map { CGSize(width: w, height: $0) }, corner, in: screen)
+    }
+
+    func desk(_ bubbles: Int, sizes: [CGSize], _ corner: BubbleCorner, in screen: CGRect? = nil) -> ScreenPlacement.Desk {
+        ScreenPlacement.desk(bubbleCount: bubbles, cardSizes: sizes, diameter: d, corner: corner, in: screen ?? main)
     }
 
     @Test func bubblesLineUpDownTheLeftEdgeAndCardsGoBesideThem() {
@@ -58,13 +63,39 @@ import Testing
 
     @Test func cardHeightsStayBetweenTheMinimumAndTheScreen() {
         let layout = desk(1, [10, 5000], .topLeft)
-        #expect(layout.cards[0].height == ScreenPlacement.cardMinHeight)
+        #expect(layout.cards[0].height == ScreenPlacement.cardMinSize.height)
         #expect(layout.cards[1].height == main.height - 2 * m)
+    }
+
+    @Test func eachCardKeepsItsOwnSizeAlignedOnTheBubbleSide() {
+        let left = desk(1, sizes: [CGSize(width: 400, height: 300), CGSize(width: 200, height: 150)], .topLeft)
+        #expect(left.cards.map(\.size) == [CGSize(width: 400, height: 300), CGSize(width: 200, height: 150)])
+        #expect(left.cards[0].minX == cardsX)
+        #expect(left.cards[1].minX == cardsX)
+
+        let right = desk(1, sizes: [CGSize(width: 400, height: 300), CGSize(width: 200, height: 150)], .topRight)
+        #expect(right.cards[0].maxX == main.maxX - cardsX)
+        #expect(right.cards[1].maxX == main.maxX - cardsX)
+    }
+
+    @Test func nextColumnStartsPastTheWidestCard() {
+        let sizes = [CGSize(width: 200, height: 400), CGSize(width: 450, height: 400), CGSize(width: 300, height: 400)]
+        let layout = desk(1, sizes: sizes, .topLeft)
+        #expect(layout.cards[2].minX == cardsX + 450 + gap)
+    }
+
+    @Test func savedSizesStayWithinLimits() {
+        #expect(ScreenPlacement.cardSize(.zero) == ScreenPlacement.defaultCardSize)
+        #expect(ScreenPlacement.cardSize(CGSize(width: 50, height: 50)) == ScreenPlacement.cardMinSize)
+        #expect(ScreenPlacement.cardSize(CGSize(width: 2000, height: 300)).width == ScreenPlacement.cardMaxWidth)
+        #expect(ScreenPlacement.cardSize(CGSize(width: 320, height: 410)) == CGSize(width: 320, height: 410))
     }
 
     @Test(arguments: BubbleCorner.allCases)
     func everythingStaysOnScreenWithoutOverlapping(corner: BubbleCorner) {
-        let layout = desk(30, [220, 300, 180, 400, 260, 220], corner)
+        let sizes = [CGSize(width: 240, height: 220), CGSize(width: 400, height: 300), CGSize(width: 180, height: 180),
+                     CGSize(width: 520, height: 400), CGSize(width: 260, height: 260), CGSize(width: 300, height: 220)]
+        let layout = desk(30, sizes: sizes, corner)
         let all = layout.bubbles + layout.cards
         for (index, frame) in all.enumerated() {
             #expect(main.contains(frame))

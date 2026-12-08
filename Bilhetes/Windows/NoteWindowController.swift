@@ -26,12 +26,7 @@ final class NoteWindowController: NSWindowController, NSWindowDelegate, NSMenuIt
         self.dock = dock
         self.requestNewNote = requestNewNote
         self.onDelete = onDelete
-        let window = NoteWindow(frame: CGRect(
-            x: 0,
-            y: 0,
-            width: ScreenPlacement.cardWidth,
-            height: max(note.frame.height, ScreenPlacement.cardMinHeight)
-        ))
+        let window = NoteWindow(frame: CGRect(origin: .zero, size: ScreenPlacement.cardSize(note.frame.size)))
         super.init(window: window)
 
         window.delegate = self
@@ -183,12 +178,12 @@ final class NoteWindowController: NSWindowController, NSWindowDelegate, NSMenuIt
     /// While the card is resized, the cards after it follow; at the end it snaps into place.
     func windowDidResize(_ notification: Notification) {
         guard let window, window.inLiveResize, !isPlacing else { return }
-        saveHeight()
+        saveSize()
         dock.relayout(animated: false, skipping: note.id)
     }
 
     func windowDidEndLiveResize(_ notification: Notification) {
-        saveHeight()
+        saveSize()
         dock.relayout()
     }
 
@@ -245,10 +240,11 @@ final class NoteWindowController: NSWindowController, NSWindowDelegate, NSMenuIt
         Log.windows.debug("Note \(self.note.id, privacy: .public) pinned: \(self.note.isPinned)")
     }
 
-    /// Only the height is kept: the dock decides where the card goes.
-    private func saveHeight() {
+    /// Only the size is kept (on this Mac): the dock decides where the card goes. Closing and
+    /// opening the card, or quitting, brings it back at this size.
+    private func saveSize() {
         guard let window else { return }
-        store.setFrame(CGRect(x: 0, y: 0, width: ScreenPlacement.cardWidth, height: window.frame.height), of: note)
+        store.setFrame(CGRect(origin: .zero, size: window.frame.size), of: note)
     }
 
     private func updateTitle() {

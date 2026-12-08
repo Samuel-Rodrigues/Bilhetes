@@ -3,7 +3,7 @@ import AppKit
 /// Lays out every bubble and every open card in the corner chosen in the settings, on the
 /// main screen (the one with the menu bar): a column of bubbles (one per note, in
 /// `NoteStore.bubbleOrder`) and beside it a column of open cards (`NoteStore.openOrder`).
-/// Cards cannot be moved; only their height changes. Re-run `relayout` after anything that
+/// Cards cannot be moved; each keeps the size it was resized to. Re-run `relayout` after anything that
 /// adds, removes, opens, closes or resizes a note; what changes place slides there.
 final class NoteDock {
     let settings: BubbleSettings
@@ -47,7 +47,7 @@ final class NoteDock {
         let open = store.openOrder
         let desk = ScreenPlacement.desk(
             bubbleCount: bubbles.count,
-            cardHeights: open.map { $0.frame.height > 0 ? $0.frame.height : ScreenPlacement.defaultCardHeight },
+            cardSizes: open.map(\.frame.size),
             diameter: settings.size.diameter,
             corner: settings.corner,
             in: Screens.primary

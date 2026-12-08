@@ -156,6 +156,18 @@ import Testing
         #expect(try #require(folder.persistence.load().first).openedAt == date(10))
     }
 
+    @Test func cardSizeSurvivesClosingOpeningAndReloading() throws {
+        let folder = try TemporaryDirectory()
+        let store = folder.makeStore()
+        let note = store.createNote(frame: CGRect(x: 0, y: 0, width: 240, height: 220), now: date(0))
+        store.setFrame(CGRect(x: 0, y: 0, width: 410, height: 330), of: note)
+        store.setCollapsed(true, of: note, now: date(1))
+        store.setCollapsed(false, of: note, now: date(2))
+        #expect(note.frame.size == CGSize(width: 410, height: 330))
+        store.saveNow()
+        #expect(folder.makeStore().notes.first?.frame.size == CGSize(width: 410, height: 330))
+    }
+
     @Test func bubblesFollowCreationAndCardsFollowOpening() throws {
         let folder = try TemporaryDirectory()
         let store = folder.makeStore()

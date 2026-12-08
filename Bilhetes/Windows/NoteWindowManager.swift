@@ -39,12 +39,7 @@ final class NoteWindowManager {
     /// New note: its bubble goes at the end of the bubbles and its card below the open cards.
     /// `reference` is the note whose "+" was clicked (the place no longer depends on it).
     func newNote(after reference: NoteModel? = nil) {
-        let note = store.createNote(frame: CGRect(
-            x: 0,
-            y: 0,
-            width: ScreenPlacement.cardWidth,
-            height: ScreenPlacement.defaultCardHeight
-        ))
+        let note = store.createNote(frame: CGRect(origin: .zero, size: ScreenPlacement.defaultCardSize))
         NSApp.activate()
         controller(for: note).show(focus: true)
         dock.relayout()
@@ -121,7 +116,7 @@ final class NoteWindowManager {
             switch change {
             case .inserted(let note):
                 if note.deletedAt == nil {
-                    giveCardHeight(note)
+                    giveCardSize(note)
                     dock.relayout()
                     controller(for: note).show(focus: false, inFront: true)
                 }
@@ -129,7 +124,7 @@ final class NoteWindowManager {
                 if note.deletedAt != nil {
                     controllers.removeValue(forKey: note.id)?.closeWindow()
                 } else if wasInTrash {
-                    giveCardHeight(note)
+                    giveCardSize(note)
                     dock.relayout()
                     controller(for: note).show(focus: false, inFront: true)
                 } else {
@@ -142,11 +137,11 @@ final class NoteWindowManager {
         dock.relayout()
     }
 
-    /// Notes that arrive from another Mac have no card size here yet.
-    private func giveCardHeight(_ note: NoteModel) {
+    /// Notes that arrive from another Mac have no card size here yet (sizes stay on each Mac).
+    private func giveCardSize(_ note: NoteModel) {
         guard note.frame.height <= 0 else { return }
         store.setFrame(
-            CGRect(x: 0, y: 0, width: ScreenPlacement.cardWidth, height: ScreenPlacement.defaultCardHeight),
+            CGRect(origin: .zero, size: ScreenPlacement.defaultCardSize),
             of: note
         )
     }

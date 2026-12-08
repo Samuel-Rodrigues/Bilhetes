@@ -17,9 +17,18 @@ nonisolated enum ScreenPlacement {
     static let bubbleSpacing: CGFloat = 10
     /// Space between the bubble column and the card column.
     static let cardGap: CGFloat = 12
-    static let cardWidth: CGFloat = 240
-    static let cardMinHeight: CGFloat = 120
-    static let defaultCardHeight: CGFloat = 220
+    /// Size of a new card; each card keeps its own size after it is resized.
+    static let defaultCardSize = CGSize(width: 240, height: 220)
+    static let cardMinSize = CGSize(width: 180, height: 120)
+    static let cardMaxWidth: CGFloat = 640
+
+    /// A saved card size within the limits (`.zero` or missing parts take the default).
+    static func cardSize(_ saved: CGSize) -> CGSize {
+        CGSize(
+            width: saved.width > 0 ? min(max(saved.width, cardMinSize.width), cardMaxWidth) : defaultCardSize.width,
+            height: saved.height > 0 ? max(saved.height, cardMinSize.height) : defaultCardSize.height
+        )
+    }
 
     nonisolated struct Desk: Equatable {
         var bubbles: [CGRect]
@@ -29,11 +38,12 @@ nonisolated enum ScreenPlacement {
     /// Where every bubble and every open card goes. Bubbles line up from `corner` of `screen`
     /// (a visible frame, so the menu bar and the Dock are left alone): down from a top corner,
     /// up from a bottom one; a full column continues beside it, toward the middle. The open
-    /// cards line up the same way in a column beside the bubbles, in `cardHeights` order;
-    /// a card that does not fit starts a new column further in.
+    /// cards line up the same way in a column beside the bubbles, in `cardSizes` order, each
+    /// with its own size (aligned on the bubble side); a card that does not fit starts a new
+    /// column further in, past the widest card of the column before.
     static func desk(
         bubbleCount: Int,
-        cardHeights: [CGFloat],
+        cardSizes: [CGSize],
         diameter: CGFloat,
         corner: BubbleCorner,
         in screen: CGRect
@@ -66,20 +76,24 @@ nonisolated enum ScreenPlacement {
             ? bubbleMargin
             : bubbleMargin + CGFloat(bubbleColumns) * step - bubbleSpacing + cardGap
         var cards: [CGRect] = []
-        var column: CGFloat = 0
+        var columnStart = cardsStart
+        var columnWidth: CGFloat = 0
         var used: CGFloat = 0
-        for requested in cardHeights {
-            let height = min(max(requested, cardMinHeight), max(usableHeight, cardMinHeight))
+        for requested in cardSizes {
+            let size = cardSize(requested)
+            let height = min(size.height, max(usableHeight, cardMinSize.height))
             if used > 0, used + height > usableHeight {
-                column += 1
+                columnStart += columnWidth + bubbleSpacing
+                columnWidth = 0
                 used = 0
             }
             cards.append(CGRect(
-                x: x(offset: cardsStart + column * (cardWidth + bubbleSpacing), width: cardWidth),
+                x: x(offset: columnStart, width: size.width),
                 y: y(offset: used, height: height),
-                width: cardWidth,
+                width: size.width,
                 height: height
             ))
+            columnWidth = max(columnWidth, size.width)
             used += height + bubbleSpacing
         }
         return Desk(bubbles: bubbles, cards: cards)
