@@ -142,6 +142,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
         manager?.showTrash()
     }
 
+    @objc func showAsBubbles(_ sender: Any?) {
+        manager?.dock.settings.style = .bubbles
+    }
+
+    @objc func showAsMiniCards(_ sender: Any?) {
+        manager?.dock.settings.style = .miniCards
+    }
+
     @objc func toggleKeepOnTop(_ sender: Any?) {
         guard let settings = manager?.dock.settings else { return }
         settings.keepOnTop.toggle()
@@ -197,6 +205,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
             return sync != nil
         case #selector(toggleOpenAtLogin(_:)):
             menuItem.state = LoginItem.isEnabled ? .on : .off
+        case #selector(showAsBubbles(_:)):
+            menuItem.state = manager?.dock.settings.style == .bubbles ? .on : .off
+        case #selector(showAsMiniCards(_:)):
+            menuItem.state = manager?.dock.settings.style == .miniCards ? .on : .off
         case #selector(toggleKeepOnTop(_:)):
             menuItem.state = manager?.dock.settings.keepOnTop == true ? .on : .off
         case #selector(toggleMinimized(_:)):

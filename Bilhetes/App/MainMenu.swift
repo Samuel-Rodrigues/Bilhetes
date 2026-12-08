@@ -14,6 +14,7 @@ enum MainMenu {
         main.addItem(submenu(fileMenu(), title: "Arquivo"))
         main.addItem(submenu(editMenu(), title: "Editar"))
         main.addItem(submenu(formatMenu(), title: "Formatar"))
+        main.addItem(submenu(viewMenu(), title: "Visualizar"))
         main.addItem(submenu(noteMenu(), title: "Nota"))
         main.addItem(submenu(windowMenu(), title: windowMenuTitle))
         return main
@@ -74,6 +75,14 @@ enum MainMenu {
         menu.addItem(item("Colar", #selector(NSText.paste(_:)), key: "v"))
         menu.addItem(item("Apagar", #selector(NSText.delete(_:))))
         menu.addItem(item("Selecionar Tudo", #selector(NSText.selectAll(_:)), key: "a"))
+        return menu
+    }
+
+    /// Like Finder's View menu: how the notes show in the column.
+    private static func viewMenu() -> NSMenu {
+        let menu = NSMenu(title: "Visualizar")
+        menu.addItem(item("Como Bolinhas", #selector(AppDelegate.showAsBubbles(_:)), key: "1"))
+        menu.addItem(item("Como Mini Cards", #selector(AppDelegate.showAsMiniCards(_:)), key: "2"))
         return menu
     }
 

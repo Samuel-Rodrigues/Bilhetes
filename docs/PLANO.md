@@ -58,7 +58,7 @@ App nativo para macOS de notas adesivas: cada nota é uma janelinha flutuante na
 - **Ajustes:** formulário agrupado como os Ajustes do Sistema (Posição, Bolinhas, Manter por cima).
 
 ### Bolinhas ou mini cards (decisão de 08/12/2026)
-- Ajuste por Mac (`BubbleSettings.style`): **Bolinhas** (padrão) ou **Mini cards**, em Ajustes › Notas na coluna › Estilo, no botão direito da barra/bolinha (Estilo ▸) e num botão de duas posições logo abaixo do + (cápsula de vidro com ● e ▬; a opção atual em azul; um clique troca; arrastar move o grupo).
+- Ajuste por Mac (`BubbleSettings.style`): **Bolinhas** (padrão) ou **Mini cards**, em Ajustes › Notas na coluna › Estilo, no botão direito da barra/bolinha (Estilo ▸) nos dois botões de visualização da barra, à esquerda da lupa, como os do Finder (grade = bolinhas, lista = mini cards; o atual numa pílula branca) e no menu Visualizar (Como Bolinhas ⌘1, Como Mini Cards ⌘2). (Um botão abaixo do + foi testado e trocado por este, mais limpo.)
 - Mini card: retângulo arredondado (raio 12) da altura de uma bolinha e largura 176/200/224 pt (Pequeno/Médio/Grande), com título em negrito e uma linha de resumo. Aberto: no tom pastel da nota com faixa de 5 pt na cor dela à esquerda (combina com o card aberto ao lado); fechado: claro com um ponto na cor. Sem pílula de resumo ao passar o mouse. O + vira "+ Nova nota".
 - Sempre claro também sobre janelas escuras: o vidro fica fixo no visual claro e tem uma base branca translúcida por baixo do que é desenhado (antes ficava escuro sobre fundo escuro, com texto escuro).
 
