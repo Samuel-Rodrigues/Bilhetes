@@ -47,12 +47,13 @@ import Testing
         #expect(layout.cards[0].maxX == main.maxX - cardsX)
     }
 
-    @Test func bottomCornerStacksUpward() {
+    @Test func bottomCornerKeepsTheTopDownOrderAboveTheBottomEdge() {
         let layout = desk(2, [200, 150], .bottomLeft)
-        #expect(layout.bubbles[0].minY == main.minY + m)
-        #expect(layout.bubbles[1].minY == main.minY + m + d + gap)
-        #expect(layout.cards[0].minY == main.minY + m)
-        #expect(layout.cards[1].minY == main.minY + m + 200 + gap)
+        // Same order as from the top: first bubble highest, cards going down...
+        #expect(layout.bubbles[0].minY > layout.bubbles[1].minY)
+        #expect(layout.cards[0].minY > layout.cards[1].minY)
+        // ...and the lowest thing sits on the bottom margin.
+        #expect(min(layout.bubbles[1].minY, layout.cards[1].minY) == main.minY + m)
     }
 
     @Test func cardsThatDoNotFitStartANewColumnFurtherIn() {
@@ -176,8 +177,8 @@ import Testing
         #expect(layout.cards[0] == CGRect(x: 400 + d + ScreenPlacement.cardGap, y: 500, width: 240, height: 200))
     }
 
-    @Test func cardsBelowTheAnchorUseOnlyTheRoomLeft() {
-        // Anchor low on the screen, growing down: a tall card is cut to the room left.
+    @Test func tallCardLowOnTheScreenLiftsTheGroup() {
+        // Anchor low on the screen: the group moves up so the tall card ends on the bottom margin.
         let layout = ScreenPlacement.desk(
             bubbleCount: 1, cardSizes: [CGSize(width: 240, height: 600)],
             diameter: d, corner: .topLeft, anchor: CGPoint(x: 400, y: 300), in: main
@@ -192,11 +193,32 @@ import Testing
         #expect(dropped.anchor == CGPoint(x: 300, y: 552))
     }
 
-    @Test func groupInTheRightHalfGrowsLeftAndInTheBottomHalfGrowsUp() {
+    @Test func groupInTheRightHalfGrowsLeftAndAlwaysDown() {
         let bubble = CGRect(x: 1000, y: 200, width: d, height: d)
         let dropped = ScreenPlacement.droppedGroup(firstBubble: bubble, in: main)
-        #expect(dropped.corner == .bottomRight)
-        #expect(dropped.anchor == CGPoint(x: 1000 + d, y: 200))
+        #expect(dropped.corner == .topRight)
+        #expect(dropped.anchor == CGPoint(x: 1000 + d, y: 200 + d))
+    }
+
+    @Test func groupDroppedLowMovesUpJustEnoughToFit() {
+        let anchor = CGPoint(x: 400, y: 200) // only 188 pt of room below
+        let layout = ScreenPlacement.desk(
+            bubbleCount: 3, cardSizes: [CGSize(width: 240, height: 300)],
+            diameter: d, corner: .topLeft, anchor: anchor, bar: ScreenPlacement.groupBarSize, in: main
+        )
+        let bar = try! #require(layout.bar)
+        #expect(layout.lowestY(below: main.maxY) == main.minY + m)
+        #expect(bar.maxY == main.minY + m + ScreenPlacement.groupBarSize.height + gap + 300)
+        #expect(layout.cards[0].maxY < bar.minY) // the card is still below the bar
+    }
+
+    @Test func groupWithRoomBelowStaysWhereItWasDropped() {
+        let anchor = CGPoint(x: 400, y: 700)
+        let layout = ScreenPlacement.desk(
+            bubbleCount: 2, cardSizes: [], diameter: d, corner: .topLeft, anchor: anchor,
+            bar: ScreenPlacement.groupBarSize, in: main
+        )
+        #expect(layout.bar?.maxY == 700)
     }
 
     @Test func groupDroppedNearAnEdgeSticksToIt() {
