@@ -380,6 +380,20 @@ import Testing
         #expect(BubbleSettings(defaults: defaults).anchor == nil)
     }
 
+    @Test func keepOnTopAndMinimizedAreKeptAndAnnounced() {
+        let defaults = UserDefaults(suiteName: "BilhetesTests-\(UUID().uuidString)")!
+        let settings = BubbleSettings(defaults: defaults)
+        #expect(!settings.keepOnTop && !settings.isMinimized)
+        var changes = 0
+        settings.onChange = { changes += 1 }
+        settings.keepOnTop = true
+        settings.isMinimized = true
+        settings.isMinimized = true // same value: no change
+        #expect(changes == 2)
+        let reloaded = BubbleSettings(defaults: defaults)
+        #expect(reloaded.keepOnTop && reloaded.isMinimized)
+    }
+
     @Test func unknownSavedValuesFallBackToTheDefaults() {
         let defaults = UserDefaults(suiteName: "BilhetesTests-\(UUID().uuidString)")!
         defaults.set("middle", forKey: BubbleSettings.cornerKey)

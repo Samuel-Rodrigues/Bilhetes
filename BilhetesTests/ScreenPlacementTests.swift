@@ -112,6 +112,40 @@ import Testing
         #expect(layout.cards[0].minX == layout.bubbles[3].maxX + ScreenPlacement.cardGap)
     }
 
+    // MARK: Group bar
+
+    @Test func barTakesTheFirstRowAndPushesTheCardsPastIt() {
+        let bar = ScreenPlacement.groupBarSize
+        let layout = ScreenPlacement.desk(
+            bubbleCount: 2, cardSizes: [CGSize(width: 240, height: 200)],
+            diameter: d, corner: .topLeft, bar: bar, in: main
+        )
+        #expect(layout.bar == CGRect(x: m, y: main.maxY - m - bar.height, width: bar.width, height: bar.height))
+        #expect(layout.bubbles[0].maxY == main.maxY - m - bar.height - gap)
+        #expect(layout.cards[0].maxY == main.maxY - m) // cards start level with the bar
+        #expect(layout.cards[0].minX == m + max(d, bar.width) + ScreenPlacement.cardGap)
+    }
+
+    @Test(arguments: BubbleCorner.allCases)
+    func barStaysOnTheAnchorSideWithoutOverlapping(corner: BubbleCorner) {
+        let layout = ScreenPlacement.desk(
+            bubbleCount: 12, cardSizes: [CGSize(width: 240, height: 300), CGSize(width: 300, height: 400)],
+            diameter: d, corner: corner, bar: ScreenPlacement.groupBarSize, in: main
+        )
+        let bar = try! #require(layout.bar)
+        #expect(main.contains(bar))
+        for frame in layout.bubbles + layout.cards {
+            #expect(!frame.intersects(bar))
+        }
+    }
+
+    @Test func minimizedGroupIsOneBubbleAtTheAnchor() {
+        let corner = ScreenPlacement.minimizedBubble(diameter: d, corner: .bottomRight, anchor: nil, in: main)
+        #expect(corner == CGRect(x: main.maxX - m - d, y: main.minY + m, width: d, height: d))
+        let moved = ScreenPlacement.minimizedBubble(diameter: d, corner: .topLeft, anchor: CGPoint(x: 400, y: 600), in: main)
+        #expect(moved == CGRect(x: 400, y: 600 - d, width: d, height: d))
+    }
+
     // MARK: Moving the group
 
     @Test func groupDraggedElsewhereGrowsFromItsAnchor() {

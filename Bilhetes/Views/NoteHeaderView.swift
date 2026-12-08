@@ -1,7 +1,7 @@
 import SwiftUI
 
-/// Top strip of a note. Dragging it moves the window; the controls appear while the
-/// pointer is over the note. A pinned note always shows its pin.
+/// Top strip of a card; the controls appear while the pointer is over it. (Keeping the app
+/// on top is for the whole group, in the group bar.)
 struct NoteHeaderView: View {
     let note: NoteModel
     let actions: NoteActions
@@ -15,14 +15,6 @@ struct NoteHeaderView: View {
         ZStack {
             WindowDragArea()
             HStack(spacing: 2) {
-                HeaderButton(
-                    systemImage: note.isPinned ? "pin.fill" : "pin",
-                    help: note.isPinned ? "Deixar de manter por cima" : "Manter por cima das outras janelas",
-                    action: actions.togglePin
-                )
-                .opacity(showsControls ? 1 : (note.isPinned ? 0.55 : 0))
-                .allowsHitTesting(showsControls)
-
                 Spacer(minLength: 0)
 
                 Group {

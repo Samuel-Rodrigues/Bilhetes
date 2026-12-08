@@ -130,6 +130,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
         manager?.showTrash()
     }
 
+    @objc func toggleKeepOnTop(_ sender: Any?) {
+        guard let settings = manager?.dock.settings else { return }
+        settings.keepOnTop.toggle()
+    }
+
+    @objc func toggleMinimized(_ sender: Any?) {
+        guard let settings = manager?.dock.settings else { return }
+        settings.isMinimized.toggle()
+    }
+
     @objc func showSettings(_ sender: Any?) {
         manager?.showSettings()
     }
@@ -160,6 +170,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
             return sync != nil
         case #selector(toggleOpenAtLogin(_:)):
             menuItem.state = LoginItem.isEnabled ? .on : .off
+        case #selector(toggleKeepOnTop(_:)):
+            menuItem.state = manager?.dock.settings.keepOnTop == true ? .on : .off
+        case #selector(toggleMinimized(_:)):
+            menuItem.title = manager?.dock.settings.isMinimized == true ? "Mostrar Bilhetes" : "Minimizar Bilhetes"
         case #selector(undo(_:)):
             guard let undoManager = manager?.appUndoManager else { return false }
             menuItem.title = undoManager.undoMenuItemTitle

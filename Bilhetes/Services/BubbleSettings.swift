@@ -52,6 +52,8 @@ final class BubbleSettings {
     static let sizeKey = "bubbleSize"
     static let anchorXKey = "bubbleAnchorX"
     static let anchorYKey = "bubbleAnchorY"
+    static let keepOnTopKey = "keepOnTop"
+    static let minimizedKey = "groupMinimized"
 
     @ObservationIgnored private let defaults: UserDefaults
     /// Called after any change (set by `NoteWindowManager` to move the bubbles).
@@ -63,6 +65,25 @@ final class BubbleSettings {
             guard !isMoving, corner != oldValue || anchor != nil else { return }
             defaults.set(corner.rawValue, forKey: Self.cornerKey)
             setAnchor(nil)
+            onChange()
+        }
+    }
+
+    /// Every card and bubble above other apps' windows, on every Space (the whole app, not
+    /// one note).
+    var keepOnTop: Bool {
+        didSet {
+            guard keepOnTop != oldValue else { return }
+            defaults.set(keepOnTop, forKey: Self.keepOnTopKey)
+            onChange()
+        }
+    }
+
+    /// The whole group is shrunk into one bubble.
+    var isMinimized: Bool {
+        didSet {
+            guard isMinimized != oldValue else { return }
+            defaults.set(isMinimized, forKey: Self.minimizedKey)
             onChange()
         }
     }
@@ -105,6 +126,8 @@ final class BubbleSettings {
         self.defaults = defaults
         corner = defaults.string(forKey: Self.cornerKey).flatMap(BubbleCorner.init(rawValue:)) ?? .topLeft
         size = defaults.string(forKey: Self.sizeKey).flatMap(BubbleSize.init(rawValue:)) ?? .medium
+        keepOnTop = defaults.bool(forKey: Self.keepOnTopKey)
+        isMinimized = defaults.bool(forKey: Self.minimizedKey)
         if defaults.object(forKey: Self.anchorXKey) != nil, defaults.object(forKey: Self.anchorYKey) != nil {
             anchor = CGPoint(x: defaults.double(forKey: Self.anchorXKey), y: defaults.double(forKey: Self.anchorYKey))
         }

@@ -32,7 +32,6 @@ final class NoteWindowController: NSWindowController, NSWindowDelegate, NSMenuIt
         window.delegate = self
         let actions = NoteActions(
             documentChanged: { [weak self] in self?.documentDidChange($0) },
-            togglePin: { [weak self] in self?.togglePin(nil) },
             setColor: { [weak self] in self?.apply(color: $0) },
             newNote: { [weak self] in self?.newNoteBeside(nil) },
             collapse: { [weak self] in self?.collapseNote(nil) },
@@ -57,14 +56,14 @@ final class NoteWindowController: NSWindowController, NSWindowDelegate, NSMenuIt
         bubble.bubbleView.onReorderMoved = { [weak self] in self?.dock.reorderMove(to: $0) }
         bubble.bubbleView.onReorderEnded = { [weak self] in
             self?.dock.endReorder()
-            self?.applyPin()
+            self?.applyLevel()
         }
         bubble.bubbleView.makeMenu = { [weak self] in
             guard let self else { return nil }
             return dock.menu(for: note, toggle: { [weak self] in self?.toggleOpen() })
         }
         applyColor()
-        applyPin()
+        applyLevel()
         updateTitle()
     }
 
@@ -77,7 +76,7 @@ final class NoteWindowController: NSWindowController, NSWindowDelegate, NSMenuIt
     /// `inFront` puts them in front even while the app is in the background (notes arriving
     /// from another Mac), without taking focus from the app in use.
     func show(focus: Bool, inFront: Bool = false) {
-        guard let window else { return }
+        guard let window, !dock.settings.isMinimized else { return }
         let placement = dock.placement(for: note)
         if !bubble.isVisible {
             bubble.show(note: note, frame: placement.bubble, isOpen: !note.isCollapsed)
@@ -168,11 +167,6 @@ final class NoteWindowController: NSWindowController, NSWindowDelegate, NSMenuIt
         collapse()
     }
 
-    @objc func togglePin(_ sender: Any?) {
-        store.setPinned(!note.isPinned, of: note)
-        applyPin()
-    }
-
     /// Menu items carry the color's raw value in `representedObject`.
     @objc func setNoteColor(_ sender: Any?) {
         guard let raw = (sender as? NSMenuItem)?.representedObject as? String,
@@ -186,8 +180,6 @@ final class NoteWindowController: NSWindowController, NSWindowDelegate, NSMenuIt
 
     func validateMenuItem(_ menuItem: NSMenuItem) -> Bool {
         switch menuItem.action {
-        case #selector(togglePin(_:)):
-            menuItem.state = note.isPinned ? .on : .off
         case #selector(setNoteColor(_:)):
             menuItem.state = (menuItem.representedObject as? String) == note.color.rawValue ? .on : .off
         default:
@@ -234,7 +226,7 @@ final class NoteWindowController: NSWindowController, NSWindowDelegate, NSMenuIt
     /// reloads by itself when `remoteRevision` changes).
     func refreshFromModel() {
         applyColor()
-        applyPin()
+        applyLevel()
         updateTitle()
         bubble.bubbleView.update(note: note)
     }
@@ -249,18 +241,25 @@ final class NoteWindowController: NSWindowController, NSWindowDelegate, NSMenuIt
         window?.backgroundColor = note.color.background
     }
 
-    /// Pinned: above other windows, on every Space and over full-screen apps.
-    private func applyPin() {
+    /// "Manter por cima" (for the whole app): above other windows, on every Space and over
+    /// full-screen apps.
+    func applyLevel() {
         guard let window else { return }
-        window.level = note.isPinned ? .floating : .normal
-        window.collectionBehavior = note.isPinned
+        let onTop = dock.settings.keepOnTop
+        window.level = onTop ? .floating : .normal
+        window.collectionBehavior = onTop
             ? [.canJoinAllSpaces, .fullScreenAuxiliary]
             : [.managed, .fullScreenNone]
         bubble.level = window.level
-        bubble.collectionBehavior = note.isPinned
+        bubble.collectionBehavior = onTop
             ? [.canJoinAllSpaces, .fullScreenAuxiliary, .ignoresCycle]
             : [.managed, .fullScreenNone, .ignoresCycle]
-        Log.windows.debug("Note \(self.note.id, privacy: .public) pinned: \(self.note.isPinned)")
+    }
+
+    /// While the group is minimized, neither the bubble nor the card shows.
+    func hideForMinimizedGroup() {
+        bubble.orderOut(nil)
+        window?.orderOut(nil)
     }
 
     /// Only the size is kept (on this Mac): the dock decides where the card goes. Closing and

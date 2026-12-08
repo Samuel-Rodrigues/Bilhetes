@@ -89,12 +89,6 @@ enum MainMenu {
 
     private static func noteMenu() -> NSMenu {
         let menu = NSMenu(title: "Nota")
-        menu.addItem(item(
-            "Manter por Cima",
-            #selector(NoteWindowController.togglePin(_:)),
-            key: "p",
-            modifiers: [.command, .option]
-        ))
         let colors = NSMenu(title: "Cor")
         for color in NoteColor.allCases {
             let colorItem = item(color.displayName, #selector(NoteWindowController.setNoteColor(_:)))
@@ -118,6 +112,9 @@ enum MainMenu {
             modifiers: [.command, .option]
         ))
         menu.addItem(item("Abrir Todas", #selector(AppDelegate.expandAllNotes(_:))))
+        menu.addItem(.separator())
+        menu.addItem(item("Manter Bilhetes por Cima", #selector(AppDelegate.toggleKeepOnTop(_:)), key: "p", modifiers: [.command, .option]))
+        menu.addItem(item("Minimizar Bilhetes", #selector(AppDelegate.toggleMinimized(_:))))
         menu.addItem(.separator())
         menu.addItem(item("Trazer Todas para a Frente", #selector(AppDelegate.bringAllNotesToFront(_:))))
         menu.addItem(.separator())

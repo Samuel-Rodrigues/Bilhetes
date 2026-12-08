@@ -19,6 +19,8 @@ final class NoteWindowManager {
             self?.controllers[note.id]?.place(placement, animated: animated)
         }
         dock.showSettings = { [weak self] in self?.showSettings() }
+        dock.closeAllCards = { [weak self] in self?.collapseAll() }
+        dock.onSettingsChange = { [weak self] in self?.applyWindowState() }
         dock.groupWindows = { [weak self] in
             self?.controllers.values.flatMap(\.groupWindows) ?? []
         }
@@ -31,17 +33,21 @@ final class NoteWindowManager {
         }
     }
 
-    /// Shows every saved note: all the bubbles and the cards that were open.
+    /// Shows every saved note: all the bubbles and the cards that were open (or only the
+    /// minimized group's bubble, if it was left minimized).
     func openAll() {
+        isShowingNotes = !dock.settings.isMinimized
         for note in store.notes {
             controller(for: note).show(focus: false)
         }
+        dock.relayout(animated: false)
         Log.windows.info("Opened \(self.store.notes.count) note window(s)")
     }
 
     /// New note: its bubble goes at the end of the bubbles and its card below the open cards.
     /// `reference` is the note whose "+" was clicked (the place no longer depends on it).
     func newNote(after reference: NoteModel? = nil) {
+        showGroup()
         let note = store.createNote(frame: CGRect(origin: .zero, size: ScreenPlacement.defaultCardSize))
         NSApp.activate()
         controller(for: note).show(focus: true)
@@ -67,6 +73,7 @@ final class NoteWindowManager {
     }
 
     func bringAllToFront() {
+        showGroup()
         for note in store.notes {
             controllers[note.id]?.show(focus: false)
         }
@@ -92,6 +99,7 @@ final class NoteWindowManager {
     /// below the open ones, in front.
     func restore(_ note: NoteModel, undoManager: UndoManager? = nil) {
         guard store.restore(note) else { return }
+        showGroup()
         NSApp.activate()
         dock.relayout()
         controller(for: note).show(focus: true)
@@ -119,6 +127,7 @@ final class NoteWindowManager {
             switch change {
             case .inserted(let note):
                 if note.deletedAt == nil {
+                    showGroup()
                     giveCardSize(note)
                     dock.relayout()
                     controller(for: note).show(focus: false, inFront: true)
@@ -127,6 +136,7 @@ final class NoteWindowManager {
                 if note.deletedAt != nil {
                     controllers.removeValue(forKey: note.id)?.closeWindow()
                 } else if wasInTrash {
+                    showGroup()
                     giveCardSize(note)
                     dock.relayout()
                     controller(for: note).show(focus: false, inFront: true)
@@ -138,6 +148,36 @@ final class NoteWindowManager {
             }
         }
         dock.relayout()
+    }
+
+    // MARK: Whole app: minimized group, keep on top
+
+    /// Whether the bubbles and cards are on screen (not while the group is minimized).
+    private var isShowingNotes = true
+
+    /// Brings a minimized group back (a new or restored note must be seen).
+    private func showGroup() {
+        dock.settings.isMinimized = false
+    }
+
+    /// After a settings change: levels for "keep on top", and hiding or showing everything
+    /// when the group is minimized or brought back.
+    private func applyWindowState() {
+        for controller in controllers.values {
+            controller.applyLevel()
+        }
+        if dock.settings.isMinimized {
+            guard isShowingNotes else { return }
+            isShowingNotes = false
+            for controller in controllers.values {
+                controller.hideForMinimizedGroup()
+            }
+        } else if !isShowingNotes {
+            isShowingNotes = true
+            for note in store.bubbleOrder {
+                controllers[note.id]?.show(focus: false, inFront: true)
+            }
+        }
     }
 
     /// Notes that arrive from another Mac have no card size here yet (sizes stay on each Mac).

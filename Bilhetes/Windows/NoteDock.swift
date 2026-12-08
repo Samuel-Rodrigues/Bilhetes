@@ -7,14 +7,20 @@ import AppKit
 /// cannot be moved on their own; each keeps the size it was resized to. Re-run `relayout`
 /// after anything that adds, removes, opens, closes or resizes a note; what changes place
 /// slides there. Holding a bubble still lifts it, and dragging it then reorders the notes
-/// (the open cards follow the order of their bubbles).
+/// (the open cards follow the order of their bubbles). The group bar (`GroupBarPanel`) sits
+/// first, at the anchor; while the group is minimized it is the only thing on screen.
 final class NoteDock {
     let settings: BubbleSettings
     private let store: NoteStore
+    let bar = GroupBarPanel()
 
     /// Moves one note's bubble and, when open, its card (set by `NoteWindowManager`).
     var place: (NoteModel, _ placement: Placement, _ animated: Bool) -> Void = { _, _, _ in }
     var showSettings: () -> Void = {}
+    /// The bar's red button (set by `NoteWindowManager`).
+    var closeAllCards: () -> Void = {}
+    /// Called before the relayout that follows a settings change (levels, minimizing).
+    var onSettingsChange: () -> Void = {}
     /// Every bubble and every open card (set by `NoteWindowManager`), moved together while dragging.
     var groupWindows: () -> [NSWindow] = { [] }
     private var dragStart: [(window: NSWindow, origin: CGPoint)] = []
@@ -30,7 +36,19 @@ final class NoteDock {
     init(store: NoteStore, settings: BubbleSettings) {
         self.store = store
         self.settings = settings
-        settings.onChange = { [weak self] in self?.relayout() }
+        settings.onChange = { [weak self] in
+            self?.onSettingsChange()
+            self?.relayout()
+        }
+        let view = bar.barView
+        view.onCloseAll = { [weak self] in self?.closeAllCards() }
+        view.onMinimize = { [weak self] in self?.settings.isMinimized = true }
+        view.onRestore = { [weak self] in self?.settings.isMinimized = false }
+        view.onToggleKeepOnTop = { [weak self] in self?.settings.keepOnTop.toggle() }
+        view.onDragBegan = { [weak self] in self?.beginGroupDrag() }
+        view.onDragged = { [weak self] in self?.dragGroup(by: $0) }
+        view.onDragEnded = { [weak self] in self?.endGroupDrag(by: $0) }
+        view.makeMenu = { [weak self] in self?.menu(for: nil, toggle: nil) }
     }
 
     /// Where `note`'s bubble and card go right now.
@@ -47,6 +65,7 @@ final class NoteDock {
         skipping skipped: UUID? = nil,
         skippingBubble: UUID? = nil
     ) {
+        placeBar(animated: animated)
         let all = placements(order: order)
         for note in store.notes {
             guard var placement = all[note.id] else { continue }
@@ -58,6 +77,29 @@ final class NoteDock {
             }
             place(note, placement, animated)
         }
+    }
+
+    /// The bar at the anchor, or the single bubble of a minimized group.
+    private func placeBar(animated: Bool) {
+        bar.place(
+            at: barFrame,
+            minimized: settings.isMinimized,
+            noteCount: store.notes.count,
+            keepOnTop: settings.keepOnTop,
+            animated: animated
+        )
+    }
+
+    private var barFrame: CGRect {
+        if settings.isMinimized {
+            return ScreenPlacement.minimizedBubble(
+                diameter: settings.size.diameter,
+                corner: settings.corner,
+                anchor: settings.anchor,
+                in: screen
+            )
+        }
+        return layout(order: store.bubbleOrder).desk.bar ?? .zero
     }
 
     // MARK: Reordering
@@ -111,7 +153,7 @@ final class NoteDock {
     // MARK: Dragging the group
 
     func beginGroupDrag() {
-        dragStart = groupWindows().map { ($0, $0.frame.origin) }
+        dragStart = ([bar] + (settings.isMinimized ? [] : groupWindows())).map { ($0, $0.frame.origin) }
     }
 
     /// Moves everything by how far the pointer went since the drag began.
@@ -126,8 +168,8 @@ final class NoteDock {
     /// that corner.
     func endGroupDrag(by delta: CGVector) {
         dragStart = []
-        guard let first = store.bubbleOrder.first else { return }
-        let moved = placement(for: first).bubble.offsetBy(dx: delta.dx, dy: delta.dy)
+        // The bar (or the minimized bubble) is what sits at the anchor.
+        let moved = barFrame.offsetBy(dx: delta.dx, dy: delta.dy)
         let target = Screens.visibleFrame(for: moved)
         let dropped = ScreenPlacement.droppedGroup(firstBubble: moved, in: target)
         if target == Screens.primary, dropped.anchor == ScreenPlacement.cornerAnchor(dropped.corner, in: target) {
@@ -146,6 +188,7 @@ final class NoteDock {
             diameter: settings.size.diameter,
             corner: settings.corner,
             anchor: settings.anchor,
+            bar: ScreenPlacement.groupBarSize,
             in: screen
         )
         return (order, open, desk)
@@ -163,10 +206,16 @@ final class NoteDock {
         return result
     }
 
-    /// Right-click menu of a bubble.
-    func menu(for note: NoteModel, toggle: @escaping () -> Void) -> NSMenu {
+    /// Right-click menu of a bubble (with `note`) or of the group bar (without).
+    func menu(for note: NoteModel?, toggle: (() -> Void)?) -> NSMenu {
         let menu = NSMenu()
-        menu.addItem(actionMenuItem(note.isCollapsed ? "Abrir Nota" : "Fechar Nota", handler: toggle))
+        if let note, let toggle {
+            menu.addItem(actionMenuItem(note.isCollapsed ? "Abrir Nota" : "Fechar Nota", handler: toggle))
+            menu.addItem(.separator())
+        }
+        menu.addItem(actionMenuItem("Manter Bilhetes por Cima", checked: settings.keepOnTop) { [weak self] in
+            self?.settings.keepOnTop.toggle()
+        })
         menu.addItem(.separator())
 
         let corners = NSMenu()

@@ -33,7 +33,12 @@ nonisolated enum ScreenPlacement {
     nonisolated struct Desk: Equatable {
         var bubbles: [CGRect]
         var cards: [CGRect]
+        /// The group bar, first at the anchor (`nil` without one).
+        var bar: CGRect?
     }
+
+    /// Size of the group bar (close, minimize, keep on top).
+    static let groupBarSize = CGSize(width: 66, height: 24)
 
     /// Where every bubble and every open card goes. Bubbles line up from `anchor` (the outer
     /// corner of the first bubble; by default `corner` of `screen`, a visible frame, so the
@@ -49,13 +54,18 @@ nonisolated enum ScreenPlacement {
         diameter: CGFloat,
         corner: BubbleCorner,
         anchor requestedAnchor: CGPoint? = nil,
+        bar: CGSize = .zero,
         in screen: CGRect
     ) -> Desk {
         let anchor = clampedAnchor(requestedAnchor ?? cornerAnchor(corner, in: screen), in: screen)
-        let usableHeight = max(
+        let totalHeight = max(
             corner.isTop ? anchor.y - screen.minY - bubbleMargin : screen.maxY - bubbleMargin - anchor.y,
             0
         )
+        let hasBar = bar.width > 0 && bar.height > 0
+        // The bar takes the first row; the bubbles start below it (above, from a bottom corner).
+        let barRow = hasBar ? bar.height + bubbleSpacing : 0
+        let usableHeight = max(totalHeight - barRow, 0)
         let step = diameter + bubbleSpacing
         let perColumn = max(1, Int((usableHeight + bubbleSpacing) / step))
         let bubbleCount = max(bubbleCount, 0)
@@ -72,24 +82,24 @@ nonisolated enum ScreenPlacement {
             let row = CGFloat(index % perColumn)
             return CGRect(
                 x: x(offset: column * step, width: diameter),
-                y: y(offset: row * step, height: diameter),
+                y: y(offset: barRow + row * step, height: diameter),
                 width: diameter,
                 height: diameter
             )
         }
 
         let bubbleColumns = (bubbleCount + perColumn - 1) / perColumn
-        let cardsStart = bubbleColumns == 0
-            ? 0
-            : CGFloat(bubbleColumns) * step - bubbleSpacing + cardGap
+        let columnsWidth = bubbleColumns == 0 ? 0 : CGFloat(bubbleColumns) * step - bubbleSpacing
+        let leading = max(columnsWidth, hasBar ? bar.width : 0)
+        let cardsStart = leading == 0 ? 0 : leading + cardGap
         var cards: [CGRect] = []
         var columnStart = cardsStart
         var columnWidth: CGFloat = 0
         var used: CGFloat = 0
         for requested in cardSizes {
             let size = cardSize(requested)
-            let height = min(size.height, max(usableHeight, cardMinSize.height))
-            if used > 0, used + height > usableHeight {
+            let height = min(size.height, max(totalHeight, cardMinSize.height))
+            if used > 0, used + height > totalHeight {
                 columnStart += columnWidth + bubbleSpacing
                 columnWidth = 0
                 used = 0
@@ -103,7 +113,21 @@ nonisolated enum ScreenPlacement {
             columnWidth = max(columnWidth, size.width)
             used += height + bubbleSpacing
         }
-        return Desk(bubbles: bubbles, cards: cards)
+        let barFrame = hasBar
+            ? CGRect(x: x(offset: 0, width: bar.width), y: y(offset: 0, height: bar.height), width: bar.width, height: bar.height)
+            : nil
+        return Desk(bubbles: bubbles, cards: cards, bar: barFrame)
+    }
+
+    /// The single bubble a minimized group shrinks into, at the anchor.
+    static func minimizedBubble(diameter: CGFloat, corner: BubbleCorner, anchor requestedAnchor: CGPoint?, in screen: CGRect) -> CGRect {
+        let anchor = clampedAnchor(requestedAnchor ?? cornerAnchor(corner, in: screen), in: screen)
+        return CGRect(
+            x: corner.isLeft ? anchor.x : anchor.x - diameter,
+            y: corner.isTop ? anchor.y - diameter : anchor.y,
+            width: diameter,
+            height: diameter
+        )
     }
 
     // MARK: Moving the group

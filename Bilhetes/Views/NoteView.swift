@@ -3,7 +3,6 @@ import SwiftUI
 /// What the note's controls ask the window controller to do.
 struct NoteActions {
     var documentChanged: (NoteDocument) -> Void
-    var togglePin: () -> Void
     var setColor: (NoteColor) -> Void
     var newNote: () -> Void
     var collapse: () -> Void

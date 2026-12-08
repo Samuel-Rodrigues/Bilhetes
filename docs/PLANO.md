@@ -9,7 +9,7 @@ App nativo para macOS de notas adesivas: cada nota é uma janelinha flutuante na
 | Tema | Decisão |
 |---|---|
 | Tipo | Janelas flutuantes próprias (`NSWindow` com barra de título oculta), não WidgetKit: widget nativo não aceita digitação. |
-| Camada | Por nota: com alfinete = sempre por cima (`.floating`); sem alfinete = janela normal. |
+| Camada | Para o app inteiro (decisão de 08/12/2026): "Manter Bilhetes por Cima" põe todos os cards e bolinhas em `.floating`; sem isso, janelas normais. |
 | Minimizar | A nota vira uma **bolinha flutuante** com a cor dela, que pode ser arrastada; clique expande de volta. |
 | V1 | Cores por nota e formatação básica (negrito, itálico, lista com marcador, checklist). |
 | Fora da V1 | Ícone na barra de menus, atalho global, sincronização via iCloud. |
@@ -27,7 +27,7 @@ App nativo para macOS de notas adesivas: cada nota é uma janelinha flutuante na
 
 ### Nota expandida
 - Janela sem moldura, cantos arredondados, sombra leve, fundo na cor da nota. Desde 08/12/2026 é um card fixo (ver "Bolinhas e cards").
-- A faixa do topo mostra os controles só com o mouse em cima: **alfinete** (à esquerda; numa nota fixada fica sempre visível, esmaecido), **cor** (popover com as 7 cores), **fechar** (fica só a bolinha), **+** (nova nota ao lado) e **excluir**. Os botões funcionam no primeiro clique, mesmo com a nota em segundo plano.
+- A faixa do topo mostra os controles só com o mouse em cima: **cor** (popover com as 7 cores), **fechar** (fica só a bolinha), **+** (nova nota ao lado) e **excluir**. Os botões funcionam no primeiro clique, mesmo com a nota em segundo plano.
 - Excluir manda a nota para a Lixeira, sem confirmação (ver "Lixeira").
 - Clicar na nota a ativa para digitar (painel que pode virar `key`), sem trazer as outras notas junto.
 
@@ -42,7 +42,8 @@ App nativo para macOS de notas adesivas: cada nota é uma janelinha flutuante na
 - Com o mouse parado (~0,15 s) numa bolinha **fechada**, ela cresce para o meio da tela e vira uma pílula com o título e um resumo (linhas seguintes separadas por " · "). Nas abertas não, o card já está à vista.
 - Botão direito na bolinha: Abrir/Fechar Nota, Posição das Bolinhas (4 cantos), Tamanho das Bolinhas, Ajustes….
 - **Ajustes… (⌘,):** desenho da tela em que se clica no canto, e o tamanho. Vale na hora, com animação. Canto e tamanho ficam em `UserDefaults` deste Mac e não sincronizam.
-- O alfinete continua por nota (card e bolinha por cima de tudo). A bolinha não ativa o app e não entra no ⌘` nem no menu Janela.
+- **Barra do grupo (decisão de 08/12/2026):** cápsula 66×24 pt no início da coluna (no `anchor`), antes das bolinhas; os cards começam na altura dela. Vermelho: fecha todos os cards. Amarelo: minimiza o grupo, que vira uma bolinha só no `anchor`, com o número de notas; clique nela traz tudo de volta como estava (criar, restaurar ou receber uma nota nova também traz). Alfinete: "Manter Bilhetes por Cima" para o app inteiro (substitui o alfinete por nota; o campo `isPinned` continua no iCloud, sem uso). Com o mouse em cima, ✕ e − aparecem nos botões como no Mac. Arrastar a barra move o grupo; botão direito mostra o menu de posição, tamanho e Ajustes. Minimizado e "por cima" ficam em `UserDefaults` deste Mac.
+- A bolinha não ativa o app e não entra no ⌘` nem no menu Janela.
 - Se um monitor for conectado, desconectado ou reorganizado, tudo se realinha na tela principal.
 
 ### Lixeira (decisões de 05/12/2026)
@@ -63,7 +64,7 @@ Amarelo (padrão), laranja, rosa, roxo, azul, verde, cinza, cada uma com variant
 
 ### Menu principal
 - **Arquivo:** Nova nota (⌘N), Mover para a Lixeira (⇧⌘⌫; ⌘⌫ fica com o texto, onde apaga até o início da linha).
-- **Nota:** Manter por Cima (⌥⌘P), Cor ▸ (com a cor atual marcada).
+- **Nota:** Cor ▸ (com a cor atual marcada). **Janela** também tem Manter Bilhetes por Cima (⌥⌘P) e Minimizar/Mostrar Bilhetes.
 - **Formatar:** Negrito (⌘B), Itálico (⌘I), Lista com Marcadores (⇧⌘7), Checklist (⇧⌘L), Marcar Item (⇧⌘U).
 - **Janela:** Fechar Nota (⌘M), Fechar Todas (⌥⌘M), Abrir Todas, Trazer Todas para a Frente (notas e bolinhas), Lixeira (⌥⌘⌫), e a lista das notas expandidas pela primeira linha (do AppKit). Escolher nessa lista uma nota que acabou de ser recolhida a mostra expandida.
 - **App:** Abrir ao Iniciar Sessão (`SMAppService.mainApp`; só na cópia instalada em Aplicativos, senão explica como instalar).
@@ -71,14 +72,14 @@ Amarelo (padrão), laranja, rosa, roxo, azul, verde, cinza, cada uma com variant
 
 ### Telas e Spaces
 - A posição é salva junto com a tela em que a nota está. Se aquela tela não existir mais ao abrir, a nota vai para a tela principal, dentro da área visível.
-- Nota fixada aparece em todas as mesas (Spaces); nota solta fica na mesa onde está (ver questões em aberto).
+- Com "Manter Bilhetes por Cima", tudo aparece em todas as mesas (Spaces); sem isso, fica na mesa onde está.
 
 ## Sincronização entre Macs via CloudKit (decisões de 07/12/2026)
 
 O usuário escolheu CloudKit (opção 2) em vez de uma pasta no iCloud Drive. Sem login no app: vale a conta do iCloud conectada em cada Mac (mesmo Apple ID e iCloud ligado nos dois).
 
 - **Assinatura:** o app deixa de ser assinado só localmente e passa a usar o time pago individual `UD9LSJAYDC` (Apple Development, assinatura automática), com o container `iCloud.com.samuelrodrigues.Bilhetes` e push. O Xcode registrou este Mac no time e criou App ID, container (permanente) e perfil, com autorização do usuário. Cada Mac que for rodar o app precisa estar registrado no time; isso acontece ao compilar nele com `scripts/instalar.sh`. Ambiente do CloudKit: Development (os dois Macs usam builds de desenvolvimento).
-- **O que sincroniza:** texto e formatação, cor, alfinete, Lixeira (apagar, recuperar, apagar de vez, esvaziar).
+- **O que sincroniza:** texto e formatação, cor, Lixeira (apagar, recuperar, apagar de vez, esvaziar).
 - **O que fica em cada Mac:** altura do card, card aberto/fechado e sua ordem, canto e tamanho das bolinhas (as telas são diferentes). Nota nova vinda do outro Mac ganha bolinha e abre o card no fim da pilha.
 - **Conflito** (mesma nota editada nos dois Macs antes de sincronizar): fica a versão editada por último; a outra, se o texto for diferente, vira uma nota na Lixeira, para nada se perder.
 - **Nota nova no outro Mac (07/12/2026):** o card sobe assim que é criado, mesmo vazio, e no outro Mac abre na frente das janelas mesmo com o Bilhetes em segundo plano (sem tirar o foco do app em uso).
