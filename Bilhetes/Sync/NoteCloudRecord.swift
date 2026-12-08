@@ -80,6 +80,8 @@ nonisolated struct CloudSyncFile: Codable {
     var zoneName: String
     var engineState: CKSyncEngine.State.Serialization?
     var systemFields: [String: Data]
+    /// `CloudSync.fieldsVersion` this Mac has read every note with (`nil`: before groups).
+    var fieldsVersion: Int?
 
     static func load(from url: URL) -> CloudSyncFile? {
         guard let data = try? Data(contentsOf: url) else { return nil }

@@ -72,6 +72,7 @@ enum SyncSetup {
             let sync = CloudSync(store: store, zoneName: zone, directory: persistence.directory)
             sync.start(automatic: false)
             await sync.syncNow()
+            await sync.backfillIfNeeded()
             // `-debugAppendLine <texto>` edits the first note like typing would.
             if let line = UserDefaults.standard.string(forKey: "debugAppendLine"), let note = store.notes.first {
                 store.setText(note.text + "\n" + line, of: note)

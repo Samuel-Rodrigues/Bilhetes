@@ -30,6 +30,13 @@ final class CloudSync: CKSyncEngineDelegate {
     private let stateURL: URL
     private var file: CloudSyncFile
     private var engine: CKSyncEngine?
+    private var database: CKDatabase?
+
+    /// Raise when a synced field is added. An older version that received a change skipped
+    /// the fields it did not know, and the engine will not fetch that change again; so the
+    /// first launch of a newer version reads every note once more (`backfillIfNeeded`).
+    /// 2: the note's group (08/12/2026).
+    static let fieldsVersion = 2
 
     /// Changes from other Macs, for the windows.
     var onRemoteChanges: ([RemoteChange]) -> Void = { _ in }
@@ -73,12 +80,16 @@ final class CloudSync: CKSyncEngineDelegate {
         configuration.automaticallySync = automatic
         let engine = CKSyncEngine(configuration)
         self.engine = engine
+        database = container.privateCloudDatabase
 
         if file.engineState == nil {
             // First run on this Mac (or after a reset): create the zone and send every note.
             Log.sync.info("First sync: sending \(self.store.allNotes.count) note(s)")
             engine.state.add(pendingDatabaseChanges: [.saveZone(CKRecordZone(zoneID: zoneID))])
             enqueueAllNotes()
+            // Everything is fetched from scratch anyway: no need to read the notes again.
+            file.fieldsVersion = Self.fieldsVersion
+            file.save(to: stateURL)
         }
         store.onSyncableChange = { [weak self] change in
             self?.enqueue(change)
@@ -86,6 +97,7 @@ final class CloudSync: CKSyncEngineDelegate {
         if automatic {
             Task {
                 await refreshAccountStatus()
+                await backfillIfNeeded()
                 onFirstSyncFinished()
                 onFirstSyncFinished = {}
             }
@@ -104,6 +116,36 @@ final class CloudSync: CKSyncEngineDelegate {
             Log.sync.error("Sync failed: \(error.localizedDescription, privacy: .public)")
             status = (error as? CKError)?.code == .notAuthenticated ? .noAccount : .failed(Self.describe(error))
         }
+    }
+
+    /// Reads every note in the zone once and applies it, for fields an older version of the
+    /// app skipped (see `fieldsVersion`). Tries again at the next launch if it fails.
+    func backfillIfNeeded() async {
+        guard (file.fieldsVersion ?? 1) < Self.fieldsVersion, let database else { return }
+        do {
+            var token: CKServerChangeToken?
+            var count = 0
+            var moreComing = true
+            while moreComing {
+                let changes = try await database.recordZoneChanges(inZoneWith: zoneID, since: token)
+                for result in changes.modificationResultsByID.values {
+                    if case .success(let modification) = result {
+                        apply(remote: modification.record)
+                        count += 1
+                    }
+                }
+                token = changes.changeToken
+                moreComing = changes.moreComing
+            }
+            Log.sync.info("Read all \(count) note(s) again for fields of version \(Self.fieldsVersion)")
+        } catch let error as CKError where error.code == .zoneNotFound {
+            // Nothing on the server yet: nothing to read.
+        } catch {
+            Log.sync.error("Reading all notes again failed: \(error.localizedDescription, privacy: .public)")
+            return
+        }
+        file.fieldsVersion = Self.fieldsVersion
+        file.save(to: stateURL)
     }
 
     // MARK: Local changes
@@ -164,9 +206,11 @@ final class CloudSync: CKSyncEngineDelegate {
         // A fetch also returns the version this Mac just saved. It is not news, and treating
         // it as another Mac's while a newer local edit is pending made a conflict copy in the
         // Trash. Same change tag as the one we keep: already known, skip it.
+        // Without a pending local edit, applying a known version again is harmless (and it is
+        // how `backfillIfNeeded` fills in fields an older version skipped).
         let known = file.systemFields[record.recordID.recordName]
             .flatMap(NoteCloudRecord.record(fromSystemFields:))?.recordChangeTag
-        if let tag = record.recordChangeTag, tag == known {
+        if hasPendingSave(remote.id), let tag = record.recordChangeTag, tag == known {
             return
         }
         remember(record)
