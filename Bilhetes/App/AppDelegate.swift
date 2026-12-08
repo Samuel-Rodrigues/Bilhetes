@@ -36,6 +36,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
         if UserDefaults.standard.bool(forKey: "debugShowSettings") {
             manager.showSettings()
         }
+        // `-debugGenieProgress <0…1>` freezes the open/close effect over the first open card.
+        if UserDefaults.standard.object(forKey: "debugGenieProgress") != nil {
+            let progress = UserDefaults.standard.double(forKey: "debugGenieProgress")
+            Task {
+                try? await Task.sleep(for: .seconds(1.5))
+                manager.debugShowGenie(progress: progress)
+            }
+        }
         // `-debugShowSearch YES` opens the search panel at launch.
         if UserDefaults.standard.bool(forKey: "debugShowSearch") {
             manager.showSearch()

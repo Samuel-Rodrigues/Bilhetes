@@ -91,6 +91,13 @@ final class NoteWindowManager {
         dock.relayout()
     }
 
+    #if DEBUG
+    func debugShowGenie(progress: Double) {
+        guard let note = dock.visibleOrder.first(where: { !$0.isCollapsed }) else { return }
+        controllers[note.id]?.debugShowGenie(progress: progress)
+    }
+    #endif
+
     func collapseAll() {
         for note in store.notes where dock.isVisible(note) {
             controllers[note.id]?.collapse()

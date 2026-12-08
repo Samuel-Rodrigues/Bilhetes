@@ -154,15 +154,25 @@ final class NoteWindowController: NSWindowController, NSWindowDelegate, NSMenuIt
         }
     }
 
-    /// Closes the card; the bubble stays.
+    /// Closes the card; the bubble stays. The card goes back into its bubble (`GenieEffect`).
     func collapse() {
         guard !note.isCollapsed, let window else { return }
+        let picture = window.isVisible && bubble.isVisible && GenieEffect.isEnabled
+            ? GenieEffect.snapshot(of: window) : nil
+        let cardFrame = window.frame
         store.setCollapsed(true, of: note)
         window.orderOut(nil)
+        window.alphaValue = 1 // In case it was still pouring out of the bubble.
         dock.relayout()
+        if let picture {
+            GenieEffect.run(
+                image: picture, card: cardFrame, bubble: dock.placement(for: note).bubble,
+                opening: false, over: window, completion: {}
+            )
+        }
     }
 
-    /// Opens the card below the cards already open.
+    /// Opens the card where the dock puts it, pouring out of its bubble (`GenieEffect`).
     func expand(focus: Bool) {
         guard note.isCollapsed else { return }
         store.setCollapsed(false, of: note)
@@ -170,8 +180,35 @@ final class NoteWindowController: NSWindowController, NSWindowDelegate, NSMenuIt
         if focus {
             NSApp.activate()
         }
+        let animate = bubble.isVisible && GenieEffect.isEnabled
+        if animate { window?.alphaValue = 0 }
         show(focus: focus)
+        guard animate, let window else { return }
+        guard window.isVisible, let picture = GenieEffect.snapshot(of: window) else {
+            window.alphaValue = 1
+            return
+        }
+        GenieEffect.run(
+            image: picture, card: window.frame, bubble: dock.placement(for: note).bubble,
+            opening: true, over: window,
+            completion: { [weak self, weak window] in
+                guard let self, let window, !note.isCollapsed else { return }
+                window.alphaValue = 1
+            }
+        )
     }
+
+    #if DEBUG
+    /// Hides the card and shows the genie frozen at `progress` (see `GenieEffect.showFrozen`).
+    func debugShowGenie(progress: Double) {
+        guard let window, window.isVisible, let picture = GenieEffect.snapshot(of: window) else { return }
+        GenieEffect.showFrozen(
+            image: picture, card: window.frame, bubble: dock.placement(for: note).bubble,
+            progress: progress, over: window
+        )
+        window.alphaValue = 0
+    }
+    #endif
 
     // MARK: Actions (also reached from the main menu through the responder chain)
 
