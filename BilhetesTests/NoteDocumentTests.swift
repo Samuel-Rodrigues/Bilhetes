@@ -3,6 +3,9 @@ import Foundation
 import Testing
 @testable import Bilhetes
 
+/// Fonts are built here: on the main thread, as in the app (parallel suites on other
+/// threads now and then got a default 12 pt font).
+@MainActor
 @Suite struct NoteDocumentTests {
     let sample = NoteDocument(paragraphs: [
         NoteParagraph(.text, runs: [TextRun("Mercado "), TextRun("hoje", bold: true), TextRun(" cedo", italic: true)]),
@@ -116,6 +119,7 @@ import Testing
     }
 }
 
+@MainActor
 @Suite struct TitleStyleTests {
     let document = NoteDocument(paragraphs: [
         NoteParagraph(.text, runs: [TextRun("Mercado ", bold: false, italic: false), TextRun("hoje", bold: true, italic: true)]),

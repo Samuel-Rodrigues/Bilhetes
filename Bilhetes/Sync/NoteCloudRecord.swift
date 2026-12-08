@@ -15,6 +15,8 @@ nonisolated enum NoteCloudRecord {
         static let color = "color"
         static let isPinned = "isPinned"
         static let deletedAt = "deletedAt"
+        /// Added 08/12/2026 (production schema: only ever add fields).
+        static let group = "group"
     }
 
     static func recordID(for id: UUID, zoneID: CKRecordZone.ID) -> CKRecord.ID {
@@ -31,6 +33,7 @@ nonisolated enum NoteCloudRecord {
         record[Field.color] = note.color.rawValue
         record[Field.isPinned] = note.isPinned ? 1 : 0
         record[Field.deletedAt] = note.deletedAt
+        record[Field.group] = note.group
     }
 
     /// `nil` when the record is not a readable note.
@@ -50,7 +53,8 @@ nonisolated enum NoteCloudRecord {
             document: document,
             color: (record[Field.color] as? String).flatMap(NoteColor.init(rawValue:)) ?? .yellow,
             isPinned: (record[Field.isPinned] as? Int64 ?? 0) != 0,
-            deletedAt: record[Field.deletedAt] as? Date
+            deletedAt: record[Field.deletedAt] as? Date,
+            group: (record[Field.group] as? String).flatMap(NoteGroups.cleaned)
         )
     }
 

@@ -12,6 +12,8 @@ nonisolated struct SyncedNote: Equatable, Sendable {
     var color: NoteColor
     var isPinned: Bool
     var deletedAt: Date?
+    /// Group the note belongs to (`nil`: none). Older versions do not send it.
+    var group: String? = nil
 }
 
 /// What to do when a note changed on another Mac while this Mac also has unsent changes.
@@ -51,7 +53,8 @@ nonisolated enum SyncMerge {
             document: loser.document,
             color: loser.color,
             isPinned: false,
-            deletedAt: now
+            deletedAt: now,
+            group: loser.group
         )
         return Outcome(winner: winner, localWins: localWins, losingCopy: copy)
     }

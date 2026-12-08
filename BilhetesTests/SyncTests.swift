@@ -306,3 +306,107 @@ extension RemoteChange: @retroactive Equatable {
         }
     }
 }
+
+@Suite struct GroupSyncTests {
+    let zone = CKRecordZone.ID(zoneName: "Teste", ownerName: CKCurrentUserDefaultName)
+
+    @Test func groupRoundTripsThroughARecord() {
+        var note = synced(text: "oi", changedAt: 3)
+        note.group = "Trabalho"
+        let record = CKRecord(recordType: NoteCloudRecord.recordType, recordID: NoteCloudRecord.recordID(for: note.id, zoneID: zone))
+        NoteCloudRecord.write(note, to: record)
+        #expect(NoteCloudRecord.note(from: record)?.group == "Trabalho")
+
+        note.group = nil
+        NoteCloudRecord.write(note, to: record)
+        #expect(NoteCloudRecord.note(from: record)?.group == nil)
+    }
+
+    @Test func recordFromAnOlderVersionHasNoGroup() {
+        let record = CKRecord(recordType: NoteCloudRecord.recordType, recordID: NoteCloudRecord.recordID(for: UUID(), zoneID: zone))
+        record["createdAt"] = date(0)
+        record["text"] = "oi"
+        #expect(NoteCloudRecord.note(from: record)?.group == nil)
+    }
+
+    @Test func conflictCopyKeepsTheLosersGroup() {
+        let id = UUID()
+        var local = synced(id: id, text: "local", changedAt: 5)
+        local.group = "A"
+        var remote = synced(id: id, text: "remoto", changedAt: 9)
+        remote.group = "B"
+        let outcome = SyncMerge.merge(local: local, remote: remote, localHasPendingChanges: true, copyID: UUID(), now: date(10))
+        #expect(outcome.winner.group == "B")
+        #expect(outcome.losingCopy?.group == "A")
+    }
+
+    @MainActor
+    @Test func movingToAGroupSyncsButIsNotAnEdit() throws {
+        let folder = try TemporaryDirectory()
+        let store = folder.makeStore()
+        var changes: [SyncChange] = []
+        store.onSyncableChange = { changes.append($0) }
+        let note = store.createNote(frame: .zero, now: date(0))
+        changes.removeAll()
+
+        store.setGroup("  Casa  ", of: note, now: date(5))
+        #expect(note.group == "Casa")
+        #expect(note.changedAt == date(5))
+        #expect(note.updatedAt == date(0))
+        #expect(changes == [.save(note.id)])
+
+        store.setGroup("Casa", of: note, now: date(6))
+        #expect(changes.count == 1) // same group: nothing to send
+
+        store.saveNow()
+        #expect(folder.makeStore().notes.first?.group == "Casa")
+    }
+
+    @MainActor
+    @Test func remoteVersionBringsItsGroup() throws {
+        let folder = try TemporaryDirectory()
+        let store = folder.makeStore()
+        let note = store.createNote(frame: .zero, now: date(0))
+        var remote = note.synced
+        remote.group = "Trabalho"
+        remote.changedAt = date(8)
+        _ = store.applyRemote(remote, localHasPendingChanges: false)
+        #expect(note.group == "Trabalho")
+    }
+
+    @MainActor
+    @Test func renamingAndRemovingAGroupTouchEveryNoteInIt() throws {
+        let folder = try TemporaryDirectory()
+        let store = folder.makeStore()
+        let a = store.createNote(frame: .zero, group: "trabalho", now: date(0))
+        let b = store.createNote(frame: .zero, group: "Trabalho", now: date(1))
+        let c = store.createNote(frame: .zero, group: "Casa", now: date(2))
+        #expect(store.groups == ["Casa", "trabalho"])
+
+        store.renameGroup("TRABALHO", to: "Escritório")
+        #expect(a.group == "Escritório" && b.group == "Escritório")
+        #expect(c.group == "Casa")
+
+        store.removeGroup("casa")
+        #expect(c.group == nil)
+        #expect(store.groups == ["Escritório"])
+    }
+}
+
+@Suite struct NoteGroupsTests {
+    @Test func namesAreTrimmedAndBlankOnesDropped() {
+        #expect(NoteGroups.cleaned("  Casa ") == "Casa")
+        #expect(NoteGroups.cleaned("   ") == nil)
+        #expect(NoteGroups.cleaned(String(repeating: "x", count: 100))?.count == NoteGroups.maxLength)
+    }
+
+    @Test func sameIgnoresCaseAndAccents() {
+        #expect(NoteGroups.same("Reunião", "reuniao"))
+        #expect(!NoteGroups.same("A", nil))
+        #expect(NoteGroups.same(nil, nil))
+    }
+
+    @Test func sortedIsAlphabeticalWithoutDuplicates() {
+        #expect(NoteGroups.sorted(["b", "Ábaco", "B", "c", " "]) == ["Ábaco", "b", "c"])
+    }
+}

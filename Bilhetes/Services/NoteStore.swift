@@ -22,6 +22,8 @@ final class NoteModel: Identifiable {
     fileprivate(set) var deletedAt: Date?
     /// Last change shared with other Macs.
     fileprivate(set) var changedAt: Date
+    /// Group the note belongs to (`nil`: none). Shared with other Macs.
+    fileprivate(set) var group: String?
     /// Bumped when the document is replaced by a version from another Mac, so an open
     /// editor reloads it.
     fileprivate(set) var remoteRevision = 0
@@ -39,6 +41,7 @@ final class NoteModel: Identifiable {
         sortIndex = record.sortIndex
         deletedAt = record.deletedAt
         changedAt = record.changedAt
+        group = record.group
     }
 
     var record: NoteRecord {
@@ -53,7 +56,8 @@ final class NoteModel: Identifiable {
             isCollapsed: isCollapsed,
             sortIndex: sortIndex,
             deletedAt: deletedAt,
-            changedAt: changedAt
+            changedAt: changedAt,
+            group: group
         )
     }
 
@@ -66,7 +70,8 @@ final class NoteModel: Identifiable {
             document: document,
             color: color,
             isPinned: isPinned,
-            deletedAt: deletedAt
+            deletedAt: deletedAt,
+            group: group
         )
     }
 
@@ -160,6 +165,15 @@ extension NoteModel {
     }
 
     /// Pinning is a window setting, not an edit: `updatedAt` stays.
+    /// Moving a note to another group is shared with other Macs but is not an edit of its text.
+    fileprivate func apply(group newValue: String?, at date: Date) -> Bool {
+        let cleaned = newValue.flatMap(NoteGroups.cleaned)
+        guard cleaned != group else { return false }
+        group = cleaned
+        changedAt = date
+        return true
+    }
+
     fileprivate func apply(pinned newValue: Bool, at date: Date) -> Bool {
         guard newValue != isPinned else { return false }
         isPinned = newValue
@@ -179,6 +193,7 @@ extension NoteModel {
         changedAt = remote.changedAt
         color = remote.color
         isPinned = remote.isPinned
+        group = remote.group
         if deletedAt != nil, remote.deletedAt == nil {
             isCollapsed = false
         }
@@ -196,7 +211,8 @@ extension NoteModel {
             isPinned: synced.isPinned,
             frame: StoredRect(.zero),
             deletedAt: synced.deletedAt,
-            changedAt: synced.changedAt
+            changedAt: synced.changedAt,
+            group: synced.group
         ))
     }
 }
@@ -265,8 +281,14 @@ final class NoteStore {
     var allNotes: [NoteModel] { notes + trash }
 
     @discardableResult
-    func createNote(frame: CGRect, color: NoteColor? = nil, now: Date = .now) -> NoteModel {
-        let record = NoteRecord(createdAt: now, updatedAt: now, color: color ?? lastColor, frame: StoredRect(frame))
+    func createNote(frame: CGRect, color: NoteColor? = nil, group: String? = nil, now: Date = .now) -> NoteModel {
+        let record = NoteRecord(
+            createdAt: now,
+            updatedAt: now,
+            color: color ?? lastColor,
+            frame: StoredRect(frame),
+            group: group.flatMap(NoteGroups.cleaned)
+        )
         let note = NoteModel(record: record)
         notes.append(note)
         markChanged(sync: .save(note.id))
@@ -289,6 +311,32 @@ final class NoteStore {
     func setColor(_ color: NoteColor, of note: NoteModel, now: Date = .now) {
         preferences.set(color.rawValue, forKey: Self.lastColorKey)
         if note.apply(color: color, at: now) { markChanged(sync: .save(note.id)) }
+    }
+
+    // MARK: Groups
+
+    /// Groups of the notes on screen, alphabetical.
+    var groups: [String] {
+        NoteGroups.sorted(notes.compactMap(\.group))
+    }
+
+    func setGroup(_ group: String?, of note: NoteModel, now: Date = .now) {
+        if note.apply(group: group, at: now) { markChanged(sync: .save(note.id)) }
+    }
+
+    /// Renames a group on every note in it (Trash included).
+    func renameGroup(_ old: String, to new: String, now: Date = .now) {
+        guard let new = NoteGroups.cleaned(new) else { return }
+        for note in allNotes where NoteGroups.same(note.group, old) {
+            setGroup(new, of: note, now: now)
+        }
+    }
+
+    /// Takes every note out of a group (the notes stay, without a group).
+    func removeGroup(_ name: String, now: Date = .now) {
+        for note in allNotes where NoteGroups.same(note.group, name) {
+            setGroup(nil, of: note, now: now)
+        }
     }
 
     func setPinned(_ pinned: Bool, of note: NoteModel, now: Date = .now) {

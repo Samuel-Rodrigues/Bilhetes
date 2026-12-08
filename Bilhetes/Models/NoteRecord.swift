@@ -18,6 +18,8 @@ nonisolated struct NoteRecord: Codable, Equatable, Sendable, Identifiable {
     /// cards with them). `nil` until the notes are first reordered: then the note sorts by
     /// creation time, which puts new notes last. Not shared with other Macs.
     var sortIndex: Double?
+    /// Group the note belongs to (`nil`: none). Shared with other Macs.
+    var group: String?
     /// When the note went to the Trash; `nil` for notes on screen.
     var deletedAt: Date?
     /// Last change shared with other Macs (text, color, pin, Trash). Decides sync conflicts.
@@ -39,7 +41,8 @@ nonisolated struct NoteRecord: Codable, Equatable, Sendable, Identifiable {
         isCollapsed: Bool = false,
         sortIndex: Double? = nil,
         deletedAt: Date? = nil,
-        changedAt: Date? = nil
+        changedAt: Date? = nil,
+        group: String? = nil
     ) {
         self.id = id
         self.createdAt = createdAt
@@ -52,10 +55,11 @@ nonisolated struct NoteRecord: Codable, Equatable, Sendable, Identifiable {
         self.sortIndex = sortIndex
         self.deletedAt = deletedAt
         self.changedAt = changedAt ?? updatedAt
+        self.group = group
     }
 
     private enum CodingKeys: String, CodingKey {
-        case id, createdAt, updatedAt, text, document, color, isPinned, frame, isCollapsed, sortIndex, deletedAt, changedAt
+        case id, createdAt, updatedAt, text, document, color, isPinned, frame, isCollapsed, sortIndex, deletedAt, changedAt, group
     }
 
     // Fields added in later versions must be optional when decoding, so older files still load.
@@ -73,6 +77,7 @@ nonisolated struct NoteRecord: Codable, Equatable, Sendable, Identifiable {
         sortIndex = try? container.decodeIfPresent(Double.self, forKey: .sortIndex)
         deletedAt = try container.decodeIfPresent(Date.self, forKey: .deletedAt)
         changedAt = try container.decodeIfPresent(Date.self, forKey: .changedAt) ?? max(updatedAt, deletedAt ?? updatedAt)
+        group = try? container.decodeIfPresent(String.self, forKey: .group)
     }
 
     func encode(to encoder: any Encoder) throws {
@@ -89,6 +94,7 @@ nonisolated struct NoteRecord: Codable, Equatable, Sendable, Identifiable {
         try container.encodeIfPresent(sortIndex, forKey: .sortIndex)
         try container.encodeIfPresent(deletedAt, forKey: .deletedAt)
         try container.encode(changedAt, forKey: .changedAt)
+        try container.encodeIfPresent(group, forKey: .group)
     }
 }
 
