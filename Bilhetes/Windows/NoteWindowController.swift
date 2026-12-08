@@ -180,7 +180,13 @@ final class NoteWindowController: NSWindowController, NSWindowDelegate, NSMenuIt
         if focus {
             NSApp.activate()
         }
-        let animate = bubble.isVisible && GenieEffect.isEnabled
+        showPouringOut(focus: focus)
+    }
+
+    /// Shows the card (and bubble) like `show(focus:)`, the card pouring out of its bubble.
+    /// Also for a new note, whose bubble appears first.
+    func showPouringOut(focus: Bool) {
+        let animate = GenieEffect.isEnabled
         if animate { window?.alphaValue = 0 }
         show(focus: focus)
         guard animate, let window else { return }

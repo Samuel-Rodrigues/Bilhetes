@@ -114,35 +114,6 @@ final class NoteModel: Identifiable {
         return "\(date.formatted(style)), \(time)"
     }
 
-    /// Short edit date for a list row, like the Notes app: the time today, "Ontem",
-    /// the weekday within the last week ("seg."), else the day ("8 de dez.", with the year
-    /// when it is not this year).
-    nonisolated static func listDateLabel(for date: Date, now: Date = .now, calendar: Calendar = .current) -> String {
-        let locale = Locale(identifier: "pt_BR")
-        let base = Date.FormatStyle(locale: locale, calendar: calendar, timeZone: calendar.timeZone)
-        if calendar.isDate(date, inSameDayAs: now) {
-            return date.formatted(base.hour(.twoDigits(amPM: .omitted)).minute(.twoDigits))
-        }
-        let startOfToday = calendar.startOfDay(for: now)
-        if let yesterday = calendar.date(byAdding: .day, value: -1, to: startOfToday), calendar.isDate(date, inSameDayAs: yesterday) {
-            return "Ontem"
-        }
-        if let weekAgo = calendar.date(byAdding: .day, value: -6, to: startOfToday), date >= weekAgo, date < startOfToday {
-            return date.formatted(base.weekday(.abbreviated))
-        }
-        var style = base.day().month(.abbreviated)
-        if !calendar.isDate(date, equalTo: now, toGranularity: .year) {
-            style = style.year()
-        }
-        return date.formatted(style)
-    }
-
-    /// Second line of a mini card: the date and the start of the text after the title, or
-    /// "Nenhum texto adicional" (as in Notes), so every row has the same two lines.
-    nonisolated static func listLine(date: String, summary: String) -> String {
-        "\(date)  \(summary.isEmpty ? "Nenhum texto adicional" : summary)"
-    }
-
     /// First letter or digit of the text, shown on the bubble.
     var initial: String {
         guard let character = text.first(where: { $0.isLetter || $0.isNumber }) else { return "" }

@@ -87,8 +87,8 @@ final class NoteWindowManager {
             store.setDocument(document, of: note)
         }
         NSApp.activate()
-        controller(for: note).show(focus: true)
         dock.relayout()
+        controller(for: note).showPouringOut(focus: true)
     }
 
     #if DEBUG

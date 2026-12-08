@@ -49,14 +49,19 @@ nonisolated enum BubbleSize: String, CaseIterable, Identifiable, Sendable {
         }
     }
 
-    /// Side of a square mini card at this size (decision of 08/12/2026: small tiles with the
-    /// title in up to three lines, instead of wide rows).
-    var miniCardSide: CGFloat {
+    /// Width of a mini card at this size (decision of 08/12/2026: back to wide rows, after
+    /// trying squares, so the title and the start of the text are readable).
+    var miniCardWidth: CGFloat {
         switch self {
-        case .small: 56
-        case .medium: 64
-        case .large: 72
+        case .small: 176
+        case .medium: 200
+        case .large: 224
         }
+    }
+
+    /// Height of a mini card: 40% taller than a bubble, for two airy lines.
+    var miniCardHeight: CGFloat {
+        (diameter * 1.4).rounded()
     }
 
     var title: String {
@@ -120,12 +125,12 @@ final class BubbleSettings {
 
     /// Width of one slot of the column (a bubble or a mini card).
     var slotWidth: CGFloat {
-        style == .miniCards ? size.miniCardSide : size.diameter
+        style == .miniCards ? size.miniCardWidth : size.diameter
     }
 
-    /// Height of a place in the column: mini cards are square.
+    /// Height of one slot of the column.
     var slotHeight: CGFloat {
-        style == .miniCards ? size.miniCardSide : size.diameter
+        style == .miniCards ? size.miniCardHeight : size.diameter
     }
 
     /// ⌃⌥N and ⌃⌥B work from any app (see `GlobalHotKeys`). On unless turned off.

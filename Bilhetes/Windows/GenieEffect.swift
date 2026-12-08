@@ -10,7 +10,7 @@ import QuartzCore
 /// private API. Off when Reduce Motion is on.
 @MainActor
 enum GenieEffect {
-    static let duration: CFTimeInterval = 0.34
+    static let duration: CFTimeInterval = 0.24
     static let sliceCount = 96
     private static let sampleCount = 24
 

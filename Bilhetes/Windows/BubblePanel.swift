@@ -33,9 +33,9 @@ final class BubblePanel: NSPanel {
         contentView = bubbleView
         bubbleView.onHover = { [weak self] inside in
             guard let self else { return }
-            // A closed note widens on hover: a bubble into a pill, a mini card into a row with
-            // the date and the summary (the square only fits the title).
-            setExpanded(inside && !bubbleView.isOpen, animated: true)
+            // A closed bubble widens into a pill with the title and summary on hover; a mini
+            // card already shows them.
+            setExpanded(inside && !bubbleView.isOpen && bubbleView.style == .bubbles, animated: true)
         }
     }
 
@@ -44,7 +44,7 @@ final class BubblePanel: NSPanel {
 
     /// Frame of the circle, also while expanded (where the note opens from and what is saved).
     var circleFrame: CGRect {
-        guard isExpanded else { return frame }
+        guard isExpanded else { return frame } // (Also a mini card, which never expands.)
         return ScreenPlacement.bubbleCircle(inPill: frame, extendsLeft: extendsLeft)
     }
 
@@ -197,7 +197,7 @@ final class BubbleView: NSView {
         }
     }
 
-    static let miniCardRadius: CGFloat = 10
+    static let miniCardRadius: CGFloat = 12
 
     private let face = GlassFaceView()
     private lazy var glass = Glass.host(face, cornerRadius: 20)
@@ -235,8 +235,6 @@ final class BubbleView: NSView {
     private var initial = ""
     private var title = ""
     private var summary = ""
-    /// Short edit date for the mini card's second line ("08:15", "Ontem", "seg.").
-    private var dateLabel = ""
     private var pressLocation: CGPoint?
     private var isDragging = false
     private var isLifted = false
@@ -248,7 +246,6 @@ final class BubbleView: NSView {
         initial = note.initial
         title = note.title
         summary = note.summary
-        dateLabel = NoteModel.listDateLabel(for: note.updatedAt)
         setAccessibilityLabel(summary.isEmpty ? "Nota: \(title)" : "Nota: \(title). \(summary)")
         Glass.setTint(color.accent.withAlphaComponent(0.6), of: glass)
         face.needsDisplay = true
@@ -256,11 +253,10 @@ final class BubbleView: NSView {
 
     /// Pill width that fits the title and summary (within limits).
     func expandedWidth(diameter: CGFloat) -> CGFloat {
-        let secondLine = style == .miniCards ? NoteModel.listLine(date: dateLabel, summary: summary) : summary
         let textWidth = max(
             (title as NSString).size(withAttributes: [.font: Self.titleFont]).width,
-            (secondLine as NSString).size(withAttributes: [.font: Self.summaryFont]).width
-        ) + (style == .miniCards ? 12 : 0)
+            (summary as NSString).size(withAttributes: [.font: Self.summaryFont]).width
+        )
         return ScreenPlacement.bubblePillWidth(textWidth: textWidth + 2 * Self.ringGap, diameter: diameter)
     }
 
@@ -382,8 +378,9 @@ final class BubbleView: NSView {
         drawText(in: textRect, secondLine: summary)
     }
 
-    /// List row of the column (decision of 08/12/2026): neutral glass for every note, with a
-    /// dot in the note's color; an open note gets an outline in its color (and a faint wash)
+    /// List row of the column (decisions of 08/12/2026): neutral glass with a dot in the
+    /// note's color, the title on the first line and the start of the text on the second,
+    /// each cut with "…". An open note gets an outline in its color (and a faint wash)
     /// instead of the card's pastel, so the row reads as the index and the card as the paper.
     private func drawMiniCard(in bounds: CGRect) {
         let radius = Self.miniCardRadius
@@ -400,39 +397,14 @@ final class BubbleView: NSView {
             NSColor.black.withAlphaComponent(0.1).setStroke()
             outline.stroke()
         }
-        // Square tile: just the title. Hovering a closed one widens it to a row with a dot, the
-        // date and the summary.
-        guard bounds.width > bounds.height + 1 else {
-            drawTileTitle(in: bounds)
-            return
-        }
         let dot = CGRect(x: bounds.minX + 12, y: bounds.midY - 4, width: 8, height: 8)
         color.accent.setFill()
         NSBezierPath(ovalIn: dot).fill()
         let textX = bounds.minX + 27
         drawText(
             in: CGRect(x: textX, y: bounds.minY, width: bounds.maxX - textX - 10, height: bounds.height),
-            secondLine: NoteModel.listLine(date: dateLabel, summary: summary)
+            secondLine: summary.isEmpty ? "Nenhum texto adicional" : summary
         )
-    }
-
-    private static let tileFont = NSFont.systemFont(ofSize: 10.5, weight: .semibold)
-    private static let tileInset: CGFloat = 5
-
-    /// The title in up to three lines, hyphenated so long words ("Publicação") break at a
-    /// syllable. No dot (decision of 08/12/2026): the tile is small, the title needs the room.
-    private func drawTileTitle(in bounds: CGRect) {
-        let rect = bounds.insetBy(dx: Self.tileInset, dy: Self.tileInset)
-        let paragraph = NSMutableParagraphStyle()
-        paragraph.lineBreakMode = .byWordWrapping
-        paragraph.hyphenationFactor = 1
-        // Slightly tight lines, so more of the title fits.
-        paragraph.minimumLineHeight = 12
-        paragraph.maximumLineHeight = 12
-        let text = NSAttributedString(string: title, attributes: [
-            .font: Self.tileFont, .foregroundColor: NSColor.labelColor, .paragraphStyle: paragraph,
-        ])
-        text.draw(with: rect, options: [.usesLineFragmentOrigin, .truncatesLastVisibleLine])
     }
 
     private func drawText(in rect: CGRect, secondLine: String) {
