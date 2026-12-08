@@ -7,6 +7,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
     private var manager: NoteWindowManager?
     private var spotlight: SpotlightIndexer?
     private var sync: CloudSync?
+    private var updates: UpdateChecker?
     private var lastActivationSync = Date.distantPast
 
     func applicationDidFinishLaunching(_ notification: Notification) {
@@ -55,6 +56,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
         } else {
             MainMenu.syncStatusItem?.title = "Sincronização: desligada neste teste"
             Log.sync.info("Sync off for this run")
+        }
+        let updates = UpdateChecker(settings: manager.dock.settings)
+        self.updates = updates
+        Task {
+            try? await Task.sleep(for: .seconds(11))
+            updates.checkIfDue()
         }
         if store.notes.isEmpty {
             createFirstNoteUnlessSyncBringsSome(store: store, manager: manager)
@@ -130,6 +137,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
 
     /// Coming back to the app is a good moment to pick up changes from the other Mac.
     func applicationDidBecomeActive(_ notification: Notification) {
+        updates?.checkIfDue()
         guard let sync, Date.now.timeIntervalSince(lastActivationSync) > 15 else { return }
         lastActivationSync = .now
         Task { await sync.syncNow() }
@@ -151,6 +159,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
 
     @objc func newNote(_ sender: Any?) {
         manager?.newNote()
+    }
+
+    @objc func checkForUpdates(_ sender: Any?) {
+        updates?.checkNow()
     }
 
     // MARK: Ajuda

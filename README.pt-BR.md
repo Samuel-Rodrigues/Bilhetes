@@ -22,11 +22,14 @@ Requer **macOS 14 (Sonoma) ou mais novo**. Para sincronizar entre Macs, basta es
 - Atalhos que funcionam em qualquer app: **⌃⌥N** cria uma nota, **⌃⌥B** mostra ou esconde o Bilhetes.
 - "Manter por cima" de todas as janelas, inclusive sobre apps em tela cheia.
 - Lixeira com recuperação e ⌘Z.
+- Avisa quando sai uma versão nova.
 - Visual Liquid Glass do macOS 26.
 
 ## Privacidade
 
 O Bilhetes não coleta nada. As notas ficam no seu Mac (`~/Library/Application Support/Bilhetes`) e no **seu** iCloud privado; ninguém além de você tem acesso a elas, nem o autor do app. Não há análise de uso, anúncios ou servidores próprios.
+
+Uma vez por dia o Bilhetes pergunta ao GitHub se saiu uma versão nova; o pedido leva só a versão do app. Dá para desligar em Ajustes (⌘,); **Bilhetes › Procurar Atualizações…** continua funcionando.
 
 ## Como usar
 

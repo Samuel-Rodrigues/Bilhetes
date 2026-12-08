@@ -107,9 +107,17 @@ struct SettingsView: View {
                     .font(.footnote)
                     .foregroundStyle(.secondary)
             }
+
+            Section {
+                Toggle("Procurar atualizações automaticamente", isOn: $settings.checkForUpdates)
+            } footer: {
+                Text("Uma vez por dia o Bilhetes pergunta ao GitHub se há uma versão nova. O pedido leva só a versão do app, nada das suas notas.")
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+            }
         }
         .formStyle(.grouped)
-        .frame(width: 440, height: 640)
+        .frame(width: 440, height: 700)
     }
 }
 

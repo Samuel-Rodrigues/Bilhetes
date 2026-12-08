@@ -25,6 +25,7 @@ enum MainMenu {
     private static func appMenu() -> NSMenu {
         let menu = NSMenu(title: "Bilhetes")
         menu.addItem(item("Sobre o Bilhetes", #selector(NSApplication.orderFrontStandardAboutPanel(_:))))
+        menu.addItem(item("Procurar Atualizações…", #selector(AppDelegate.checkForUpdates(_:))))
         menu.addItem(.separator())
         menu.addItem(item("Ajustes…", #selector(AppDelegate.showSettings(_:)), key: ","))
         menu.addItem(.separator())

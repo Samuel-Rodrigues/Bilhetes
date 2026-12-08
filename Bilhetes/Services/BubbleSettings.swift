@@ -80,6 +80,7 @@ final class BubbleSettings {
     static let keepOnTopKey = "keepOnTop"
     static let minimizedKey = "groupMinimized"
     static let globalShortcutsKey = "globalShortcuts"
+    static let checkForUpdatesKey = "checkForUpdates"
     static let visibleGroupKey = "visibleGroup"
     static let localGroupsKey = "localGroups"
 
@@ -128,6 +129,12 @@ final class BubbleSettings {
             defaults.set(globalShortcuts, forKey: Self.globalShortcutsKey)
             onChange()
         }
+    }
+
+    /// Look for a new version on GitHub at most once a day (see `UpdateChecker`). On unless
+    /// turned off; "Procurar Atualizações…" works either way.
+    var checkForUpdates: Bool {
+        didSet { defaults.set(checkForUpdates, forKey: Self.checkForUpdatesKey) }
     }
 
     /// The notes group shown on this Mac; `nil` shows every note (the default).
@@ -202,6 +209,7 @@ final class BubbleSettings {
         keepOnTop = defaults.bool(forKey: Self.keepOnTopKey)
         isMinimized = defaults.bool(forKey: Self.minimizedKey)
         globalShortcuts = defaults.object(forKey: Self.globalShortcutsKey) as? Bool ?? true
+        checkForUpdates = defaults.object(forKey: Self.checkForUpdatesKey) as? Bool ?? true
         visibleGroup = defaults.string(forKey: Self.visibleGroupKey).flatMap(NoteGroups.cleaned)
         localGroups = NoteGroups.sorted(defaults.stringArray(forKey: Self.localGroupsKey) ?? [])
         if defaults.object(forKey: Self.anchorXKey) != nil, defaults.object(forKey: Self.anchorYKey) != nil {

@@ -26,6 +26,7 @@ Requires **macOS 14 (Sonoma) or later**. To sync between Macs, just keep iCloud 
 - Shortcuts that work from any app: **⌃⌥N** creates a note, **⌃⌥B** shows or hides Bilhetes.
 - "Keep on top" of every window, including full-screen apps.
 - Trash with restore and ⌘Z.
+- Tells you when a new version is out.
 - macOS 26 Liquid Glass look.
 
 ## Quick start
@@ -45,6 +46,8 @@ The full user guide is in the [Portuguese README](README.pt-BR.md#como-usar).
 ## Privacy
 
 Bilhetes collects nothing. Your notes live on your Mac (`~/Library/Application Support/Bilhetes`) and in **your own** private iCloud database; nobody else can read them, not even the author. No analytics, no ads, no servers of its own.
+
+Once a day Bilhetes asks GitHub whether a new version is out; the request carries only the app's version. Turn it off in Ajustes (⌘,); **Bilhetes › Procurar Atualizações…** still works.
 
 ## Building from source
 
