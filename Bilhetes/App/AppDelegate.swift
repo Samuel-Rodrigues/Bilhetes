@@ -29,6 +29,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
         if UserDefaults.standard.bool(forKey: "debugShowSettings") {
             manager.showSettings()
         }
+        // `-debugShowSearch YES` opens the search panel at launch.
+        if UserDefaults.standard.bool(forKey: "debugShowSearch") {
+            manager.showSearch()
+        }
         #endif
         if let zone = SyncSetup.syncZoneName {
             let sync = CloudSync(store: store, zoneName: zone, directory: persistence.directory)
@@ -141,6 +145,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
     @objc func toggleMinimized(_ sender: Any?) {
         guard let settings = manager?.dock.settings else { return }
         settings.isMinimized.toggle()
+    }
+
+    @objc func showSearch(_ sender: Any?) {
+        manager?.showSearch()
     }
 
     @objc func showSettings(_ sender: Any?) {

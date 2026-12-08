@@ -67,6 +67,8 @@ enum MainMenu {
         menu.addItem(item("Desfazer", #selector(AppDelegate.undo(_:)), key: "z"))
         menu.addItem(item("Refazer", #selector(AppDelegate.redo(_:)), key: "z", modifiers: [.command, .shift]))
         menu.addItem(.separator())
+        menu.addItem(item("Buscar Notas…", #selector(AppDelegate.showSearch(_:)), key: "f"))
+        menu.addItem(.separator())
         menu.addItem(item("Recortar", #selector(NSText.cut(_:)), key: "x"))
         menu.addItem(item("Copiar", #selector(NSText.copy(_:)), key: "c"))
         menu.addItem(item("Colar", #selector(NSText.paste(_:)), key: "v"))

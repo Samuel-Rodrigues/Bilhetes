@@ -54,7 +54,7 @@ nonisolated enum ScreenPlacement {
 
     /// Smallest size of the group bar (close, minimize, keep on top); with cards open it
     /// stretches over them.
-    static let groupBarSize = CGSize(width: 92, height: 30)
+    static let groupBarSize = CGSize(width: 118, height: 30)
 
     /// Where every bubble and every open card goes. The group always reads from the top down
     /// (decision of 08/12/2026): the bar first, the bubbles below it, the open cards beside

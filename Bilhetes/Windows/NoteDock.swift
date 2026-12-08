@@ -23,6 +23,8 @@ final class NoteDock {
     var closeAllCards: () -> Void = {}
     /// The "+" after the last bubble (set by `NoteWindowManager`).
     var newNote: () -> Void = {}
+    /// The magnifying glass on the bar (set by `NoteWindowManager`).
+    var showSearch: () -> Void = {}
     /// Called before the relayout that follows a settings change (levels, minimizing).
     var onSettingsChange: () -> Void = {}
     /// Every bubble and every open card (set by `NoteWindowManager`), moved together while dragging.
@@ -49,6 +51,7 @@ final class NoteDock {
         view.onMinimize = { [weak self] in self?.settings.isMinimized = true }
         view.onRestore = { [weak self] in self?.settings.isMinimized = false }
         view.onToggleKeepOnTop = { [weak self] in self?.settings.keepOnTop.toggle() }
+        view.onSearch = { [weak self] in self?.showSearch() }
         view.onDragBegan = { [weak self] in self?.beginGroupDrag() }
         view.onDragged = { [weak self] in self?.dragGroup(by: $0) }
         view.onDragEnded = { [weak self] in self?.endGroupDrag(by: $0) }

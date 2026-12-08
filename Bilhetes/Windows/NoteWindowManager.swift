@@ -8,6 +8,9 @@ final class NoteWindowManager {
     let dock: NoteDock
     private lazy var trashWindow = TrashWindowController(manager: self)
     private lazy var settingsWindow = SettingsWindowController(settings: dock.settings)
+    private lazy var searchWindow = SearchWindowController(store: store) { [weak self] id in
+        self?.openNote(id: id)
+    }
 
     /// Undo for deletions made when no note window is left to hold it (see `AppDelegate.undo(_:)`).
     let appUndoManager = UndoManager()
@@ -21,6 +24,7 @@ final class NoteWindowManager {
         dock.showSettings = { [weak self] in self?.showSettings() }
         dock.closeAllCards = { [weak self] in self?.collapseAll() }
         dock.newNote = { [weak self] in self?.newNote() }
+        dock.showSearch = { [weak self] in self?.showSearch() }
         dock.onSettingsChange = { [weak self] in self?.applyWindowState() }
         dock.groupWindows = { [weak self] in
             self?.controllers.values.flatMap(\.groupWindows) ?? []
@@ -221,6 +225,23 @@ final class NoteWindowManager {
 
     func showTrash() {
         trashWindow.show()
+    }
+
+    func showSearch() {
+        searchWindow.show()
+    }
+
+    /// Shows a note's card, in front and ready to type (from search or Spotlight).
+    func openNote(id: UUID) {
+        guard let note = store.note(id: id) else { return }
+        showGroup()
+        let controller = controller(for: note)
+        if note.isCollapsed {
+            controller.expand(focus: true)
+        } else {
+            NSApp.activate()
+            controller.show(focus: true)
+        }
     }
 
     func showSettings() {

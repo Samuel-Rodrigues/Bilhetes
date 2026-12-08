@@ -157,3 +157,39 @@ import Testing
         #expect((text.attribute(.font, at: 5, effectiveRange: nil) as? NSFont)?.pointSize == TextStyle.fontSize)
     }
 }
+
+@Suite struct NoteSearchTests {
+    let notes = [
+        NoteSearch.Candidate(id: UUID(), title: "Mercado", text: "Mercado\nleite\npão\ncafé", updatedAt: Date(timeIntervalSince1970: 100)),
+        NoteSearch.Candidate(id: UUID(), title: "Reunião sexta", text: "Reunião sexta\nlevar relatório", updatedAt: Date(timeIntervalSince1970: 300)),
+        NoteSearch.Candidate(id: UUID(), title: "Ideias", text: "Ideias\nbolinhas no canto", updatedAt: Date(timeIntervalSince1970: 200)),
+    ]
+
+    @Test func emptySearchListsEverythingMostRecentFirst() {
+        #expect(NoteSearch.results(for: "  ", in: notes).map(\.title) == ["Reunião sexta", "Ideias", "Mercado"])
+    }
+
+    @Test func ignoresCaseAndAccents() {
+        #expect(NoteSearch.results(for: "REUNIAO", in: notes).map(\.title) == ["Reunião sexta"])
+        #expect(NoteSearch.results(for: "cafe", in: notes).map(\.title) == ["Mercado"])
+    }
+
+    @Test func everyWordMustMatchInAnyOrder() {
+        #expect(NoteSearch.results(for: "pão leite", in: notes).map(\.title) == ["Mercado"])
+        #expect(NoteSearch.results(for: "pão relatório", in: notes).isEmpty)
+    }
+
+    @Test func snippetShowsTheMatchingLineOfTheBody() {
+        #expect(NoteSearch.results(for: "cafe", in: notes).first?.snippet == "café")
+        #expect(NoteSearch.results(for: "mercado", in: notes).first?.snippet == "leite") // title match: first body line
+        #expect(NoteSearch.snippet(of: "Só título", around: nil) == "")
+    }
+
+    @Test func longLinesAreShortenedAroundTheMatch() {
+        let line = String(repeating: "a ", count: 80) + "alvo" + String(repeating: " b", count: 80)
+        let snippet = NoteSearch.snippet(of: "Título\n" + line, around: "alvo")
+        #expect(snippet.contains("alvo"))
+        #expect(snippet.hasPrefix("…") && snippet.hasSuffix("…"))
+        #expect(snippet.count <= NoteSearch.snippetLength + 2)
+    }
+}

@@ -75,6 +75,7 @@ final class GroupBarView: NSView, NSViewToolTipOwner {
     var onMinimize: () -> Void = {}
     var onRestore: () -> Void = {}
     var onToggleKeepOnTop: () -> Void = {}
+    var onSearch: () -> Void = {}
     var onDragBegan: () -> Void = {}
     var onDragged: (CGVector) -> Void = { _ in }
     var onDragEnded: (CGVector) -> Void = { _ in }
@@ -91,7 +92,7 @@ final class GroupBarView: NSView, NSViewToolTipOwner {
     }
 
     private enum Control {
-        case close, minimize, pin
+        case close, minimize, search, pin
     }
 
     // The window buttons' size, spacing and colors, as in macOS title bars.
@@ -133,13 +134,14 @@ final class GroupBarView: NSView, NSViewToolTipOwner {
         return switch control {
         case .close: CGRect(x: Self.inset, y: y, width: d, height: d)
         case .minimize: CGRect(x: Self.inset + d + 8, y: y, width: d, height: d)
+        case .search: CGRect(x: bounds.maxX - Self.inset - 18 - 8 - 18, y: (bounds.midY - 9).rounded(), width: 18, height: 18)
         case .pin: CGRect(x: bounds.maxX - Self.inset - 18, y: (bounds.midY - 9).rounded(), width: 18, height: 18)
         }
     }
 
     private func control(at point: CGPoint) -> Control? {
         guard !isMinimized else { return nil }
-        return [Control.close, .minimize, .pin].first { rect(for: $0).insetBy(dx: -3, dy: -4).contains(point) }
+        return [Control.close, .minimize, .search, .pin].first { rect(for: $0).insetBy(dx: -3, dy: -4).contains(point) }
     }
 
     // MARK: Drawing
@@ -150,7 +152,7 @@ final class GroupBarView: NSView, NSViewToolTipOwner {
         Glass.setCornerRadius(bounds.height / 2, of: glass)
         removeAllToolTips()
         if !isMinimized {
-            for control in [Control.close, .minimize, .pin] {
+            for control in [Control.close, .minimize, .search, .pin] {
                 addToolTip(rect(for: control).insetBy(dx: -3, dy: -4), owner: self, userData: nil)
             }
         }
@@ -163,6 +165,7 @@ final class GroupBarView: NSView, NSViewToolTipOwner {
         }
         drawDot(.close, color: Self.red, glyph: "xmark")
         drawDot(.minimize, color: Self.yellow, glyph: "minus")
+        drawSearch()
         drawPin()
         drawTitle(in: bounds)
     }
@@ -179,6 +182,15 @@ final class GroupBarView: NSView, NSViewToolTipOwner {
         drawSymbol(glyph, in: frame, pointSize: 7.5, weight: .bold, color: NSColor.black.withAlphaComponent(0.5))
     }
 
+    private func drawSearch() {
+        let frame = rect(for: .search)
+        if hoveredControl == .search {
+            NSColor.labelColor.withAlphaComponent(0.08).setFill()
+            NSBezierPath(ovalIn: frame.insetBy(dx: -2, dy: -2)).fill()
+        }
+        drawSymbol("magnifyingglass", in: frame, pointSize: 11, weight: .semibold, color: .secondaryLabelColor)
+    }
+
     private func drawPin() {
         let frame = rect(for: .pin)
         if hoveredControl == .pin || keepOnTop {
@@ -192,7 +204,7 @@ final class GroupBarView: NSView, NSViewToolTipOwner {
 
     /// The app's name in the middle, as in a title bar, when the bar is wide enough.
     private func drawTitle(in bounds: CGRect) {
-        let titleSpace = bounds.insetBy(dx: Self.inset + 2 * Self.dot + 8 + 12, dy: 0)
+        let titleSpace = bounds.insetBy(dx: Self.inset + 2 * 18 + 8 + 12, dy: 0)
         guard titleSpace.width > 90 else { return }
         let title = NSAttributedString(string: "Bilhetes", attributes: [
             .font: NSFont.systemFont(ofSize: 12, weight: .semibold),
@@ -305,6 +317,7 @@ final class GroupBarView: NSView, NSViewToolTipOwner {
         switch control {
         case .close: onCloseAll()
         case .minimize: onMinimize()
+        case .search: onSearch()
         case .pin: onToggleKeepOnTop()
         }
     }
@@ -318,6 +331,7 @@ final class GroupBarView: NSView, NSViewToolTipOwner {
         switch control(at: point) {
         case .close: "Fechar todos os cards"
         case .minimize: "Minimizar o Bilhetes"
+        case .search: "Buscar notas (⌘F)"
         case .pin: keepOnTop ? "Deixar de manter por cima" : "Manter o Bilhetes por cima de tudo"
         case nil: ""
         }
