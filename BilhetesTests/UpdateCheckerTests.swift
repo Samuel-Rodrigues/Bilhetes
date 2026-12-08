@@ -27,7 +27,7 @@ struct AppVersionTests {
 }
 
 struct UpdateCheckResultTests {
-    let page = URL(string: "https://github.com/samuel-rodrigues/Bilhetes/releases/tag/v1.1")!
+    let page = URL(string: "https://github.com/Samuel-Rodrigues/Bilhetes/releases/tag/v1.1")!
 
     @Test func newerReleaseIsAvailable() throws {
         let release = ReleaseInfo(tagName: "v1.1", pageURL: page)
@@ -47,7 +47,7 @@ struct UpdateCheckResultTests {
     }
 
     @Test func decodesGitHubsAnswer() throws {
-        let json = #"{"tag_name": "v1.1", "html_url": "https://github.com/samuel-rodrigues/Bilhetes/releases/tag/v1.1", "draft": false, "assets": []}"#
+        let json = #"{"tag_name": "v1.1", "html_url": "https://github.com/Samuel-Rodrigues/Bilhetes/releases/tag/v1.1", "draft": false, "assets": []}"#
         let release = try JSONDecoder().decode(ReleaseInfo.self, from: Data(json.utf8))
         #expect(release == ReleaseInfo(tagName: "v1.1", pageURL: page))
     }

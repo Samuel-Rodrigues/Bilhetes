@@ -1,7 +1,7 @@
 #!/bin/zsh
 # Publica uma versão no GitHub: envia o código, cria a tag vX.Y e a release com o
 # dist/Bilhetes.zip notarizado e as notas de docs/novidades/X.Y.md.
-# Na primeira vez também cria o repositório público samuel-rodrigues/Bilhetes.
+# Na primeira vez também cria o repositório público Samuel-Rodrigues/Bilhetes.
 #
 # Antes: scripts/distribuir.sh (gera o zip) e escrever docs/novidades/<versão>.md.
 # Precisa do gh com login feito (brew install gh; gh auth login).
@@ -10,7 +10,7 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
-REPOSITORIO=samuel-rodrigues/Bilhetes
+REPOSITORIO=Samuel-Rodrigues/Bilhetes
 APP=build/notarized/Bilhetes.app
 ZIP=dist/Bilhetes.zip
 
