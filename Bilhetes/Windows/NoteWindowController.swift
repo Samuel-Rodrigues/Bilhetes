@@ -43,6 +43,7 @@ final class NoteWindowController: NSWindowController, NSWindowDelegate, NSMenuIt
             ),
             contentHeightChanged: { [weak self] in self?.textHeightChanged($0) },
             groups: { [weak self] in self?.dock.allGroups ?? [] },
+            visibleGroup: { [weak self] in self?.dock.settings.visibleGroup },
             moveToGroup: { group in dock.moveNote(note, toGroup: group) },
             moveToNewGroup: {
                 guard let name = dock.askNewGroup() else { return }

@@ -52,7 +52,26 @@ final class NoteEditorTextView: NSTextView {
     var contentHeight: CGFloat {
         guard let layoutManager, let textContainer else { return 0 }
         layoutManager.ensureLayout(for: textContainer)
-        return ceil(layoutManager.usedRect(for: textContainer).height + 2 * textContainerInset.height)
+        let placeholder = placeholderRect == nil ? 0 : lineHeight
+        return ceil(layoutManager.usedRect(for: textContainer).height + placeholder + 2 * textContainerInset.height)
+    }
+
+    // MARK: Placeholder
+
+    static let placeholderText = "Escreva algo…"
+
+    /// Where "Escreva algo…" goes: on the line below the title while the note has only a
+    /// title (one line, no Return yet), so a short note looks like a page, not a label.
+    /// Not in read-only previews (Trash).
+    var placeholderRect: CGRect? {
+        guard isEditable, let layoutManager, let textContainer else { return nil }
+        let text = string
+        guard !text.contains("\n"), !text.trimmingCharacters(in: .whitespaces).isEmpty else { return nil }
+        layoutManager.ensureLayout(for: textContainer)
+        let used = layoutManager.usedRect(for: textContainer)
+        let origin = textContainerOrigin
+        let x = origin.x + textContainer.lineFragmentPadding
+        return CGRect(x: x, y: origin.y + used.maxY, width: max(0, bounds.width - x - origin.x), height: lineHeight)
     }
 
     func reportContentHeight() {
@@ -173,6 +192,8 @@ final class NoteEditorTextView: NSTextView {
         updateTypingAttributesForTrailingParagraph()
         super.didChangeText()
         reportContentHeight()
+        // The placeholder appears and goes as the title line gains or loses a Return.
+        needsDisplay = true
     }
 
     override func setSelectedRanges(
@@ -462,6 +483,12 @@ final class NoteEditorTextView: NSTextView {
 
     override func draw(_ dirtyRect: NSRect) {
         super.draw(dirtyRect)
+        if let rect = placeholderRect, rect.intersects(dirtyRect) {
+            NSAttributedString(string: Self.placeholderText, attributes: [
+                .font: TextStyle.baseFont,
+                .foregroundColor: NSColor.placeholderTextColor,
+            ]).draw(in: rect)
+        }
         let height = lineHeight
         for line in markerLines() where line.rect.intersects(dirtyRect) {
             TextStyle.drawMarker(line.kind, lineRect: line.rect, lineHeight: height)

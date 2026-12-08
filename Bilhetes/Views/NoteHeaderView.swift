@@ -32,7 +32,8 @@ struct NoteHeaderView: View {
                     .font(.system(size: 11, weight: .medium))
                     .foregroundStyle(.secondary)
                     .lineLimit(1)
-                if let group = note.group {
+                // Shown only in Todos: in a group view the bar already names it.
+                if let group = note.group, actions.visibleGroup() == nil {
                     Text("· \(group)")
                         .font(.system(size: 11, weight: .medium))
                         .foregroundStyle(.tertiary)

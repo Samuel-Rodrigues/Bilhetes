@@ -13,6 +13,8 @@ struct NoteActions {
     var contentHeightChanged: (CGFloat) -> Void = { _ in }
     /// Every group (for the card's group menu).
     var groups: () -> [String] = { [] }
+    /// The group this Mac shows (`nil` = Todos): the card hides its group name when it repeats it.
+    var visibleGroup: () -> String? = { nil }
     /// Moves the note to a group (`nil`: none).
     var moveToGroup: (String?) -> Void = { _ in }
     /// Asks a new group's name and moves the note there.

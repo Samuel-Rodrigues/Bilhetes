@@ -235,6 +235,8 @@ final class BubbleView: NSView {
     private var initial = ""
     private var title = ""
     private var summary = ""
+    /// Short edit date for the mini card's second line ("08:15", "Ontem", "seg.").
+    private var dateLabel = ""
     private var pressLocation: CGPoint?
     private var isDragging = false
     private var isLifted = false
@@ -247,6 +249,7 @@ final class BubbleView: NSView {
         initial = note.initial
         title = note.title
         summary = note.summary
+        dateLabel = NoteModel.listDateLabel(for: note.updatedAt)
         setAccessibilityLabel(summary.isEmpty ? "Nota: \(title)" : "Nota: \(title). \(summary)")
         Glass.setTint(color.accent.withAlphaComponent(0.6), of: glass)
         face.needsDisplay = true
@@ -382,51 +385,50 @@ final class BubbleView: NSView {
             ? CGRect(x: 16, y: 0, width: bounds.width - diameter - 16, height: diameter)
             : CGRect(x: diameter, y: 0, width: bounds.width - diameter - 16, height: diameter)
         guard textRect.width > 24 else { return }
-        drawText(in: textRect)
+        drawText(in: textRect, secondLine: summary)
     }
 
-    /// Mini card: open is the note's own tone with a stripe in its color (it matches the
-    /// open card beside it); closed is light glass with a dot. Title and a summary line.
+    /// List row of the column (decision of 08/12/2026): neutral glass for every note, with a
+    /// dot in the note's color; an open note gets an outline in its color (and a faint wash)
+    /// instead of the card's pastel, so the row reads as the index and the card as the paper.
     private func drawMiniCard(in bounds: CGRect) {
         let radius = Self.miniCardRadius
-        let shape = NSBezierPath(roundedRect: bounds, xRadius: radius, yRadius: radius)
         if isOpen {
-            color.background.setFill()
-            shape.fill()
-            NSGraphicsContext.saveGraphicsState()
-            shape.addClip()
-            color.accent.setFill()
-            CGRect(x: bounds.minX, y: bounds.minY, width: 5, height: bounds.height).fill()
-            NSGraphicsContext.restoreGraphicsState()
-            color.accent.withAlphaComponent(0.55).setStroke()
+            color.accent.withAlphaComponent(0.08).setFill()
+            NSBezierPath(roundedRect: bounds, xRadius: radius, yRadius: radius).fill()
+            let outline = NSBezierPath(roundedRect: bounds.insetBy(dx: 1, dy: 1), xRadius: radius - 1, yRadius: radius - 1)
+            outline.lineWidth = 2
+            color.accent.setStroke()
+            outline.stroke()
         } else {
-            color.accent.withAlphaComponent(0.1).setFill()
-            shape.fill()
-            let dot = CGRect(x: bounds.minX + 12, y: bounds.midY - 4, width: 8, height: 8)
-            color.accent.setFill()
-            NSBezierPath(ovalIn: dot).fill()
-            color.accent.withAlphaComponent(0.35).setStroke()
+            let outline = NSBezierPath(roundedRect: bounds.insetBy(dx: 0.5, dy: 0.5), xRadius: radius - 0.5, yRadius: radius - 0.5)
+            outline.lineWidth = 1
+            NSColor.black.withAlphaComponent(0.1).setStroke()
+            outline.stroke()
         }
-        let outline = NSBezierPath(roundedRect: bounds.insetBy(dx: 0.5, dy: 0.5), xRadius: radius - 0.5, yRadius: radius - 0.5)
-        outline.lineWidth = 1
-        outline.stroke()
+        let dot = CGRect(x: bounds.minX + 12, y: bounds.midY - 4, width: 8, height: 8)
+        color.accent.setFill()
+        NSBezierPath(ovalIn: dot).fill()
 
-        let textX = bounds.minX + (isOpen ? 14 : 27)
-        drawText(in: CGRect(x: textX, y: bounds.minY, width: bounds.maxX - textX - 10, height: bounds.height))
+        let textX = bounds.minX + 27
+        drawText(
+            in: CGRect(x: textX, y: bounds.minY, width: bounds.maxX - textX - 10, height: bounds.height),
+            secondLine: NoteModel.listLine(date: dateLabel, summary: summary)
+        )
     }
 
-    private func drawText(in rect: CGRect) {
+    private func drawText(in rect: CGRect, secondLine: String) {
         let truncating = NSMutableParagraphStyle()
         truncating.lineBreakMode = .byTruncatingTail
         let titleText = NSAttributedString(string: title, attributes: [
             .font: Self.titleFont, .foregroundColor: NSColor.labelColor, .paragraphStyle: truncating,
         ])
-        let summaryText = NSAttributedString(string: summary, attributes: [
+        let summaryText = NSAttributedString(string: secondLine, attributes: [
             .font: Self.summaryFont, .foregroundColor: NSColor.secondaryLabelColor, .paragraphStyle: truncating,
         ])
         let titleHeight = ceil(Self.titleFont.ascender - Self.titleFont.descender)
         let summaryHeight = ceil(Self.summaryFont.ascender - Self.summaryFont.descender)
-        if summary.isEmpty {
+        if secondLine.isEmpty {
             titleText.draw(in: CGRect(x: rect.minX, y: rect.midY - titleHeight / 2, width: rect.width, height: titleHeight))
         } else {
             let total = titleHeight + summaryHeight + 1
