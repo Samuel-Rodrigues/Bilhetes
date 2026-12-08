@@ -188,6 +188,15 @@ final class BubbleView: NSView {
     /// Room between the glass and the panel edge (the panel's shadow needs it).
     static let ringGap: CGFloat = 3
 
+    /// The cards open to the right of the column (the group sits on the left half). A mini
+    /// card's chevron points toward where its card opens (›) or back from it (‹).
+    var cardsOnRight = true {
+        didSet {
+            guard cardsOnRight != oldValue else { return }
+            face.needsDisplay = true
+        }
+    }
+
     /// A round bubble or a mini card (set by the window controller from the settings).
     var style: BubbleStyle = .bubbles {
         didSet {
@@ -394,11 +403,30 @@ final class BubbleView: NSView {
         let dot = CGRect(x: bounds.minX + 12, y: bounds.midY - 4, width: 8, height: 8)
         color.accent.setFill()
         NSBezierPath(ovalIn: dot).fill()
+        let chevronWidth = drawChevron(in: bounds)
         let textX = bounds.minX + 27
         drawText(
-            in: CGRect(x: textX, y: bounds.minY, width: bounds.maxX - textX - 10, height: bounds.height),
+            in: CGRect(x: textX, y: bounds.minY, width: bounds.maxX - textX - 10 - chevronWidth, height: bounds.height),
             secondLine: summary.isEmpty ? "Nenhum texto adicional" : summary
         )
+    }
+
+    /// A small chevron at the right end (decision of 08/12/2026): › opens the card (toward
+    /// where it appears), ‹ closes it; mirrored when the cards open to the left. Returns the
+    /// room it takes.
+    private func drawChevron(in bounds: CGRect) -> CGFloat {
+        let pointsRight = cardsOnRight != isOpen
+        let configuration = NSImage.SymbolConfiguration(pointSize: 11, weight: .semibold)
+            .applying(NSImage.SymbolConfiguration(paletteColors: [color.ink.withAlphaComponent(0.7)]))
+        guard let chevron = NSImage(systemSymbolName: pointsRight ? "chevron.right" : "chevron.left", accessibilityDescription: nil)?
+            .withSymbolConfiguration(configuration) else { return 0 }
+        let size = chevron.size
+        chevron.draw(in: CGRect(
+            x: (bounds.maxX - 10 - size.width).rounded(),
+            y: (bounds.midY - size.height / 2).rounded(),
+            width: size.width, height: size.height
+        ))
+        return size.width + 6
     }
 
     private func drawText(in rect: CGRect, secondLine: String) {
