@@ -128,6 +128,7 @@ final class BubblePanel: NSPanel {
             target = circle
         }
         isExpanded = expanded
+        bubbleView.isPill = expanded
         guard animated else {
             setFrame(target, display: true)
             invalidateShadow()
@@ -180,8 +181,34 @@ final class BubbleView: NSView {
             fade.duration = 0.18
             face.layer?.add(fade, forKey: "openState")
             face.needsDisplay = true
+            badge.point(right: chevronPointsRight, animated: true)
         }
     }
+
+    /// Which side the group's cards are on (set by the window controller from the corner).
+    var cardsOnRight = true {
+        didSet {
+            guard cardsOnRight != oldValue else { return }
+            needsLayout = true
+            badge.point(right: chevronPointsRight, animated: false)
+        }
+    }
+
+    /// While the summary pill is out, the disclosure badge steps aside.
+    var isPill = false {
+        didSet {
+            guard isPill != oldValue else { return }
+            NSAnimationContext.runAnimationGroup { context in
+                context.duration = 0.12
+                badge.animator().alphaValue = isPill ? 0 : 1
+            }
+        }
+    }
+
+    /// Closed: toward the side the card opens on; open: back.
+    private var chevronPointsRight: Bool { cardsOnRight != isOpen }
+
+    private let badge = ChevronBadgeView()
 
     /// Room between the glass and the panel edge (the panel's shadow needs it).
     static let ringGap: CGFloat = 3
@@ -192,6 +219,8 @@ final class BubbleView: NSView {
     override init(frame: NSRect) {
         super.init(frame: frame)
         addSubview(glass)
+        addSubview(badge)
+        badge.point(right: chevronPointsRight, animated: false)
         face.wantsLayer = true
         face.drawer = { [weak self] rect in self?.drawContent(in: rect) }
     }
@@ -206,6 +235,11 @@ final class BubbleView: NSView {
         // Set here, not with autoresizing: the view starts out with a zero frame.
         glass.frame = bounds.insetBy(dx: Self.ringGap, dy: Self.ringGap)
         Glass.setCornerRadius(glass.frame.height / 2, of: glass)
+        // On the rim, at the bottom corner that faces the cards (in a pill: its circle end).
+        let size = ChevronBadgeView.size
+        let circleMinX = extendsLeft && isPill ? bounds.maxX - bounds.height : 0
+        let circleMaxX = circleMinX + bounds.height
+        badge.frame = CGRect(x: cardsOnRight ? circleMaxX - size : circleMinX, y: 0, width: size, height: size)
     }
 
     override func viewDidMoveToWindow() {
