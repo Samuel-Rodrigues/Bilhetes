@@ -48,6 +48,17 @@ final class NoteWindowController: NSWindowController, NSWindowDelegate, NSMenuIt
         }
         bubble.bubbleView.onDragged = { [weak self] in self?.dock.dragGroup(by: $0) }
         bubble.bubbleView.onDragEnded = { [weak self] in self?.dock.endGroupDrag(by: $0) }
+        bubble.bubbleView.onLift = { [weak self] in
+            guard let self else { return }
+            // Above every card and bubble (pinned ones too) while it is carried around.
+            bubble.level = NSWindow.Level(rawValue: NSWindow.Level.floating.rawValue + 1)
+            dock.beginReorder(note, panel: bubble)
+        }
+        bubble.bubbleView.onReorderMoved = { [weak self] in self?.dock.reorderMove(to: $0) }
+        bubble.bubbleView.onReorderEnded = { [weak self] in
+            self?.dock.endReorder()
+            self?.applyPin()
+        }
         bubble.bubbleView.makeMenu = { [weak self] in
             guard let self else { return nil }
             return dock.menu(for: note, toggle: { [weak self] in self?.toggleOpen() })
@@ -101,7 +112,7 @@ final class NoteWindowController: NSWindowController, NSWindowDelegate, NSMenuIt
     /// Moves the bubble and the card (when open) to where the dock puts them.
     func place(_ placement: NoteDock.Placement, animated: Bool) {
         bubble.setOpen(!note.isCollapsed)
-        if bubble.isVisible {
+        if placement.movesBubble, bubble.isVisible {
             bubble.move(to: placement.bubble, animated: animated)
         }
         guard let window, let card = placement.card, window.isVisible, window.frame != card else { return }

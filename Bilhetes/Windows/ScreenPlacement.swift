@@ -152,6 +152,13 @@ nonisolated enum ScreenPlacement {
         return (anchor, corner)
     }
 
+    /// Index of the slot whose center is closest to `point` (0 when there are none).
+    static func nearestSlot(to point: CGPoint, in slots: [CGRect]) -> Int {
+        slots.indices.min { a, b in
+            hypot(slots[a].midX - point.x, slots[a].midY - point.y) < hypot(slots[b].midX - point.x, slots[b].midY - point.y)
+        } ?? 0
+    }
+
     // MARK: Bubble summary pill
 
     static let bubblePillMinWidth: CGFloat = 150

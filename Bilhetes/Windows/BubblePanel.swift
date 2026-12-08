@@ -64,6 +64,22 @@ final class BubblePanel: NSPanel {
         #endif
     }
 
+    /// Grows the bubble a little around its center while it is lifted to be reordered.
+    func lift() {
+        setExpanded(false, animated: false)
+        let grown = frame.insetBy(dx: -frame.width * 0.09, dy: -frame.height * 0.09)
+        NSAnimationContext.runAnimationGroup { context in
+            context.duration = 0.12
+            animator().setFrame(grown, display: true)
+        }
+        orderFrontRegardless()
+    }
+
+    /// Follows the pointer while lifted (centered on it).
+    func follow(_ point: CGPoint) {
+        setFrameOrigin(CGPoint(x: point.x - frame.width / 2, y: point.y - frame.height / 2))
+    }
+
     func setOpen(_ open: Bool) {
         guard open != bubbleView.isOpen else { return }
         bubbleView.isOpen = open
@@ -126,17 +142,24 @@ final class BubblePanel: NSPanel {
 }
 
 /// Colored circle with the note's initial; a pill with title and summary while hovered.
-/// A click opens or closes the card; a drag moves the whole group (see `NoteDock`); a
-/// right-click shows `makeMenu()`.
+/// A click opens or closes the card; a drag moves the whole group (see `NoteDock`); holding
+/// the bubble still for `liftDelay` lifts it out of the column, and dragging it then reorders
+/// the notes; a right-click shows `makeMenu()`.
 final class BubbleView: NSView {
     nonisolated static let dragThreshold: CGFloat = 3
     private static let hoverDelay: Duration = .milliseconds(150)
+    static let liftDelay: Duration = .milliseconds(450)
 
     var onClick: () -> Void = {}
     var onDragBegan: () -> Void = {}
     /// How far the pointer went since the drag began.
     var onDragged: (CGVector) -> Void = { _ in }
     var onDragEnded: (CGVector) -> Void = { _ in }
+    /// Held still long enough: the bubble is lifted to be reordered.
+    var onLift: () -> Void = {}
+    /// Pointer position (screen coordinates) while a lifted bubble is dragged.
+    var onReorderMoved: (CGPoint) -> Void = { _ in }
+    var onReorderEnded: () -> Void = {}
     var makeMenu: () -> NSMenu? = { nil }
     /// Pointer entered (`true`) or left (`false`), after a short delay for entering.
     var onHover: (Bool) -> Void = { _ in }
@@ -158,6 +181,8 @@ final class BubbleView: NSView {
     private var summary = ""
     private var pressLocation: CGPoint?
     private var isDragging = false
+    private var isLifted = false
+    private var liftTask: Task<Void, Never>?
     private var hoverTask: Task<Void, Never>?
     private var trackingArea: NSTrackingArea?
 
@@ -217,7 +242,7 @@ final class BubbleView: NSView {
     }
 
     override func mouseEntered(with event: NSEvent) {
-        guard !isDragging else { return }
+        guard !isDragging, !isLifted else { return }
         hoverTask?.cancel()
         hoverTask = Task { [weak self] in
             try? await Task.sleep(for: Self.hoverDelay)
@@ -229,7 +254,7 @@ final class BubbleView: NSView {
     override func mouseExited(with event: NSEvent) {
         hoverTask?.cancel()
         hoverTask = nil
-        guard !isDragging else { return }
+        guard !isDragging, !isLifted else { return }
         onHover(false)
     }
 
@@ -300,15 +325,32 @@ final class BubbleView: NSView {
     override func mouseDown(with event: NSEvent) {
         pressLocation = NSEvent.mouseLocation
         isDragging = false
+        isLifted = false
+        liftTask?.cancel()
+        liftTask = Task { [weak self] in
+            try? await Task.sleep(for: Self.liftDelay)
+            guard !Task.isCancelled, let self, pressLocation != nil, !isDragging else { return }
+            isLifted = true
+            hoverTask?.cancel()
+            hoverTask = nil
+            NSHapticFeedbackManager.defaultPerformer.perform(.generic, performanceTime: .now)
+            onLift()
+        }
     }
 
-    /// Past `dragThreshold` the press becomes a drag of the whole group.
+    /// Before the bubble is lifted, moving past `dragThreshold` drags the whole group; once
+    /// lifted, it drags only this bubble to a new place in the order.
     override func mouseDragged(with event: NSEvent) {
         guard let start = pressLocation else { return }
         let now = NSEvent.mouseLocation
+        if isLifted {
+            onReorderMoved(now)
+            return
+        }
         if !isDragging {
             guard Self.isDrag(from: start, to: now) else { return }
             isDragging = true
+            liftTask?.cancel()
             hoverTask?.cancel()
             hoverTask = nil
             onDragBegan()
@@ -318,12 +360,17 @@ final class BubbleView: NSView {
 
     /// A click opens or closes the card, unless the pointer was released outside the bubble.
     override func mouseUp(with event: NSEvent) {
+        liftTask?.cancel()
+        liftTask = nil
         defer {
             pressLocation = nil
             isDragging = false
+            isLifted = false
         }
         guard let start = pressLocation else { return }
-        if isDragging {
+        if isLifted {
+            onReorderEnded()
+        } else if isDragging {
             let now = NSEvent.mouseLocation
             onDragEnded(CGVector(dx: now.x - start.x, dy: now.y - start.y))
         } else if bounds.contains(convert(event.locationInWindow, from: nil)) {

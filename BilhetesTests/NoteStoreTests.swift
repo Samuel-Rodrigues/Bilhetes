@@ -139,21 +139,15 @@ import Testing
         let folder = try TemporaryDirectory()
         let store = folder.makeStore()
         let note = store.createNote(frame: .zero, now: date(0))
-        #expect(note.openedAt == date(0))
         store.saveNow()
 
         store.setCollapsed(true, of: note, now: date(5))
         #expect(note.updatedAt == date(0))
-        #expect(note.openedAt == nil)
         store.saveNow()
         #expect(try #require(folder.persistence.load().first).isCollapsed)
 
         store.setCollapsed(true, of: note, now: date(9))
         #expect(!store.hasUnsavedChanges)
-
-        store.setCollapsed(false, of: note, now: date(10))
-        store.saveNow()
-        #expect(try #require(folder.persistence.load().first).openedAt == date(10))
     }
 
     @Test func cardSizeSurvivesClosingOpeningAndReloading() throws {
@@ -168,46 +162,77 @@ import Testing
         #expect(folder.makeStore().notes.first?.frame.size == CGSize(width: 410, height: 330))
     }
 
-    @Test func bubblesFollowCreationAndCardsFollowOpening() throws {
+    @Test func notesStartInCreationOrderAndCardsFollowTheirBubbles() throws {
         let folder = try TemporaryDirectory()
         let store = folder.makeStore()
         let a = store.createNote(frame: .zero, now: date(0))
         let b = store.createNote(frame: .zero, now: date(1))
         let c = store.createNote(frame: .zero, now: date(2))
         #expect(store.bubbleOrder.map(\.id) == [a.id, b.id, c.id])
-        #expect(store.openOrder.map(\.id) == [a.id, b.id, c.id])
 
+        // Opening cards in any order: they still line up like their bubbles.
         for note in [a, b, c] {
-            store.setCollapsed(true, of: note, now: date(5))
+            store.setCollapsed(true, of: note)
         }
-        #expect(store.openOrder.isEmpty)
-
-        // Each card opened goes below the ones already open; the bubbles never move.
-        store.setCollapsed(false, of: c, now: date(10))
-        store.setCollapsed(false, of: a, now: date(11))
-        #expect(store.openOrder.map(\.id) == [c.id, a.id])
-        store.setCollapsed(false, of: b, now: date(12))
-        #expect(store.openOrder.map(\.id) == [c.id, a.id, b.id])
-
-        // Closing and opening again moves a card to the end.
-        store.setCollapsed(true, of: c, now: date(13))
-        store.setCollapsed(false, of: c, now: date(14))
-        #expect(store.openOrder.map(\.id) == [a.id, b.id, c.id])
-        #expect(store.bubbleOrder.map(\.id) == [a.id, b.id, c.id])
+        store.setCollapsed(false, of: c)
+        store.setCollapsed(false, of: a)
+        #expect(store.openOrder.map(\.id) == [a.id, c.id])
     }
 
-    @Test func restoredNoteOpensBelowTheOpenCards() throws {
+    @Test func reorderingMovesBubblesAndCardsAndIsSaved() throws {
         let folder = try TemporaryDirectory()
         let store = folder.makeStore()
-        let note = store.createNote(frame: .zero, now: date(0))
-        let other = store.createNote(frame: .zero, now: date(1))
-        store.setText("algo", of: note, now: date(2))
-        store.setCollapsed(true, of: note, now: date(3))
-        store.moveToTrash(note, now: date(4))
-        store.restore(note, now: date(5))
-        #expect(!note.isCollapsed)
-        #expect(store.openOrder.map(\.id) == [other.id, note.id])
-        #expect(store.bubbleOrder.map(\.id) == [note.id, other.id])
+        let a = store.createNote(frame: .zero, now: date(0))
+        let b = store.createNote(frame: .zero, now: date(1))
+        let c = store.createNote(frame: .zero, now: date(2))
+        store.saveNow()
+
+        store.move(c, to: 0)
+        #expect(store.bubbleOrder.map(\.id) == [c.id, a.id, b.id])
+        #expect(store.openOrder.map(\.id) == [c.id, a.id, b.id])
+        #expect(a.updatedAt == date(0) && c.updatedAt == date(2)) // not an edit
+        store.move(a, to: 2)
+        #expect(store.bubbleOrder.map(\.id) == [c.id, b.id, a.id])
+
+        store.saveNow()
+        #expect(folder.makeStore().bubbleOrder.map(\.id) == [c.id, b.id, a.id])
+    }
+
+    @Test func reorderingToTheSamePlaceChangesNothing() throws {
+        let folder = try TemporaryDirectory()
+        let store = folder.makeStore()
+        let a = store.createNote(frame: .zero, now: date(0))
+        store.createNote(frame: .zero, now: date(1))
+        store.move(a, to: 0)
+        store.saveNow()
+        store.move(a, to: 0)
+        #expect(!store.hasUnsavedChanges)
+    }
+
+    @Test func newNotesGoLastAfterReordering() throws {
+        let folder = try TemporaryDirectory()
+        let store = folder.makeStore()
+        let a = store.createNote(frame: .zero, now: date(0))
+        let b = store.createNote(frame: .zero, now: date(1))
+        store.move(b, to: 0)
+        let c = store.createNote(frame: .zero, now: date(2))
+        #expect(store.bubbleOrder.map(\.id) == [b.id, a.id, c.id])
+    }
+
+    @Test func restoredNoteGoesBackToItsPlace() throws {
+        let folder = try TemporaryDirectory()
+        let store = folder.makeStore()
+        let a = store.createNote(frame: .zero, now: date(0))
+        let b = store.createNote(frame: .zero, now: date(1))
+        let c = store.createNote(frame: .zero, now: date(2))
+        store.move(c, to: 0) // c, a, b
+        store.setText("algo", of: a, now: date(3))
+        store.setCollapsed(true, of: a)
+        store.moveToTrash(a, now: date(4))
+        #expect(store.bubbleOrder.map(\.id) == [c.id, b.id])
+        store.restore(a, now: date(5))
+        #expect(!a.isCollapsed)
+        #expect(store.bubbleOrder.map(\.id) == [c.id, a.id, b.id])
     }
 
     @Test func initialIsTheFirstLetterOrDigit() throws {

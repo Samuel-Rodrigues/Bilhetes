@@ -168,6 +168,13 @@ import Testing
         #expect(dropped.anchor == ScreenPlacement.cornerAnchor(.topLeft, in: main))
     }
 
+    @Test func liftedBubbleGoesToTheNearestSlot() {
+        let slots = desk(4, [], .topLeft).bubbles
+        #expect(ScreenPlacement.nearestSlot(to: CGPoint(x: slots[2].midX + 5, y: slots[2].midY - 8), in: slots) == 2)
+        #expect(ScreenPlacement.nearestSlot(to: CGPoint(x: 600, y: 0), in: slots) == 3) // far below: the last one
+        #expect(ScreenPlacement.nearestSlot(to: .zero, in: []) == 0)
+    }
+
     @Test func smallMovesAreClicksAndLargerOnesAreDrags() {
         let start = CGPoint(x: 100, y: 100)
         #expect(!BubbleView.isDrag(from: start, to: CGPoint(x: 102, y: 102)))

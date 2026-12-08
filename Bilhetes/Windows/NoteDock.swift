@@ -6,7 +6,8 @@ import AppKit
 /// menu bar), or where it was dragged to: dragging any bubble moves the whole group. Cards
 /// cannot be moved on their own; each keeps the size it was resized to. Re-run `relayout`
 /// after anything that adds, removes, opens, closes or resizes a note; what changes place
-/// slides there.
+/// slides there. Holding a bubble still lifts it, and dragging it then reorders the notes
+/// (the open cards follow the order of their bubbles).
 final class NoteDock {
     let settings: BubbleSettings
     private let store: NoteStore
@@ -22,6 +23,8 @@ final class NoteDock {
         var bubble: CGRect
         /// `nil` while the card is closed.
         var card: CGRect?
+        /// `false` for a bubble being reordered: it follows the pointer instead.
+        var movesBubble = true
     }
 
     init(store: NoteStore, settings: BubbleSettings) {
@@ -35,16 +38,67 @@ final class NoteDock {
         placements()[note.id] ?? Placement(bubble: .zero, card: nil)
     }
 
-    /// Places everything; `skipping` leaves one note's card alone (the one being resized).
-    func relayout(animated: Bool = true, skipping skipped: UUID? = nil) {
-        let all = placements()
+    /// Places everything, in `order` (the notes' order unless a reorder is being previewed);
+    /// `skipping` leaves one note's card alone (the one being resized), `skippingBubble` one
+    /// bubble (the one being reordered).
+    func relayout(
+        animated: Bool = true,
+        order: [NoteModel]? = nil,
+        skipping skipped: UUID? = nil,
+        skippingBubble: UUID? = nil
+    ) {
+        let all = placements(order: order)
         for note in store.notes {
             guard var placement = all[note.id] else { continue }
             if note.id == skipped {
                 placement.card = nil
             }
+            if note.id == skippingBubble {
+                placement.movesBubble = false
+            }
             place(note, placement, animated)
         }
+    }
+
+    // MARK: Reordering
+
+    /// The lifted note, its bubble, and the place it would go if dropped now.
+    private var reorder: (note: NoteModel, panel: BubblePanel, index: Int)?
+
+    /// The bubble of `note` was held still: it is lifted out of the column.
+    func beginReorder(_ note: NoteModel, panel: BubblePanel) {
+        guard let index = store.bubbleOrder.firstIndex(where: { $0.id == note.id }) else { return }
+        reorder = (note, panel, index)
+        panel.lift()
+    }
+
+    /// The lifted bubble follows the pointer; the others (and the open cards) make room
+    /// where it would go.
+    func reorderMove(to point: CGPoint) {
+        guard var current = reorder else { return }
+        current.panel.follow(point)
+        let slots = layout(order: store.bubbleOrder).desk.bubbles
+        let index = ScreenPlacement.nearestSlot(to: point, in: slots)
+        guard index != current.index else { return }
+        current.index = index
+        reorder = current
+        NSHapticFeedbackManager.defaultPerformer.perform(.alignment, performanceTime: .now)
+        relayout(order: previewOrder(moving: current.note, to: index), skippingBubble: current.note.id)
+    }
+
+    /// Dropped: the new order is kept, and the bubble slides into its place.
+    func endReorder() {
+        guard let current = reorder else { return }
+        reorder = nil
+        store.move(current.note, to: current.index)
+        relayout()
+    }
+
+    private func previewOrder(moving note: NoteModel, to index: Int) -> [NoteModel] {
+        var order = store.bubbleOrder
+        guard let from = order.firstIndex(where: { $0.id == note.id }) else { return order }
+        order.insert(order.remove(at: from), at: min(index, order.count - 1))
+        return order
     }
 
     /// The screen the group is on: the main one, or the one it was dragged to (if that screen
@@ -84,17 +138,21 @@ final class NoteDock {
         relayout() // Also when nothing changed: the windows are where the pointer left them.
     }
 
-    private func placements() -> [UUID: Placement] {
-        let bubbles = store.bubbleOrder
-        let open = store.openOrder
+    private func layout(order: [NoteModel]) -> (order: [NoteModel], open: [NoteModel], desk: ScreenPlacement.Desk) {
+        let open = order.filter { !$0.isCollapsed }
         let desk = ScreenPlacement.desk(
-            bubbleCount: bubbles.count,
+            bubbleCount: order.count,
             cardSizes: open.map(\.frame.size),
             diameter: settings.size.diameter,
             corner: settings.corner,
             anchor: settings.anchor,
             in: screen
         )
+        return (order, open, desk)
+    }
+
+    private func placements(order: [NoteModel]? = nil) -> [UUID: Placement] {
+        let (bubbles, open, desk) = layout(order: order ?? store.bubbleOrder)
         var result: [UUID: Placement] = [:]
         for (note, frame) in zip(bubbles, desk.bubbles) {
             result[note.id] = Placement(bubble: frame, card: nil)
