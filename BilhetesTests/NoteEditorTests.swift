@@ -137,6 +137,21 @@ import Testing
         #expect(editor.document.paragraphs[1].runs == [TextRun("olá "), TextRun("mundo", font: .serif)])
     }
 
+    @Test func biggerAndSmallerStepThroughTheSizes() {
+        let editor = editor(NoteDocument(plainText: "Nota\ntexto"))
+        editor.setSelectedRange(NSRange(location: 5, length: 5))
+        editor.makeTextBigger(nil)
+        #expect(editor.currentStyle.size == .large)
+        editor.makeTextBigger(nil)
+        editor.makeTextBigger(nil) // already the largest
+        #expect(editor.currentStyle.size == .huge)
+        editor.makeTextSmaller(nil)
+        editor.makeTextSmaller(nil)
+        #expect(editor.currentStyle.size == nil)
+        editor.makeTextSmaller(nil)
+        #expect(editor.document.paragraphs[1].runs == [TextRun("texto", size: .small)])
+    }
+
     @Test func colorWithoutSelectionAppliesToWhatIsTypedNext() {
         let editor = editor(NoteDocument(plainText: "Nota\n"))
         moveToEnd(editor)

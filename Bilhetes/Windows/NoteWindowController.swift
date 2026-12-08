@@ -304,6 +304,7 @@ final class NoteWindowController: NSWindowController, NSWindowDelegate, NSMenuIt
         case .checklist: editor.toggleChecklist(nil)
         case .color(let color): editor.apply(color: color)
         case .font(let font): editor.apply(font: font)
+        case .size(let size): editor.apply(size: size)
         }
         guard editor.selectedRange().length == 0 else { return false }
         if case .bulletList = command { return false }

@@ -125,6 +125,17 @@ enum MainMenu {
             fonts.addItem(fontItem)
         }
         menu.addItem(submenu(fonts, title: "Fonte"))
+
+        let sizes = NSMenu(title: "Tamanho")
+        sizes.addItem(item("Aumentar", #selector(NoteEditorTextView.makeTextBigger(_:)), key: "+"))
+        sizes.addItem(item("Diminuir", #selector(NoteEditorTextView.makeTextSmaller(_:)), key: "-"))
+        sizes.addItem(.separator())
+        for size in TextSize.steps {
+            let sizeItem = item(size?.title ?? "Normal", #selector(NoteEditorTextView.chooseTextSize(_:)))
+            sizeItem.representedObject = size?.rawValue
+            sizes.addItem(sizeItem)
+        }
+        menu.addItem(submenu(sizes, title: "Tamanho"))
         menu.addItem(.separator())
         // ⇧⌘7 is also caught by the editor by physical key, for keyboards where it would not match.
         menu.addItem(item("Lista com Marcadores", #selector(NoteEditorTextView.toggleBulletList(_:)), key: "7", modifiers: [.command, .shift]))

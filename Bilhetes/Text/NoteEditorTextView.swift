@@ -303,6 +303,30 @@ final class NoteEditorTextView: NSTextView {
         changeStyle { $0.font = font }
     }
 
+    func apply(size: TextSize?) {
+        changeStyle { $0.size = size }
+    }
+
+    /// Menu items pass a `TextSize` raw value (none: normal).
+    @objc func chooseTextSize(_ sender: Any?) {
+        apply(size: ((sender as? NSMenuItem)?.representedObject as? String).flatMap(TextSize.init(rawValue:)))
+    }
+
+    /// ⌘+ / ⌘−: one size up or down from the selection's size.
+    @objc func makeTextBigger(_ sender: Any?) {
+        stepSize(by: 1)
+    }
+
+    @objc func makeTextSmaller(_ sender: Any?) {
+        stepSize(by: -1)
+    }
+
+    private func stepSize(by step: Int) {
+        let steps = TextSize.steps
+        let current = steps.firstIndex { $0 == currentStyle.size } ?? 1
+        apply(size: steps[min(max(current + step, 0), steps.count - 1)])
+    }
+
     /// Paragraph kind where the text is selected.
     var currentKind: ParagraphKind {
         selectedSpans().first.map(kind(of:)) ?? trailingKind
@@ -377,6 +401,13 @@ final class NoteEditorTextView: NSTextView {
         case #selector(chooseTextFont(_:)):
             menuItem.state = (menuItem.representedObject as? String) == currentStyle.font?.rawValue ? .on : .off
             return true
+        case #selector(chooseTextSize(_:)):
+            menuItem.state = (menuItem.representedObject as? String) == currentStyle.size?.rawValue ? .on : .off
+            return true
+        case #selector(makeTextBigger(_:)):
+            return currentStyle.size != TextSize.steps.last ?? nil
+        case #selector(makeTextSmaller(_:)):
+            return currentStyle.size != TextSize.steps.first ?? nil
         case #selector(toggleBulletList(_:)):
             menuItem.state = selectedSpans().first.map(kind(of:)) == .bullet ? .on : .off
             return true

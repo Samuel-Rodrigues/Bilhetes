@@ -5,6 +5,7 @@ enum FormatCommand {
     case bold, italic, underline, bulletList, checklist
     case color(TextColor?)
     case font(TextFont?)
+    case size(TextSize?)
 }
 
 /// What the panel shows as on: the formatting where the text is selected.
@@ -42,6 +43,17 @@ struct FormatPopover: View {
                 HStack(spacing: 8) {
                     swatch(nil)
                     ForEach(TextColor.allCases, id: \.self) { swatch($0) }
+                }
+            }
+
+            VStack(alignment: .leading, spacing: 6) {
+                Text("Tamanho")
+                    .font(.system(size: 11, weight: .medium))
+                    .foregroundStyle(.secondary)
+                HStack(spacing: 6) {
+                    ForEach(Array(TextSize.steps.enumerated()), id: \.offset) { index, size in
+                        sizeButton(size, glyph: [11, 13, 16, 20][index])
+                    }
                 }
             }
 
@@ -105,6 +117,29 @@ struct FormatPopover: View {
         .buttonStyle(.plain)
         .help(color?.title ?? "Automática")
         .accessibilityLabel(color?.title ?? "Cor automática")
+        .accessibilityAddTraits(selected ? .isSelected : [])
+    }
+
+    private func sizeButton(_ size: TextSize?, glyph: CGFloat) -> some View {
+        let selected = state.style.size == size
+        return Button {
+            run(.size(size))
+        } label: {
+            Text("A")
+                .font(.system(size: glyph, weight: .semibold))
+                .frame(width: 45, height: 30)
+                .background(
+                    RoundedRectangle(cornerRadius: 7, style: .continuous)
+                        .fill(selected ? Color.accentColor.opacity(0.16) : Color.primary.opacity(0.06))
+                )
+                .overlay(
+                    RoundedRectangle(cornerRadius: 7, style: .continuous)
+                        .strokeBorder(selected ? Color.accentColor : .clear, lineWidth: 1.5)
+                )
+        }
+        .buttonStyle(.plain)
+        .help(size?.title ?? "Normal")
+        .accessibilityLabel("Tamanho \(size?.title ?? "normal")")
         .accessibilityAddTraits(selected ? .isSelected : [])
     }
 

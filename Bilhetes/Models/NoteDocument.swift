@@ -44,13 +44,38 @@ nonisolated enum TextFont: String, Codable, CaseIterable, Sendable {
     }
 }
 
-/// Formatting of a run of text (bold, italic, underline, color, font).
+/// Text size picked by the user, relative to the note's text (or title); `nil` is normal.
+nonisolated enum TextSize: String, Codable, CaseIterable, Sendable {
+    case small, large, huge
+
+    var title: String {
+        switch self {
+        case .small: "Pequeno"
+        case .large: "Grande"
+        case .huge: "Enorme"
+        }
+    }
+
+    /// Sizes from smallest to largest, `nil` (normal) in its place.
+    static let steps: [TextSize?] = [.small, nil, .large, .huge]
+
+    var scale: Double {
+        switch self {
+        case .small: 0.85
+        case .large: 1.3
+        case .huge: 1.7
+        }
+    }
+}
+
+/// Formatting of a run of text (bold, italic, underline, color, font, size).
 nonisolated struct RunStyle: Equatable, Sendable {
     var bold = false
     var italic = false
     var underline = false
     var color: TextColor?
     var font: TextFont?
+    var size: TextSize?
 }
 
 /// A piece of text with the same formatting.
@@ -61,6 +86,7 @@ nonisolated struct TextRun: Codable, Equatable, Sendable {
     var isUnderlined: Bool
     var color: TextColor?
     var font: TextFont?
+    var size: TextSize?
 
     init(
         _ text: String,
@@ -68,7 +94,8 @@ nonisolated struct TextRun: Codable, Equatable, Sendable {
         italic: Bool = false,
         underline: Bool = false,
         color: TextColor? = nil,
-        font: TextFont? = nil
+        font: TextFont? = nil,
+        size: TextSize? = nil
     ) {
         self.text = text
         isBold = bold
@@ -76,17 +103,26 @@ nonisolated struct TextRun: Codable, Equatable, Sendable {
         isUnderlined = underline
         self.color = color
         self.font = font
+        self.size = size
     }
 
     init(_ text: String, style: RunStyle) {
-        self.init(text, bold: style.bold, italic: style.italic, underline: style.underline, color: style.color, font: style.font)
+        self.init(
+            text,
+            bold: style.bold,
+            italic: style.italic,
+            underline: style.underline,
+            color: style.color,
+            font: style.font,
+            size: style.size
+        )
     }
 
     var style: RunStyle {
-        RunStyle(bold: isBold, italic: isItalic, underline: isUnderlined, color: color, font: font)
+        RunStyle(bold: isBold, italic: isItalic, underline: isUnderlined, color: color, font: font, size: size)
     }
 
-    private enum CodingKeys: String, CodingKey { case text, bold, italic, underline, color, font }
+    private enum CodingKeys: String, CodingKey { case text, bold, italic, underline, color, font, size }
 
     init(from decoder: any Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
@@ -97,6 +133,7 @@ nonisolated struct TextRun: Codable, Equatable, Sendable {
         // A color or font this version does not know reads as the default.
         color = (try? container.decodeIfPresent(TextColor.self, forKey: .color)) ?? nil
         font = (try? container.decodeIfPresent(TextFont.self, forKey: .font)) ?? nil
+        size = (try? container.decodeIfPresent(TextSize.self, forKey: .size)) ?? nil
     }
 
     /// Omits defaults to keep `notes.json` small and readable.
@@ -108,6 +145,7 @@ nonisolated struct TextRun: Codable, Equatable, Sendable {
         if isUnderlined { try container.encode(true, forKey: .underline) }
         try container.encodeIfPresent(color, forKey: .color)
         try container.encodeIfPresent(font, forKey: .font)
+        try container.encodeIfPresent(size, forKey: .size)
     }
 }
 

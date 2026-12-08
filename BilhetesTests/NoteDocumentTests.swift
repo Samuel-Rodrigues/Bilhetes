@@ -292,8 +292,24 @@ import Testing
         #expect(runs[2] == TextRun(" azul", bold: true, color: .blue))
     }
 
+    @Test func sizesAreSavedAndDrawnRelativeToTextOrTitle() throws {
+        let sized = NoteDocument(paragraphs: [
+            NoteParagraph(.text, runs: [TextRun("Grande título", size: .large)]),
+            NoteParagraph(.text, runs: [TextRun("pequeno", size: .small), TextRun(" enorme", size: .huge)]),
+        ])
+        let text = DocumentConverter.attributedString(from: sized)
+        #expect(DocumentConverter.document(from: text, trailingKind: .text) == sized)
+        let size = { (index: Int) in (text.attribute(.font, at: index, effectiveRange: nil) as? NSFont)?.pointSize ?? 0 }
+        let string = text.string as NSString
+        #expect(size(0) == (TextStyle.titleFontSize * 1.3).rounded())
+        #expect(size(string.range(of: "pequeno").location) == (TextStyle.fontSize * 0.85).rounded())
+        #expect(size(string.range(of: "enorme").location) == (TextStyle.fontSize * 1.7).rounded())
+        let json = String(decoding: try JSONEncoder().encode(TextRun("x", size: .large)), as: UTF8.self)
+        #expect(json.contains("\"size\":\"large\""))
+    }
+
     @Test func styleAttributeRoundTrips() {
-        let style = RunStyle(bold: true, italic: false, underline: true, color: .gray, font: .mono)
+        let style = RunStyle(bold: true, italic: false, underline: true, color: .gray, font: .mono, size: .huge)
         #expect(RunStyle(attributeValue: style.attributeValue) == style)
         #expect(RunStyle(attributeValue: RunStyle().attributeValue) == RunStyle())
     }

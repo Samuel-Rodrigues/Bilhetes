@@ -12,7 +12,7 @@ extension RunStyle {
     /// Compact text form kept in the `.runStyle` attribute, e.g. "bu|blue|serif".
     nonisolated var attributeValue: String {
         let flags = (bold ? "b" : "") + (italic ? "i" : "") + (underline ? "u" : "")
-        return [flags, color?.rawValue ?? "", font?.rawValue ?? ""].joined(separator: "|")
+        return [flags, color?.rawValue ?? "", font?.rawValue ?? "", size?.rawValue ?? ""].joined(separator: "|")
     }
 
     nonisolated init(attributeValue: String) {
@@ -23,7 +23,8 @@ extension RunStyle {
             italic: flags.contains("i"),
             underline: flags.contains("u"),
             color: parts.count > 1 ? TextColor(rawValue: parts[1]) : nil,
-            font: parts.count > 2 ? TextFont(rawValue: parts[2]) : nil
+            font: parts.count > 2 ? TextFont(rawValue: parts[2]) : nil,
+            size: parts.count > 3 ? TextSize(rawValue: parts[3]) : nil
         )
     }
 }
@@ -58,8 +59,8 @@ nonisolated enum TextStyle {
 
     static var baseFont: NSFont { .systemFont(ofSize: fontSize) }
 
-    static func font(bold: Bool, italic: Bool, title: Bool = false, family: TextFont? = nil) -> NSFont {
-        let size = title ? titleFontSize : fontSize
+    static func font(bold: Bool, italic: Bool, title: Bool = false, family: TextFont? = nil, size textSize: TextSize? = nil) -> NSFont {
+        let size = ((title ? titleFontSize : fontSize) * (textSize?.scale ?? 1)).rounded()
         let weight: NSFont.Weight = title ? (bold ? .heavy : .bold) : (bold ? .bold : .regular)
         let system = NSFont.systemFont(ofSize: size, weight: weight)
         var font: NSFont
@@ -113,7 +114,7 @@ nonisolated enum TextStyle {
         let title = title && kind == .text
         let textColor: NSColor = kind == .done ? .secondaryLabelColor : (style.color?.color ?? .labelColor)
         var attributes: [NSAttributedString.Key: Any] = [
-            .font: font(bold: style.bold, italic: style.italic, title: title, family: style.font),
+            .font: font(bold: style.bold, italic: style.italic, title: title, family: style.font, size: style.size),
             .paragraphStyle: paragraphStyle(for: kind, title: title),
             .foregroundColor: textColor,
             .paragraphKind: kind.rawValue,
