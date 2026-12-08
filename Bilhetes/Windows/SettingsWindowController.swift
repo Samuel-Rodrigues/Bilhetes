@@ -3,7 +3,7 @@ import SwiftUI
 
 /// The Ajustes window (Bilhetes ▸ Ajustes…, ⌘,). Changes apply right away.
 final class SettingsWindowController: NSWindowController {
-    init(settings: BubbleSettings) {
+    init(settings: BubbleSettings, groups: GroupActions) {
         let window = NSWindow(
             contentRect: .zero,
             styleMask: [.titled, .closable],
@@ -13,7 +13,7 @@ final class SettingsWindowController: NSWindowController {
         window.title = "Ajustes"
         window.isReleasedWhenClosed = false
         window.tabbingMode = .disallowed
-        let hostingView = NSHostingView(rootView: SettingsView(settings: settings))
+        let hostingView = NSHostingView(rootView: SettingsView(settings: settings, groups: groups))
         window.contentView = hostingView
         window.setContentSize(hostingView.fittingSize) // Before centering, or it centers a zero-size window.
         window.center()

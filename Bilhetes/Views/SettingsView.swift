@@ -1,12 +1,52 @@
 import SwiftUI
 
+/// What Ajustes can do with the groups (they live in the notes, handled by the manager).
+struct GroupActions {
+    var all: () -> [String]
+    var count: (String) -> Int
+    var create: () -> Void
+    var rename: (String) -> Void
+    var delete: (String) -> Void
+}
+
 /// Ajustes, laid out like System Settings: where the group sits, how big the bubbles are,
 /// and whether Bilhetes stays above other windows.
 struct SettingsView: View {
     @Bindable var settings: BubbleSettings
+    let groups: GroupActions
 
     var body: some View {
         Form {
+            Section {
+                Picker("Mostrar neste Mac", selection: $settings.visibleGroup) {
+                    Text("Todos").tag(String?.none)
+                    ForEach(groups.all(), id: \.self) { group in
+                        Text(group).tag(String?.some(group))
+                    }
+                }
+                ForEach(groups.all(), id: \.self) { group in
+                    HStack {
+                        Image(systemName: "folder")
+                            .foregroundStyle(.secondary)
+                        Text(group)
+                        Text(noteCount(group))
+                            .foregroundStyle(.tertiary)
+                        Spacer()
+                        Button("Renomear…") { groups.rename(group) }
+                        Button("Apagar…") { groups.delete(group) }
+                    }
+                    .buttonStyle(.borderless)
+                }
+                Button("Novo Grupo…", action: groups.create)
+                    .buttonStyle(.borderless)
+            } header: {
+                Text("Grupos")
+            } footer: {
+                Text("Cada Mac escolhe o grupo que mostra. O grupo de cada nota vai para os seus outros Macs pelo iCloud; notas sem grupo aparecem só em Todos.")
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+            }
+
             Section {
                 CornerPicker(
                     selected: settings.anchor == nil ? settings.corner : nil,
@@ -57,9 +97,14 @@ struct SettingsView: View {
             }
         }
         .formStyle(.grouped)
-        .scrollDisabled(true)
-        .frame(width: 420)
-        .fixedSize(horizontal: false, vertical: true)
+        .frame(width: 440, height: 640)
+    }
+}
+
+private extension SettingsView {
+    func noteCount(_ group: String) -> String {
+        let count = groups.count(group)
+        return count == 1 ? "1 nota" : "\(count) notas"
     }
 }
 

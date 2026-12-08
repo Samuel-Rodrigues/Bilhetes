@@ -7,7 +7,21 @@ final class NoteWindowManager {
     private var controllers: [UUID: NoteWindowController] = [:]
     let dock: NoteDock
     private lazy var trashWindow = TrashWindowController(manager: self)
-    private lazy var settingsWindow = SettingsWindowController(settings: dock.settings)
+    private lazy var settingsWindow = SettingsWindowController(
+        settings: dock.settings,
+        groups: GroupActions(
+            all: { [weak self] in self?.dock.allGroups ?? [] },
+            count: { [weak self] group in
+                self?.store.notes.filter { NoteGroups.same($0.group, group) }.count ?? 0
+            },
+            create: { [weak self] in
+                guard let self, let name = dock.askNewGroup() else { return }
+                dock.settings.visibleGroup = name
+            },
+            rename: { [weak self] in self?.renameGroup($0) },
+            delete: { [weak self] in self?.deleteGroup($0) }
+        )
+    )
     private lazy var searchWindow = SearchWindowController(store: store) { [weak self] id in
         self?.openNote(id: id)
     }
@@ -252,6 +266,43 @@ final class NoteWindowManager {
             NSApp.activate()
             controller.show(focus: true)
         }
+    }
+
+    /// Renames a group everywhere (its notes sync; the group shown follows).
+    func renameGroup(_ group: String) {
+        guard let name = GroupPrompt.askName(
+            title: "Renomear grupo",
+            message: "As notas do grupo mudam de grupo também nos seus outros Macs.",
+            button: "Renomear",
+            initial: group
+        ), !NoteGroups.same(name, group) || name != group else { return }
+        let settings = dock.settings
+        store.renameGroup(group, to: name)
+        settings.localGroups = NoteGroups.sorted(settings.localGroups.map { NoteGroups.same($0, group) ? name : $0 })
+        if NoteGroups.same(settings.visibleGroup, group) {
+            settings.visibleGroup = name
+        }
+        applyWindowState()
+        dock.relayout()
+    }
+
+    /// Deletes a group after asking; its notes stay, without a group.
+    func deleteGroup(_ group: String) {
+        NSApp.activate()
+        let alert = NSAlert()
+        alert.messageText = "Apagar o grupo “\(group)”?"
+        alert.informativeText = "As notas não são apagadas: ficam sem grupo (aparecem em Todos)."
+        alert.addButton(withTitle: "Apagar Grupo")
+        alert.addButton(withTitle: "Cancelar")
+        guard alert.runModal() == .alertFirstButtonReturn else { return }
+        let settings = dock.settings
+        store.removeGroup(group)
+        settings.localGroups.removeAll { NoteGroups.same($0, group) }
+        if NoteGroups.same(settings.visibleGroup, group) {
+            settings.visibleGroup = nil
+        }
+        applyWindowState()
+        dock.relayout()
     }
 
     func showSettings() {
