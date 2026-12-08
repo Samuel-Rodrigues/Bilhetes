@@ -53,9 +53,9 @@ nonisolated enum BubbleSize: String, CaseIterable, Identifiable, Sendable {
     /// trying squares, so the title and the start of the text are readable).
     var miniCardWidth: CGFloat {
         switch self {
-        case .small: 176
-        case .medium: 200
-        case .large: 224
+        case .small: 140
+        case .medium: 160
+        case .large: 180
         }
     }
 
