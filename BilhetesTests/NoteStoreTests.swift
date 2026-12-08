@@ -135,23 +135,59 @@ import Testing
         }
     }
 
-    @Test func collapsingAndMovingTheBubbleAreSavedButAreNotEdits() throws {
+    @Test func collapsingIsSavedButIsNotAnEdit() throws {
         let folder = try TemporaryDirectory()
         let store = folder.makeStore()
         let note = store.createNote(frame: .zero, now: date(0))
         store.saveNow()
 
-        store.setCollapsed(true, of: note)
-        store.setBubbleOrigin(CGPoint(x: 30, y: 40), of: note)
+        store.setCollapsed(true, of: note, now: date(5))
         #expect(note.updatedAt == date(0))
         store.saveNow()
 
         let saved = try #require(folder.persistence.load().first)
         #expect(saved.isCollapsed)
-        #expect(saved.bubbleOrigin == StoredPoint(x: 30, y: 40))
+        #expect(saved.collapsedAt == date(5))
 
-        store.setBubbleOrigin(CGPoint(x: 30, y: 40), of: note)
+        store.setCollapsed(true, of: note, now: date(9))
         #expect(!store.hasUnsavedChanges)
+        #expect(note.collapsedAt == date(5))
+
+        store.setCollapsed(false, of: note)
+        #expect(note.collapsedAt == nil)
+    }
+
+    @Test func bubblesAreOrderedByWhenTheyWereCollapsed() throws {
+        let folder = try TemporaryDirectory()
+        let store = folder.makeStore()
+        let a = store.createNote(frame: .zero, now: date(0))
+        let b = store.createNote(frame: .zero, now: date(1))
+        let c = store.createNote(frame: .zero, now: date(2))
+        store.setCollapsed(true, of: c, now: date(10))
+        store.setCollapsed(true, of: a, now: date(11))
+        #expect(store.bubbleOrder.map(\.id) == [c.id, a.id])
+
+        // Collapsing another note puts it at the end; the others keep their places.
+        store.setCollapsed(true, of: b, now: date(12))
+        #expect(store.bubbleOrder.map(\.id) == [c.id, a.id, b.id])
+
+        // Expanding and collapsing again moves it to the end.
+        store.setCollapsed(false, of: c)
+        store.setCollapsed(true, of: c, now: date(13))
+        #expect(store.bubbleOrder.map(\.id) == [a.id, b.id, c.id])
+    }
+
+    @Test func restoredNoteIsNotABubble() throws {
+        let folder = try TemporaryDirectory()
+        let store = folder.makeStore()
+        let note = store.createNote(frame: .zero, now: date(0))
+        store.setText("algo", of: note, now: date(1))
+        store.setCollapsed(true, of: note, now: date(2))
+        store.moveToTrash(note, now: date(3))
+        store.restore(note, now: date(4))
+        #expect(!note.isCollapsed)
+        #expect(note.collapsedAt == nil)
+        #expect(store.bubbleOrder.isEmpty)
     }
 
     @Test func initialIsTheFirstLetterOrDigit() throws {
@@ -253,5 +289,45 @@ import Testing
         #expect(note.summary == "leite · pão · café")
         store.setText("só título", of: note)
         #expect(note.summary.isEmpty)
+    }
+}
+
+@MainActor
+@Suite struct BubbleSettingsTests {
+    @Test func defaultsToTheTopRightCornerAtMediumSize() {
+        let defaults = UserDefaults(suiteName: "BilhetesTests-\(UUID().uuidString)")!
+        let settings = BubbleSettings(defaults: defaults)
+        #expect(settings.corner == .topRight)
+        #expect(settings.size == .medium)
+    }
+
+    @Test func changesAreKeptAndAnnounced() {
+        let defaults = UserDefaults(suiteName: "BilhetesTests-\(UUID().uuidString)")!
+        let settings = BubbleSettings(defaults: defaults)
+        var changes = 0
+        settings.onChange = { changes += 1 }
+        settings.corner = .bottomLeft
+        settings.size = .large
+        settings.size = .large // same value: no change
+        #expect(changes == 2)
+
+        let reloaded = BubbleSettings(defaults: defaults)
+        #expect(reloaded.corner == .bottomLeft)
+        #expect(reloaded.size == .large)
+    }
+
+    @Test func unknownSavedValuesFallBackToTheDefaults() {
+        let defaults = UserDefaults(suiteName: "BilhetesTests-\(UUID().uuidString)")!
+        defaults.set("middle", forKey: BubbleSettings.cornerKey)
+        defaults.set("huge", forKey: BubbleSettings.sizeKey)
+        let settings = BubbleSettings(defaults: defaults)
+        #expect(settings.corner == .topRight)
+        #expect(settings.size == .medium)
+    }
+
+    @Test func sizesGrowFromSmallToLarge() {
+        #expect(BubbleSize.small.diameter < BubbleSize.medium.diameter)
+        #expect(BubbleSize.medium.diameter < BubbleSize.large.diameter)
+        #expect(BubbleSize.small.diameter > 40) // bigger than the old bubbles
     }
 }

@@ -19,33 +19,29 @@ nonisolated enum ScreenPlacement {
             .max { $0.1 < $1.1 }?.0 ?? fallback
     }
 
-    // MARK: Bubble
+    // MARK: Bubble dock
 
-    static let bubbleDiameter: CGFloat = 40
+    /// Space between the bubbles and from the screen edges.
+    static let bubbleMargin: CGFloat = 12
+    static let bubbleSpacing: CGFloat = 10
 
-    /// Which side of the screen a rect sits on. The bubble goes to the note corner on
-    /// that side, and the note expands from the bubble toward the middle of the screen,
-    /// so collapsing and expanding without moving puts the note back where it was.
-    struct Side: Equatable {
-        var right: Bool
-        var top: Bool
-
-        init(of rect: CGRect, in screen: CGRect) {
-            right = rect.midX > screen.midX
-            top = rect.midY > screen.midY
+    /// Frames for `count` bubbles lined up from `corner` of `screen` (a visible frame, so
+    /// the menu bar and the Dock are left alone): down from a top corner, up from a bottom
+    /// one. When a column is full, the next one starts beside it, toward the middle.
+    static func bubbleDock(count: Int, diameter: CGFloat, corner: BubbleCorner, in screen: CGRect) -> [CGRect] {
+        let step = diameter + bubbleSpacing
+        let perColumn = max(1, Int((screen.height - 2 * bubbleMargin + bubbleSpacing) / step))
+        return (0..<max(count, 0)).map { index in
+            let column = CGFloat(index / perColumn)
+            let row = CGFloat(index % perColumn)
+            let x = corner.isLeft
+                ? screen.minX + bubbleMargin + column * step
+                : screen.maxX - bubbleMargin - diameter - column * step
+            let y = corner.isTop
+                ? screen.maxY - bubbleMargin - diameter - row * step
+                : screen.minY + bubbleMargin + row * step
+            return CGRect(x: x, y: y, width: diameter, height: diameter)
         }
-    }
-
-    /// Bubble at the corner of the note on the note's side of the screen.
-    static func bubbleFrame(forNote note: CGRect, in screen: CGRect, diameter: CGFloat = bubbleDiameter) -> CGRect {
-        let side = Side(of: note, in: screen)
-        let frame = CGRect(
-            x: side.right ? note.maxX - diameter : note.minX,
-            y: side.top ? note.maxY - diameter : note.minY,
-            width: diameter,
-            height: diameter
-        )
-        return clamped(frame, inside: screen)
     }
 
     // MARK: Bubble summary pill
@@ -54,7 +50,7 @@ nonisolated enum ScreenPlacement {
     static let bubblePillMaxWidth: CGFloat = 280
 
     /// Pill width for a text of `textWidth`: circle + text + end padding, within limits.
-    static func bubblePillWidth(textWidth: CGFloat, diameter: CGFloat = bubbleDiameter) -> CGFloat {
+    static func bubblePillWidth(textWidth: CGFloat, diameter: CGFloat) -> CGFloat {
         min(max(diameter + ceil(textWidth) + 16, bubblePillMinWidth), bubblePillMaxWidth)
     }
 
@@ -76,18 +72,6 @@ nonisolated enum ScreenPlacement {
         let diameter = pill.height
         let x = extendsLeft ? pill.maxX - diameter : pill.minX
         return CGRect(x: x, y: pill.minY, width: diameter, height: diameter)
-    }
-
-    /// Note frame that shares the bubble's corner on the bubble's side of the screen.
-    static func expandedFrame(noteSize: CGSize, bubble: CGRect, in screen: CGRect) -> CGRect {
-        let side = Side(of: bubble, in: screen)
-        let frame = CGRect(
-            x: side.right ? bubble.maxX - noteSize.width : bubble.minX,
-            y: side.top ? bubble.maxY - noteSize.height : bubble.minY,
-            width: noteSize.width,
-            height: noteSize.height
-        )
-        return clamped(frame, inside: screen)
     }
 
     /// Frame for a new note: cascaded from `reference` (the note in front) or centered

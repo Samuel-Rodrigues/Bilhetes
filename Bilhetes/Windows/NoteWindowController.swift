@@ -8,16 +8,19 @@ final class NoteWindowController: NSWindowController, NSWindowDelegate, NSMenuIt
     private let store: NoteStore
     private let requestNewNote: (NoteModel) -> Void
     private let onDelete: (NoteModel) -> Void
+    private let dock: BubbleDock
     private let bubble = BubblePanel()
 
     init(
         note: NoteModel,
         store: NoteStore,
+        dock: BubbleDock,
         requestNewNote: @escaping (NoteModel) -> Void,
         onDelete: @escaping (NoteModel) -> Void
     ) {
         self.note = note
         self.store = store
+        self.dock = dock
         self.requestNewNote = requestNewNote
         self.onDelete = onDelete
         let window = NoteWindow(frame: note.frame)
@@ -36,7 +39,10 @@ final class NoteWindowController: NSWindowController, NSWindowDelegate, NSMenuIt
         hostingView.sizingOptions = []
         window.contentView = hostingView
         bubble.bubbleView.onClick = { [weak self] in self?.expand(focus: true) }
-        bubble.bubbleView.onMoved = { [weak self] in self?.bubbleMoved(to: $0) }
+        bubble.bubbleView.makeMenu = { [weak self] in
+            guard let self else { return nil }
+            return dock.menu(for: note, open: { [weak self] in self?.expand(focus: true) })
+        }
         applyColor()
         applyPin()
         updateTitle()
@@ -73,14 +79,17 @@ final class NoteWindowController: NSWindowController, NSWindowDelegate, NSMenuIt
         window?.close()
     }
 
-    /// Re-fits whatever is on screen after a display was added, removed or rearranged.
+    /// Re-fits the note after a display was added, removed or rearranged (bubbles are
+    /// placed by the dock).
     func fitToScreens() {
-        if note.isCollapsed {
-            bubble.setExpanded(false, animated: false)
-            bubble.setFrame(Screens.fitted(bubble.circleFrame), display: true)
-        } else if let window {
-            window.setFrame(Screens.fitted(window.frame), display: true)
-        }
+        guard !note.isCollapsed, let window else { return }
+        window.setFrame(Screens.fitted(window.frame), display: true)
+    }
+
+    /// Moves the bubble to its place in the corner (no-op while the note is expanded).
+    func placeBubble(at frame: CGRect, animated: Bool) {
+        guard note.isCollapsed, bubble.isVisible else { return }
+        bubble.move(to: frame, animated: animated)
     }
 
     func collapse() {
@@ -89,25 +98,21 @@ final class NoteWindowController: NSWindowController, NSWindowDelegate, NSMenuIt
         store.setCollapsed(true, of: note)
         window.orderOut(nil)
         showBubble()
+        dock.bubblesChanged()
     }
 
-    /// Opens the note from its bubble, sharing the bubble's corner (see `ScreenPlacement.Side`).
+    /// Opens the note from its bubble, where it was before it was collapsed.
     func expand(focus: Bool) {
         guard note.isCollapsed, let window else { return }
-        let bubbleFrame = bubble.circleFrame
-        let frame = ScreenPlacement.expandedFrame(
-            noteSize: note.frame.size,
-            bubble: bubbleFrame,
-            in: Screens.visibleFrame(for: bubbleFrame)
-        )
         store.setCollapsed(false, of: note)
         bubble.orderOut(nil)
-        window.setFrame(frame, display: false)
+        window.setFrame(Screens.fitted(note.frame), display: false)
         saveFrame()
         if focus {
             NSApp.activate()
         }
         show(focus: focus)
+        dock.bubblesChanged()
     }
 
     // MARK: Actions (also reached from the main menu through the responder chain)
@@ -164,6 +169,7 @@ final class NoteWindowController: NSWindowController, NSWindowDelegate, NSMenuIt
         if note.isCollapsed {
             store.setCollapsed(false, of: note)
             bubble.orderOut(nil)
+            dock.bubblesChanged()
         }
         // Typing must go to the text right away, also after ⌘` or the Window menu.
         if window?.firstResponder === window {
@@ -190,22 +196,7 @@ final class NoteWindowController: NSWindowController, NSWindowDelegate, NSMenuIt
     }
 
     private func showBubble(inFront: Bool = false) {
-        let frame: CGRect
-        if let origin = note.bubbleOrigin {
-            let size = ScreenPlacement.bubbleDiameter
-            frame = Screens.fitted(CGRect(origin: origin, size: CGSize(width: size, height: size)))
-        } else {
-            frame = ScreenPlacement.bubbleFrame(forNote: note.frame, in: Screens.visibleFrame(for: note.frame))
-        }
-        bubble.show(note: note, frame: frame, inFront: inFront)
-    }
-
-    private func bubbleMoved(to frame: CGRect) {
-        let fitted = Screens.fitted(frame)
-        if fitted != frame {
-            bubble.setFrame(fitted, display: true)
-        }
-        store.setBubbleOrigin(fitted.origin, of: note)
+        bubble.show(note: note, frame: dock.frame(for: note), inFront: inFront)
     }
 
     private func apply(color: NoteColor) {

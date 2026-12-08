@@ -15,11 +15,11 @@ import Testing
         #expect(folder.persistence.load() == notes)
     }
 
-    @Test func collapsedNoteWithBubbleRoundTrips() throws {
+    @Test func collapsedNoteRoundTrips() throws {
         let folder = try TemporaryDirectory()
         var note = sampleRecord()
         note.isCollapsed = true
-        note.bubbleOrigin = StoredPoint(x: 12.5, y: 300)
+        note.collapsedAt = Date(timeIntervalSinceReferenceDate: 812_000_000)
         try folder.persistence.save([note])
         #expect(folder.persistence.load() == [note])
     }
@@ -90,7 +90,7 @@ import Testing
         #expect(notes.first?.isPinned == false)
         #expect(notes.first?.updatedAt == notes.first?.createdAt)
         #expect(notes.first?.isCollapsed == false)
-        #expect(notes.first?.bubbleOrigin == nil)
+        #expect(notes.first?.collapsedAt == nil)
         #expect(notes.first?.deletedAt == nil)
     }
 

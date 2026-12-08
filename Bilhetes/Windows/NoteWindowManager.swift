@@ -5,13 +5,20 @@ import os
 final class NoteWindowManager {
     let store: NoteStore
     private var controllers: [UUID: NoteWindowController] = [:]
+    let dock: BubbleDock
     private lazy var trashWindow = TrashWindowController(manager: self)
+    private lazy var settingsWindow = SettingsWindowController(settings: dock.settings)
 
     /// Undo for deletions made when no note window is left to hold it (see `AppDelegate.undo(_:)`).
     let appUndoManager = UndoManager()
 
-    init(store: NoteStore) {
+    init(store: NoteStore, settings: BubbleSettings = BubbleSettings()) {
         self.store = store
+        dock = BubbleDock(store: store, settings: settings)
+        dock.placeBubble = { [weak self] note, frame, animated in
+            self?.controllers[note.id]?.placeBubble(at: frame, animated: animated)
+        }
+        dock.showSettings = { [weak self] in self?.showSettings() }
         NotificationCenter.default.addObserver(
             forName: NSApplication.didChangeScreenParametersNotification,
             object: nil,
@@ -65,6 +72,7 @@ final class NoteWindowManager {
         for controller in controllers.values {
             controller.fitToScreens()
         }
+        dock.bubblesChanged(animated: false)
     }
 
     func bringAllToFront() {
@@ -78,7 +86,9 @@ final class NoteWindowManager {
     /// in the undo manager of the note window that comes to the front.
     func delete(_ note: NoteModel, undoManager given: UndoManager? = nil) {
         controllers.removeValue(forKey: note.id)?.closeWindow()
-        guard store.moveToTrash(note) else { return }
+        let moved = store.moveToTrash(note)
+        dock.bubblesChanged()
+        guard moved else { return }
         Log.store.info("Note moved to the Trash")
         let undoManager = given ?? undoManagerAfterDeletion()
         undoManager.registerUndo(withTarget: self) { manager in
@@ -102,7 +112,9 @@ final class NoteWindowManager {
     }
 
     func deletePermanently(_ note: NoteModel) {
+        controllers.removeValue(forKey: note.id)?.closeWindow()
         store.deletePermanently(note)
+        dock.bubblesChanged()
     }
 
     func emptyTrash() {
@@ -131,6 +143,7 @@ final class NoteWindowManager {
                 controllers.removeValue(forKey: note.id)?.closeWindow()
             }
         }
+        dock.bubblesChanged()
     }
 
     /// Notes that arrive from another Mac have no frame here yet: cascade them on the main screen.
@@ -151,6 +164,10 @@ final class NoteWindowManager {
         trashWindow.show()
     }
 
+    func showSettings() {
+        settingsWindow.show()
+    }
+
     private func undoManagerAfterDeletion() -> UndoManager {
         let next = NSApp.orderedWindows.first { $0 is NoteWindow && $0.isVisible }
         next?.makeKey()
@@ -164,6 +181,7 @@ final class NoteWindowManager {
         let controller = NoteWindowController(
             note: note,
             store: store,
+            dock: dock,
             requestNewNote: { [weak self] in self?.newNote(after: $0) },
             onDelete: { [weak self] in self?.delete($0) }
         )

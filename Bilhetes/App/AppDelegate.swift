@@ -21,6 +21,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
         let manager = NoteWindowManager(store: store)
         self.manager = manager
         manager.openAll()
+        #if DEBUG
+        // `-debugShowSettings YES` opens Ajustes at launch, to check the window.
+        if UserDefaults.standard.bool(forKey: "debugShowSettings") {
+            manager.showSettings()
+        }
+        #endif
         if let zone = SyncSetup.syncZoneName {
             let sync = CloudSync(store: store, zoneName: zone, directory: persistence.directory)
             sync.onRemoteChanges = { [weak manager] changes in
@@ -122,6 +128,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
 
     @objc func showTrash(_ sender: Any?) {
         manager?.showTrash()
+    }
+
+    @objc func showSettings(_ sender: Any?) {
+        manager?.showSettings()
     }
 
     /// Reached only when no window handles Undo: undoes a deletion made with no note left.

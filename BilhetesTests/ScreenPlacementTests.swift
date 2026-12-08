@@ -73,60 +73,50 @@ import Testing
         #expect(main.contains(frame))
     }
 
-    // MARK: Bubble
+    // MARK: Bubble dock
 
-    let d = ScreenPlacement.bubbleDiameter
+    let d: CGFloat = 52
+    let m = ScreenPlacement.bubbleMargin
+    let gap = ScreenPlacement.bubbleSpacing
 
-    @Test func bubbleGoesToTheNoteCornerOnTheNoteSideOfTheScreen() {
-        let topLeft = CGRect(x: 100, y: 500, width: 240, height: 220)
-        #expect(ScreenPlacement.bubbleFrame(forNote: topLeft, in: main) == CGRect(x: 100, y: 720 - d, width: d, height: d))
-
-        let bottomRight = CGRect(x: 1000, y: 100, width: 240, height: 220)
-        #expect(ScreenPlacement.bubbleFrame(forNote: bottomRight, in: main) == CGRect(x: 1240 - d, y: 100, width: d, height: d))
+    @Test func bubblesLineUpDownFromTheTopRightCorner() {
+        let frames = ScreenPlacement.bubbleDock(count: 3, diameter: d, corner: .topRight, in: main)
+        #expect(frames == [
+            CGRect(x: main.maxX - m - d, y: main.maxY - m - d, width: d, height: d),
+            CGRect(x: main.maxX - m - d, y: main.maxY - m - 2 * d - gap, width: d, height: d),
+            CGRect(x: main.maxX - m - d, y: main.maxY - m - 3 * d - 2 * gap, width: d, height: d),
+        ])
     }
 
-    @Test(arguments: [
-        CGRect(x: 100, y: 500, width: 240, height: 220),
-        CGRect(x: 1000, y: 500, width: 300, height: 200),
-        CGRect(x: 100, y: 50, width: 240, height: 400),
-        CGRect(x: 1100, y: 40, width: 260, height: 220),
-    ])
-    func collapsingAndExpandingInPlaceRestoresTheNote(note: CGRect) {
-        let bubble = ScreenPlacement.bubbleFrame(forNote: note, in: main)
-        #expect(ScreenPlacement.expandedFrame(noteSize: note.size, bubble: bubble, in: main) == note)
+    @Test func bubblesLineUpUpFromTheBottomLeftCorner() {
+        let frames = ScreenPlacement.bubbleDock(count: 2, diameter: d, corner: .bottomLeft, in: main)
+        #expect(frames == [
+            CGRect(x: main.minX + m, y: main.minY + m, width: d, height: d),
+            CGRect(x: main.minX + m, y: main.minY + m + d + gap, width: d, height: d),
+        ])
     }
 
-    @Test func noteExpandsTowardTheMiddleOfTheScreen() {
-        let size = CGSize(width: 240, height: 220)
-        let nearTopRight = CGRect(x: main.maxX - d - 5, y: main.maxY - d - 5, width: d, height: d)
-        let frame = ScreenPlacement.expandedFrame(noteSize: size, bubble: nearTopRight, in: main)
-        #expect(frame.maxX == nearTopRight.maxX)
-        #expect(frame.maxY == nearTopRight.maxY)
-        #expect(main.contains(frame))
+    @Test(arguments: BubbleCorner.allCases)
+    func everyBubbleStaysOnScreenWithoutOverlapping(corner: BubbleCorner) {
+        let frames = ScreenPlacement.bubbleDock(count: 40, diameter: d, corner: corner, in: main)
+        #expect(frames.count == 40)
+        for (index, frame) in frames.enumerated() {
+            #expect(main.contains(frame))
+            for other in frames[(index + 1)...] {
+                #expect(!frame.intersects(other))
+            }
+        }
     }
 
-    @Test func expandedNoteStaysOnScreenWhenItIsTallerThanTheRoomLeft() {
-        let size = CGSize(width: 240, height: 600)
-        let lowLeft = CGRect(x: 10, y: 300, width: d, height: d) // lower half: grows upward
-        let frame = ScreenPlacement.expandedFrame(noteSize: size, bubble: lowLeft, in: main)
-        #expect(main.contains(frame))
-        #expect(frame.size == size)
+    @Test func aFullColumnContinuesBesideItTowardTheMiddle() {
+        let short = CGRect(x: 0, y: 0, width: 800, height: 2 * m + 3 * d + 2 * gap) // room for 3
+        let frames = ScreenPlacement.bubbleDock(count: 4, diameter: d, corner: .topRight, in: short)
+        #expect(frames[3].minX == frames[0].minX - d - gap)
+        #expect(frames[3].minY == frames[0].minY)
     }
 
-    @Test func bubbleOfANoteHalfOffScreenStaysOnScreen() {
-        let note = CGRect(x: -200, y: 700, width: 240, height: 220)
-        #expect(main.contains(ScreenPlacement.bubbleFrame(forNote: note, in: main)))
-    }
-
-    @Test func bubbleOnTheSecondScreenUsesThatScreen() {
-        let bubble = CGRect(x: 3000, y: 900, width: d, height: d)
-        #expect(ScreenPlacement.screen(for: bubble, visibleFrames: [main, right], fallback: main) == right)
-    }
-
-    @Test func smallMovesAreClicksAndLargerOnesAreDrags() {
-        let start = CGPoint(x: 100, y: 100)
-        #expect(!BubbleView.isDrag(from: start, to: CGPoint(x: 102, y: 102)))
-        #expect(BubbleView.isDrag(from: start, to: CGPoint(x: 104, y: 100)))
+    @Test func noBubblesNoFrames() {
+        #expect(ScreenPlacement.bubbleDock(count: 0, diameter: d, corner: .topLeft, in: main).isEmpty)
     }
 
     // MARK: Bubble summary pill
@@ -159,8 +149,8 @@ import Testing
     }
 
     @Test func pillWidthStaysWithinLimits() {
-        #expect(ScreenPlacement.bubblePillWidth(textWidth: 10) == ScreenPlacement.bubblePillMinWidth)
-        #expect(ScreenPlacement.bubblePillWidth(textWidth: 900) == ScreenPlacement.bubblePillMaxWidth)
-        #expect(ScreenPlacement.bubblePillWidth(textWidth: 150) == d + 150 + 16)
+        #expect(ScreenPlacement.bubblePillWidth(textWidth: 10, diameter: d) == ScreenPlacement.bubblePillMinWidth)
+        #expect(ScreenPlacement.bubblePillWidth(textWidth: 900, diameter: d) == ScreenPlacement.bubblePillMaxWidth)
+        #expect(ScreenPlacement.bubblePillWidth(textWidth: 150, diameter: d) == d + 150 + 16)
     }
 }

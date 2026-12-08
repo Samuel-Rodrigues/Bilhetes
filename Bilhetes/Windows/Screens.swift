@@ -6,6 +6,11 @@ enum Screens {
         NSScreen.screens.map(\.visibleFrame)
     }
 
+    /// Visible frame of the screen with the menu bar (where the bubbles line up).
+    static var primary: CGRect {
+        NSScreen.screens.first?.visibleFrame ?? fallback
+    }
+
     static var fallback: CGRect {
         NSScreen.main?.visibleFrame ?? CGRect(x: 0, y: 0, width: 1440, height: 900)
     }

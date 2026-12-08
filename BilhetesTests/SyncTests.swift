@@ -148,7 +148,6 @@ private func synced(
 
         store.setFrame(CGRect(x: 1, y: 1, width: 300, height: 300), of: note)
         store.setCollapsed(true, of: note)
-        store.setBubbleOrigin(CGPoint(x: 5, y: 5), of: note)
         #expect(taken().isEmpty)
 
         store.setText("oi", of: note, now: date(1))

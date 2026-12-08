@@ -1,22 +1,22 @@
 import AppKit
 
 /// Round, borderless panel showing a collapsed note. It never becomes key and does not
-/// activate the app, so dragging bubbles around does not steal focus from other apps.
+/// activate the app, so hovering a bubble does not steal focus from other apps. Where it
+/// sits is decided by `NoteWindowManager` (all bubbles line up in one screen corner).
 ///
 /// While the pointer rests on it, it grows sideways (toward the middle of the screen) into
 /// a pill with the note's title and a summary; the circle part stays where it was.
 final class BubblePanel: NSPanel {
     let bubbleView = BubbleView()
 
-    /// Width of the pill, set when the note is shown.
-    private var expandedWidth = ScreenPlacement.bubbleDiameter
+    static let moveDuration: TimeInterval = 0.22
+
     private(set) var isExpanded = false
     private var extendsLeft = false
 
     init() {
-        let size = ScreenPlacement.bubbleDiameter
         super.init(
-            contentRect: CGRect(x: 0, y: 0, width: size, height: size),
+            contentRect: CGRect(x: 0, y: 0, width: 52, height: 52),
             styleMask: [.borderless, .nonactivatingPanel],
             backing: .buffered,
             defer: true
@@ -28,7 +28,7 @@ final class BubblePanel: NSPanel {
         isReleasedWhenClosed = false
         isRestorable = false
         isExcludedFromWindowsMenu = true
-        isMovable = false // BubbleView moves it, so it can tell a click from a drag.
+        isMovable = false
         contentView = bubbleView
         bubbleView.onHover = { [weak self] inside in
             self?.setExpanded(inside, animated: true)
@@ -45,7 +45,6 @@ final class BubblePanel: NSPanel {
 
     func show(note: NoteModel, frame: CGRect, inFront: Bool = false) {
         bubbleView.update(note: note)
-        expandedWidth = bubbleView.expandedWidth
         isExpanded = false
         bubbleView.extendsLeft = false
         setFrame(frame, display: true)
@@ -63,6 +62,26 @@ final class BubblePanel: NSPanel {
         #endif
     }
 
+    /// Moves (and resizes) the circle to its place in the corner, sliding when `animated`.
+    func move(to circle: CGRect, animated: Bool) {
+        if isExpanded {
+            setExpanded(false, animated: false)
+        }
+        guard circle != frame else { return }
+        guard animated, isVisible else {
+            setFrame(circle, display: true)
+            invalidateShadow()
+            return
+        }
+        NSAnimationContext.runAnimationGroup({ context in
+            context.duration = Self.moveDuration
+            context.timingFunction = CAMediaTimingFunction(name: .easeInEaseOut)
+            animator().setFrame(circle, display: true)
+        }, completionHandler: { [weak self] in
+            Task { @MainActor in self?.invalidateShadow() }
+        })
+    }
+
     func setExpanded(_ expanded: Bool, animated: Bool) {
         guard expanded != isExpanded, isVisible else { return }
         let circle = circleFrame
@@ -70,12 +89,13 @@ final class BubblePanel: NSPanel {
         if expanded {
             let placement = ScreenPlacement.bubblePill(
                 circle: circle,
-                width: expandedWidth,
+                width: bubbleView.expandedWidth(diameter: circle.height),
                 in: Screens.visibleFrame(for: circle)
             )
             extendsLeft = placement.extendsLeft
             bubbleView.extendsLeft = placement.extendsLeft
             target = placement.frame
+            orderFrontRegardless() // Over the neighboring bubbles the pill may cover.
         } else {
             target = circle
         }
@@ -96,14 +116,12 @@ final class BubblePanel: NSPanel {
 }
 
 /// Colored circle with the note's initial; a pill with title and summary while hovered.
-/// A click expands the note; a drag past `dragThreshold` moves the bubble instead.
+/// A click expands the note; a right-click shows `makeMenu()`.
 final class BubbleView: NSView {
-    nonisolated static let dragThreshold: CGFloat = 3
     private static let hoverDelay: Duration = .milliseconds(150)
 
     var onClick: () -> Void = {}
-    /// Circle frame after a drag.
-    var onMoved: (CGRect) -> Void = { _ in }
+    var makeMenu: () -> NSMenu? = { nil }
     /// Pointer entered (`true`) or left (`false`), after a short delay for entering.
     var onHover: (Bool) -> Void = { _ in }
     /// Which side the pill grows to (the circle stays on the other end).
@@ -115,14 +133,9 @@ final class BubbleView: NSView {
     private var initial = ""
     private var title = ""
     private var summary = ""
-    private var dragStart: (mouse: CGPoint, origin: CGPoint)?
-    private var isDragging = false
+    private var isPressed = false
     private var hoverTask: Task<Void, Never>?
     private var trackingArea: NSTrackingArea?
-
-    nonisolated static func isDrag(from start: CGPoint, to current: CGPoint) -> Bool {
-        hypot(current.x - start.x, current.y - start.y) > dragThreshold
-    }
 
     func update(note: NoteModel) {
         color = note.color
@@ -134,16 +147,16 @@ final class BubbleView: NSView {
     }
 
     /// Pill width that fits the title and summary (within limits).
-    var expandedWidth: CGFloat {
+    func expandedWidth(diameter: CGFloat) -> CGFloat {
         let textWidth = max(
             (title as NSString).size(withAttributes: [.font: Self.titleFont]).width,
             (summary as NSString).size(withAttributes: [.font: Self.summaryFont]).width
         )
-        return ScreenPlacement.bubblePillWidth(textWidth: textWidth)
+        return ScreenPlacement.bubblePillWidth(textWidth: textWidth, diameter: diameter)
     }
 
-    private static let titleFont = NSFont.systemFont(ofSize: 12, weight: .semibold)
-    private static let summaryFont = NSFont.systemFont(ofSize: 11)
+    private static let titleFont = NSFont.systemFont(ofSize: 13, weight: .semibold)
+    private static let summaryFont = NSFont.systemFont(ofSize: 11.5)
 
     override func isAccessibilityElement() -> Bool { true }
     override func accessibilityRole() -> NSAccessibility.Role? { .button }
@@ -176,7 +189,6 @@ final class BubbleView: NSView {
     }
 
     override func mouseEntered(with event: NSEvent) {
-        guard !isDragging else { return }
         hoverTask?.cancel()
         hoverTask = Task { [weak self] in
             try? await Task.sleep(for: Self.hoverDelay)
@@ -188,7 +200,6 @@ final class BubbleView: NSView {
     override func mouseExited(with event: NSEvent) {
         hoverTask?.cancel()
         hoverTask = nil
-        guard !isDragging else { return }
         onHover(false)
     }
 
@@ -212,7 +223,7 @@ final class BubbleView: NSView {
             : CGRect(x: 0, y: 0, width: diameter, height: diameter)
         if !initial.isEmpty {
             let text = NSAttributedString(string: initial, attributes: [
-                .font: NSFont.systemFont(ofSize: 16, weight: .semibold),
+                .font: NSFont.systemFont(ofSize: round(diameter * 0.4), weight: .semibold),
                 .foregroundColor: NSColor.labelColor,
             ])
             let size = text.size()
@@ -221,8 +232,8 @@ final class BubbleView: NSView {
 
         // Title and summary, only once there is room for them (also during the animation).
         let textRect = extendsLeft
-            ? CGRect(x: 14, y: 0, width: bounds.width - diameter - 14, height: diameter)
-            : CGRect(x: diameter, y: 0, width: bounds.width - diameter - 14, height: diameter)
+            ? CGRect(x: 16, y: 0, width: bounds.width - diameter - 16, height: diameter)
+            : CGRect(x: diameter, y: 0, width: bounds.width - diameter - 16, height: diameter)
         guard textRect.width > 24 else { return }
         drawText(in: textRect)
     }
@@ -251,39 +262,18 @@ final class BubbleView: NSView {
     // MARK: Mouse
 
     override func mouseDown(with event: NSEvent) {
-        guard let window else { return }
-        dragStart = (NSEvent.mouseLocation, window.frame.origin)
-        isDragging = false
+        isPressed = true
     }
 
-    override func mouseDragged(with event: NSEvent) {
-        guard let window, let dragStart else { return }
-        let mouse = NSEvent.mouseLocation
-        if !isDragging {
-            isDragging = Self.isDrag(from: dragStart.mouse, to: mouse)
-            hoverTask?.cancel()
-        }
-        guard isDragging else { return }
-        window.setFrameOrigin(CGPoint(
-            x: dragStart.origin.x + mouse.x - dragStart.mouse.x,
-            y: dragStart.origin.y + mouse.y - dragStart.mouse.y
-        ))
-    }
-
+    /// A click opens the note, unless the pointer was released outside the bubble.
     override func mouseUp(with event: NSEvent) {
-        defer {
-            dragStart = nil
-            isDragging = false
-        }
-        guard dragStart != nil else { return }
-        if isDragging, let panel = window as? BubblePanel {
-            // Drop back to a circle where the circle part of the pill was.
-            let circle = panel.circleFrame
-            panel.setExpanded(false, animated: false)
-            panel.setFrame(circle, display: true)
-            onMoved(circle)
-        } else {
-            onClick()
-        }
+        defer { isPressed = false }
+        guard isPressed, bounds.contains(convert(event.locationInWindow, from: nil)) else { return }
+        onClick()
+    }
+
+    override func menu(for event: NSEvent) -> NSMenu? {
+        hoverTask?.cancel()
+        return makeMenu()
     }
 }

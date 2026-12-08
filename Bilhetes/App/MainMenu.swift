@@ -23,6 +23,8 @@ enum MainMenu {
         let menu = NSMenu(title: "Bilhetes")
         menu.addItem(item("Sobre o Bilhetes", #selector(NSApplication.orderFrontStandardAboutPanel(_:))))
         menu.addItem(.separator())
+        menu.addItem(item("Ajustes…", #selector(AppDelegate.showSettings(_:)), key: ","))
+        menu.addItem(.separator())
         menu.addItem(item("Abrir ao Iniciar Sessão", #selector(AppDelegate.toggleOpenAtLogin(_:))))
         let sync = NSMenu(title: "Sincronização")
         let status = NSMenuItem(title: SyncStatus.starting.menuTitle, action: nil, keyEquivalent: "")

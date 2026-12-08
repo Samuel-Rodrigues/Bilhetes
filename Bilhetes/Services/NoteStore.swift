@@ -16,7 +16,8 @@ final class NoteModel: Identifiable {
     fileprivate(set) var isPinned: Bool
     fileprivate(set) var frame: CGRect
     fileprivate(set) var isCollapsed: Bool
-    fileprivate(set) var bubbleOrigin: CGPoint?
+    /// When the note was collapsed on this Mac; orders the bubbles.
+    fileprivate(set) var collapsedAt: Date?
     /// Set while the note is in the Trash.
     fileprivate(set) var deletedAt: Date?
     /// Last change shared with other Macs.
@@ -35,7 +36,7 @@ final class NoteModel: Identifiable {
         isPinned = record.isPinned
         frame = record.frame.cgRect
         isCollapsed = record.isCollapsed
-        bubbleOrigin = record.bubbleOrigin?.cgPoint
+        collapsedAt = record.collapsedAt
         deletedAt = record.deletedAt
         changedAt = record.changedAt
     }
@@ -50,7 +51,7 @@ final class NoteModel: Identifiable {
             isPinned: isPinned,
             frame: StoredRect(frame),
             isCollapsed: isCollapsed,
-            bubbleOrigin: bubbleOrigin.map(StoredPoint.init),
+            collapsedAt: collapsedAt,
             deletedAt: deletedAt,
             changedAt: changedAt
         )
@@ -124,15 +125,10 @@ extension NoteModel {
         return true
     }
 
-    fileprivate func apply(collapsed newValue: Bool) -> Bool {
+    fileprivate func apply(collapsed newValue: Bool, at date: Date) -> Bool {
         guard newValue != isCollapsed else { return false }
         isCollapsed = newValue
-        return true
-    }
-
-    fileprivate func apply(bubbleOrigin newValue: CGPoint) -> Bool {
-        guard newValue != bubbleOrigin else { return false }
-        bubbleOrigin = newValue
+        collapsedAt = newValue ? date : nil
         return true
     }
 
@@ -158,6 +154,7 @@ extension NoteModel {
         isPinned = remote.isPinned
         if deletedAt != nil, remote.deletedAt == nil {
             isCollapsed = false
+            collapsedAt = nil
         }
         deletedAt = remote.deletedAt
         return documentChanged
@@ -270,13 +267,17 @@ final class NoteStore {
         if note.apply(pinned: pinned, at: now) { markChanged(sync: .save(note.id)) }
     }
 
-    /// Collapsing and moving the bubble are window settings, not edits.
-    func setCollapsed(_ collapsed: Bool, of note: NoteModel) {
-        if note.apply(collapsed: collapsed) { markChanged() }
+    /// Collapsing is a window setting on this Mac, not an edit.
+    func setCollapsed(_ collapsed: Bool, of note: NoteModel, now: Date = .now) {
+        if note.apply(collapsed: collapsed, at: now) { markChanged() }
     }
 
-    func setBubbleOrigin(_ origin: CGPoint, of note: NoteModel) {
-        if note.apply(bubbleOrigin: origin) { markChanged() }
+    /// Collapsed notes in the order their bubbles line up from the corner: the one collapsed
+    /// first is nearest the corner, so collapsing a note never moves the other bubbles.
+    var bubbleOrder: [NoteModel] {
+        notes.filter(\.isCollapsed).sorted {
+            ($0.collapsedAt ?? .distantPast, $0.createdAt) < ($1.collapsedAt ?? .distantPast, $1.createdAt)
+        }
     }
 
     /// Moves a note to the Trash; a blank note is deleted instead. Returns `true` when
@@ -304,6 +305,7 @@ final class NoteStore {
         note.deletedAt = nil
         note.changedAt = now
         note.isCollapsed = false
+        note.collapsedAt = nil
         notes.append(note)
         markChanged(sync: .save(note.id))
         return true

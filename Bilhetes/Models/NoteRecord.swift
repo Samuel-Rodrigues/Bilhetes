@@ -13,8 +13,9 @@ nonisolated struct NoteRecord: Codable, Equatable, Sendable, Identifiable {
     var frame: StoredRect
     /// Shown as a bubble instead of the full note.
     var isCollapsed: Bool
-    /// Where the user last dragged the bubble; `nil` puts it at a corner of the note.
-    var bubbleOrigin: StoredPoint?
+    /// When the note was collapsed on this Mac (orders the bubbles in their corner).
+    /// Not shared with other Macs. Older versions stored a bubble position instead.
+    var collapsedAt: Date?
     /// When the note went to the Trash; `nil` for notes on screen.
     var deletedAt: Date?
     /// Last change shared with other Macs (text, color, pin, Trash). Decides sync conflicts.
@@ -34,7 +35,7 @@ nonisolated struct NoteRecord: Codable, Equatable, Sendable, Identifiable {
         isPinned: Bool = false,
         frame: StoredRect,
         isCollapsed: Bool = false,
-        bubbleOrigin: StoredPoint? = nil,
+        collapsedAt: Date? = nil,
         deletedAt: Date? = nil,
         changedAt: Date? = nil
     ) {
@@ -46,13 +47,13 @@ nonisolated struct NoteRecord: Codable, Equatable, Sendable, Identifiable {
         self.isPinned = isPinned
         self.frame = frame
         self.isCollapsed = isCollapsed
-        self.bubbleOrigin = bubbleOrigin
+        self.collapsedAt = collapsedAt
         self.deletedAt = deletedAt
         self.changedAt = changedAt ?? updatedAt
     }
 
     private enum CodingKeys: String, CodingKey {
-        case id, createdAt, updatedAt, text, document, color, isPinned, frame, isCollapsed, bubbleOrigin, deletedAt, changedAt
+        case id, createdAt, updatedAt, text, document, color, isPinned, frame, isCollapsed, collapsedAt, deletedAt, changedAt
     }
 
     // Fields added in later versions must be optional when decoding, so older files still load.
@@ -67,7 +68,7 @@ nonisolated struct NoteRecord: Codable, Equatable, Sendable, Identifiable {
         isPinned = try container.decodeIfPresent(Bool.self, forKey: .isPinned) ?? false
         frame = try container.decode(StoredRect.self, forKey: .frame)
         isCollapsed = try container.decodeIfPresent(Bool.self, forKey: .isCollapsed) ?? false
-        bubbleOrigin = try? container.decodeIfPresent(StoredPoint.self, forKey: .bubbleOrigin)
+        collapsedAt = try? container.decodeIfPresent(Date.self, forKey: .collapsedAt)
         deletedAt = try container.decodeIfPresent(Date.self, forKey: .deletedAt)
         changedAt = try container.decodeIfPresent(Date.self, forKey: .changedAt) ?? max(updatedAt, deletedAt ?? updatedAt)
     }
@@ -83,7 +84,7 @@ nonisolated struct NoteRecord: Codable, Equatable, Sendable, Identifiable {
         try container.encode(isPinned, forKey: .isPinned)
         try container.encode(frame, forKey: .frame)
         try container.encode(isCollapsed, forKey: .isCollapsed)
-        try container.encodeIfPresent(bubbleOrigin, forKey: .bubbleOrigin)
+        try container.encodeIfPresent(collapsedAt, forKey: .collapsedAt)
         try container.encodeIfPresent(deletedAt, forKey: .deletedAt)
         try container.encode(changedAt, forKey: .changedAt)
     }
@@ -108,23 +109,6 @@ nonisolated struct StoredRect: Codable, Equatable, Sendable {
     }
 
     var cgRect: CGRect { CGRect(x: x, y: y, width: width, height: height) }
-}
-
-/// `CGPoint` with readable JSON keys.
-nonisolated struct StoredPoint: Codable, Equatable, Sendable {
-    var x: Double
-    var y: Double
-
-    init(x: Double, y: Double) {
-        self.x = x
-        self.y = y
-    }
-
-    init(_ point: CGPoint) {
-        self.init(x: point.x, y: point.y)
-    }
-
-    var cgPoint: CGPoint { CGPoint(x: x, y: y) }
 }
 
 /// Root of `notes.json`.
