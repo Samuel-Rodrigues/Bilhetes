@@ -53,15 +53,16 @@ nonisolated enum BubbleSize: String, CaseIterable, Identifiable, Sendable {
     /// trying squares, so the title and the start of the text are readable).
     var miniCardWidth: CGFloat {
         switch self {
-        case .small: 176
-        case .medium: 200
-        case .large: 224
+        case .small: 164
+        case .medium: 186
+        case .large: 208
         }
     }
 
-    /// Height of a mini card: a little taller than a bubble, for two lines.
+    /// Height of a mini card: about 4.5 times narrower than wide (two compact lines), the
+    /// proportion the user picked from a screenshot.
     var miniCardHeight: CGFloat {
-        (diameter * 1.15).rounded()
+        (miniCardWidth / 4.5).rounded()
     }
 
     var title: String {
