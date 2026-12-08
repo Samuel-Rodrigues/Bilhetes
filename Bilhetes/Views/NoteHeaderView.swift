@@ -1,6 +1,7 @@
 import SwiftUI
 
-/// Top strip of a card: a dot in the note's color and when it was last edited (as Notes
+/// Top strip of a card (dragging it moves the whole group, like the group bar): a dot in
+/// the note's color and when it was last edited (as Notes
 /// shows the date above a note); while the pointer is over the card, its controls show in
 /// a small floating glass capsule at the right (as macOS 26 toolbars group their buttons).
 struct NoteHeaderView: View {
@@ -21,7 +22,7 @@ struct NoteHeaderView: View {
 
     var body: some View {
         ZStack(alignment: .trailing) {
-            WindowDragArea()
+            WindowDragArea(drag: actions.groupDrag)
             HStack(spacing: 6) {
                 Circle()
                     .fill(Color(nsColor: note.color.accent))

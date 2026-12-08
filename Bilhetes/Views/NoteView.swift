@@ -7,6 +7,8 @@ struct NoteActions {
     var newNote: () -> Void
     var collapse: () -> Void
     var delete: () -> Void
+    /// Dragging the card's top strip moves the whole group.
+    var groupDrag = GroupDragActions()
 }
 
 /// Content of a note window: the header strip (drag area and controls) and the text.

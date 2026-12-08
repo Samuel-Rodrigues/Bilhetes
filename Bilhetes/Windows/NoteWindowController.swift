@@ -35,7 +35,12 @@ final class NoteWindowController: NSWindowController, NSWindowDelegate, NSMenuIt
             setColor: { [weak self] in self?.apply(color: $0) },
             newNote: { [weak self] in self?.newNoteBeside(nil) },
             collapse: { [weak self] in self?.collapseNote(nil) },
-            delete: { [weak self] in self?.deleteNote(nil) }
+            delete: { [weak self] in self?.deleteNote(nil) },
+            groupDrag: GroupDragActions(
+                began: { [weak self] in self?.dock.beginGroupDrag() },
+                moved: { [weak self] in self?.dock.dragGroup(by: $0) },
+                ended: { [weak self] in self?.dock.endGroupDrag(by: $0) }
+            )
         )
         let hostingView = NoteHostingView(rootView: NoteView(note: note, actions: actions))
         hostingView.sizingOptions = []
