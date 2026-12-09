@@ -207,6 +207,8 @@ final class BubbleView: NSView {
     }
 
     static let miniCardRadius: CGFloat = 12
+    /// Opacity of a closed mini card.
+    static let closedMiniCardAlpha: CGFloat = 0.5
 
     private let face = GlassFaceView()
     private lazy var glass = Glass.host(face, cornerRadius: 20)
@@ -332,11 +334,26 @@ final class BubbleView: NSView {
     /// Initial in the circle end, title and summary beside it in a pill (glass coordinates).
     private func drawContent(in bounds: CGRect) {
         let radius = style == .miniCards ? Self.miniCardRadius : bounds.height / 2
-        Glass.fillLightBase(NSBezierPath(roundedRect: bounds, xRadius: radius, yRadius: radius))
         if style == .miniCards {
+            // Closed mini cards are faded (decision of 08/12/2026: an outline alone did not
+            // tell open from closed clearly enough); the open ones stay full, with the outline.
+            // Faded toward the light base, not see-through: a dark desktop must not show through.
+            Glass.fillLightBase(NSBezierPath(roundedRect: bounds, xRadius: radius, yRadius: radius))
+            let context = NSGraphicsContext.current?.cgContext
+            let faded = !isOpen && context != nil
+            if faded {
+                context?.saveGState()
+                context?.setAlpha(Self.closedMiniCardAlpha)
+                context?.beginTransparencyLayer(auxiliaryInfo: nil)
+            }
             drawMiniCard(in: bounds)
+            if faded {
+                context?.endTransparencyLayer()
+                context?.restoreGState()
+            }
             return
         }
+        Glass.fillLightBase(NSBezierPath(roundedRect: bounds, xRadius: radius, yRadius: radius))
         let diameter = bounds.height
         // The note's system color over the glass, like a Reminders list icon (`tintColor`
         // alone barely shows on panels that are not key); the glass keeps its edge light.
