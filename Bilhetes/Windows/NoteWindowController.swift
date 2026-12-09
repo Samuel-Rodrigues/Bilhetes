@@ -308,12 +308,14 @@ final class NoteWindowController: NSWindowController, NSWindowDelegate, NSMenuIt
         window?.backgroundColor = note.color.background
     }
 
-    /// "Manter por cima" (for the whole app): above other windows, on every Space and over
-    /// full-screen apps.
+    /// Always above other apps' windows (decision of 09/12/2026: unpinned, the group folds
+    /// into its bubble when the pointer leaves instead of being covered; at the normal level
+    /// a window clicked inside the group's rectangle hid part of it while it stayed open).
+    /// "Manter por cima" (the pin) adds every Space and full-screen apps, and keeps it open.
     func applyLevel() {
         guard let window else { return }
         let onTop = dock.settings.keepOnTop
-        window.level = onTop ? .floating : .normal
+        window.level = .floating
         window.collectionBehavior = onTop
             ? [.canJoinAllSpaces, .fullScreenAuxiliary]
             : [.managed, .fullScreenNone]

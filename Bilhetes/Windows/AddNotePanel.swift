@@ -28,7 +28,7 @@ final class AddNotePanel: NSPanel {
 
     func place(at frame: CGRect, style: BubbleStyle, keepOnTop: Bool, animated: Bool) {
         addView.style = style
-        level = keepOnTop ? .floating : .normal
+        level = .floating // Like the cards (`NoteWindowController.applyLevel`).
         collectionBehavior = keepOnTop
             ? [.canJoinAllSpaces, .fullScreenAuxiliary, .ignoresCycle]
             : [.managed, .fullScreenNone, .ignoresCycle]

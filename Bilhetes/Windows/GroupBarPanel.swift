@@ -40,9 +40,8 @@ final class GroupBarPanel: NSPanel {
         barView.opensOnHover = opensOnHover
         barView.noteCount = noteCount
         barView.keepOnTop = keepOnTop
-        let floats = keepOnTop || minimized
-        level = floats ? .floating : .normal
-        collectionBehavior = floats
+        level = .floating // Like the cards (`NoteWindowController.applyLevel`).
+        collectionBehavior = keepOnTop || minimized
             ? [.canJoinAllSpaces, .fullScreenAuxiliary, .ignoresCycle]
             : [.managed, .fullScreenNone, .ignoresCycle]
         if animated, isVisible, frame != self.frame {
@@ -403,7 +402,7 @@ final class GroupBarView: NSView, NSViewToolTipOwner {
         case .search: "Buscar notas (⌘F)"
         case .pin: keepOnTop
             ? "Desafixar: o Bilhetes se recolhe na bolinha quando o mouse sai"
-            : "Fixar: manter o Bilhetes sempre aberto e por cima de tudo"
+            : "Fixar: manter o Bilhetes sempre aberto, em todas as mesas"
         case nil: ""
         }
     }
