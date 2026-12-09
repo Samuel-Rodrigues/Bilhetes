@@ -62,6 +62,11 @@ final class NoteWindowManager {
         dock.singleBubbleHover = { [weak self] in self?.autoRetract.singleBubbleHover($0) }
         autoRetract.isInteracting = { [weak self] in self?.dock.isInteracting ?? false }
         autoRetract.singleBubbleFrame = { [weak self] in self?.dock.singleBubbleFrame ?? .zero }
+        autoRetract.groupArea = { [weak self] in
+            guard let self else { return .null }
+            let windows = [dock.bar, dock.addButton] + controllers.values.flatMap(\.groupWindows)
+            return windows.filter(\.isVisible).reduce(CGRect.null) { $0.union($1.frame) }
+        }
         autoRetract.didRetract = { [weak self] in
             guard let self else { return }
             retractHint.showOnce(beside: dock.singleBubbleFrame)

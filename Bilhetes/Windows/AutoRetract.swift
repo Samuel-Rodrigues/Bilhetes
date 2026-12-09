@@ -4,13 +4,15 @@ import AppKit
 /// opens it again when the pointer rests on the bubble (`AutoRetractPolicy`; only with the
 /// pin off). The pointer is watched with event monitors (no timers, no privacy permission):
 /// only while the group is open and unpinned, and each move costs one check at most, since a
-/// pending fold is checked again when it is due. "Inside" means the window under the pointer
-/// is one of the app's, so gaps between bubbles and windows of other apps on top count as
-/// outside.
+/// pending fold is checked again when it is due. "Inside" means anywhere in the rectangle
+/// around the whole group (bar, bubbles, open cards, "+"), gaps between them included, or
+/// over any other window of the app (Ajustes, Busca, Lixeira).
 final class AutoRetract {
     private let settings: BubbleSettings
     /// A drag or a reorder of the dock is under way (set by `NoteWindowManager`).
     var isInteracting: () -> Bool = { false }
+    /// The rectangle around everything of the group on screen (set by `NoteWindowManager`).
+    var groupArea: () -> CGRect = { .null }
     /// Where the single bubble goes (set by `NoteWindowManager`).
     var singleBubbleFrame: () -> CGRect = { .zero }
     /// The group just folded by itself (set by `NoteWindowManager`, for the first-time hint).
@@ -96,14 +98,22 @@ final class AutoRetract {
         }
         guard !ignoresHoverUntilExit, AutoRetractPolicy.shouldExpandOnHover(situation(pointerInside: true)) else { return }
         cancelExpand()
+        guard AutoRetractPolicy.expandDelay > 0 else {
+            expand()
+            return
+        }
         expandTask = Task { [weak self] in
             try? await Task.sleep(for: .seconds(AutoRetractPolicy.expandDelay))
             guard !Task.isCancelled, let self else { return }
             expandTask = nil
             guard AutoRetractPolicy.shouldExpandOnHover(situation(pointerInside: true)) else { return }
-            isArmed = true // The pointer is over the group.
-            settings.isAutoRetracted = false
+            expand()
         }
+    }
+
+    private func expand() {
+        isArmed = true // The pointer is over the group.
+        settings.isAutoRetracted = false
     }
 
     // MARK: Private
@@ -166,9 +176,13 @@ final class AutoRetract {
             || isInteracting()
     }
 
-    /// The window under the pointer is one of the app's.
+    /// The pointer is in the group's rectangle, or over another window of the app.
     private var pointerIsInside: Bool {
-        let number = NSWindow.windowNumber(at: NSEvent.mouseLocation, belowWindowWithWindowNumber: 0)
+        let point = NSEvent.mouseLocation
+        if groupArea().contains(point) {
+            return true
+        }
+        let number = NSWindow.windowNumber(at: point, belowWindowWithWindowNumber: 0)
         guard let window = NSApp.window(withWindowNumber: number) else { return false }
         return window.isVisible
     }

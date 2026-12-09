@@ -2,13 +2,15 @@ import Foundation
 
 /// When the group folds itself into its single bubble (decision of 09/12/2026): with "Manter
 /// por cima" (the pin) off, the whole group shrinks into the bubble a moment after the pointer
-/// leaves it, and comes back when the pointer rests on the bubble. With the pin on, the group
+/// leaves its rectangle (gaps between its pieces count as inside), and comes back as soon as
+/// the pointer is on the bubble. With the pin on, the group
 /// always stays open. Pure rules, tested; `AutoRetract` applies them.
 nonisolated enum AutoRetractPolicy {
     /// Pointer away this long before the group folds (so passing by does not flicker it).
     static let retractDelay: TimeInterval = 1.0
-    /// Pointer resting on the bubble this long before the group opens again.
-    static let expandDelay: TimeInterval = 0.3
+    /// Pointer on the bubble this long before the group opens again: at once (decision of
+    /// 09/12/2026, 0.3 s felt slow).
+    static let expandDelay: TimeInterval = 0
 
     /// What the app is doing right now.
     struct Situation: Equatable {

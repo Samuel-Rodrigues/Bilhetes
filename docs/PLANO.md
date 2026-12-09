@@ -180,7 +180,7 @@ Etapas:
 
 ## Recolher sozinho (decisões de 09/12/2026)
 
-- **Sem o alfinete**, o Bilhetes se recolhe na bolinha única (com o número de notas) cerca de 1 s depois que o mouse sai dele, e volta quando o mouse fica ~0,3 s sobre a bolinha (clicar também abre). **Com o alfinete**, fica sempre aberto e por cima.
+- **Sem o alfinete**, o Bilhetes se recolhe na bolinha única (com o número de notas) cerca de 1 s depois que o mouse sai do retângulo em volta de tudo (barra, bolinhas, cards e "+"; os vãos entre eles contam como dentro), e volta na hora em que o mouse passa sobre a bolinha (clicar também abre). **Com o alfinete**, fica sempre aberto e por cima.
 - Não recolhe enquanto o app está em uso: escrevendo numa nota (espera clicar em outro app), menu aberto, arraste, botão do mouse apertado, Ajustes/Busca/Lixeira na frente. Depois de abrir por clique, menu ou ⌃⌥B/⌃⌥N, só recolhe depois que o mouse passar pelo app (ou depois de ir para outro app).
 - **A bolinha única sempre flutua** por cima de todas as janelas, em todas as mesas e sobre apps em tela cheia, com ou sem alfinete (também a do botão amarelo).
 - Ao recolher, bolinhas, cards e "+" voam para dentro da bolinha; ao abrir, saem dela e vêm para a frente das outras janelas. Na primeira vez, um balão explica o que aconteceu. O botão amarelo continua: minimizado por ele, só abre com clique.
