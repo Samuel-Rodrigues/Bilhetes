@@ -39,8 +39,6 @@ final class NoteDock {
         var card: CGRect?
         /// `false` for a bubble being reordered: it follows the pointer instead.
         var movesBubble = true
-        /// `false` for an open note in the mini card column: its card stands for it there.
-        var showsBubble = true
     }
 
     init(store: NoteStore, settings: BubbleSettings) {
@@ -80,19 +78,6 @@ final class NoteDock {
     /// The visible notes, in their order.
     var visibleOrder: [NoteModel] {
         store.bubbleOrder.filter(isVisible)
-    }
-
-    /// With mini cards an open note leaves the column (decision of 08/12/2026): its card
-    /// shows it is open, and the column lists only the closed ones. Bubbles stay for all.
-    var hidesOpenNotes: Bool { settings.style == .miniCards }
-
-    /// The notes that have a place in the column, in order.
-    var columnOrder: [NoteModel] {
-        inColumn(visibleOrder)
-    }
-
-    private func inColumn(_ order: [NoteModel]) -> [NoteModel] {
-        hidesOpenNotes ? order.filter(\.isCollapsed) : order
     }
 
     /// Where `note`'s bubble and card go right now.
@@ -216,7 +201,7 @@ final class NoteDock {
 
     /// The bubble of `note` was held still: it is lifted out of the column.
     func beginReorder(_ note: NoteModel, panel: BubblePanel) {
-        guard let index = columnOrder.firstIndex(where: { $0.id == note.id }) else { return }
+        guard let index = visibleOrder.firstIndex(where: { $0.id == note.id }) else { return }
         reorder = (note, panel, index)
         panel.lift()
     }
@@ -226,8 +211,8 @@ final class NoteDock {
     func reorderMove(to point: CGPoint) {
         guard var current = reorder else { return }
         current.panel.follow(point)
-        let column = columnOrder
-        let slots = Array(layout(order: visibleOrder).desk.bubbles.prefix(column.count)) // Not the "+".
+        let order = visibleOrder
+        let slots = Array(layout(order: order).desk.bubbles.prefix(order.count)) // Not the "+".
         let index = ScreenPlacement.nearestSlot(to: point, in: slots)
         guard index != current.index else { return }
         current.index = index
@@ -240,19 +225,15 @@ final class NoteDock {
     func endReorder() {
         guard let current = reorder else { return }
         reorder = nil
-        store.move(current.note, to: current.index, among: columnOrder)
+        store.move(current.note, to: current.index, among: visibleOrder)
         relayout()
     }
 
-    /// Every visible note in order, with `note` moved to `index` of the column (open notes
-    /// that are not in the column keep their places).
     private func previewOrder(moving note: NoteModel, to index: Int) -> [NoteModel] {
-        var column = columnOrder
-        guard let from = column.firstIndex(where: { $0.id == note.id }) else { return visibleOrder }
-        column.insert(column.remove(at: from), at: min(index, column.count - 1))
-        var moved = column.makeIterator()
-        let ids = Set(column.map(\.id))
-        return visibleOrder.map { ids.contains($0.id) ? moved.next() ?? $0 : $0 }
+        var order = visibleOrder
+        guard let from = order.firstIndex(where: { $0.id == note.id }) else { return order }
+        order.insert(order.remove(at: from), at: min(index, order.count - 1))
+        return order
     }
 
     /// The screen the group is on: the main one, or the one it was dragged to (if that screen
@@ -292,13 +273,10 @@ final class NoteDock {
         relayout() // Also when nothing changed: the windows are where the pointer left them.
     }
 
-    /// `order`: the visible notes in order. Returns the notes with a place in the column,
-    /// the open ones (cards, in the same order) and where everything goes.
     private func layout(order: [NoteModel]) -> (order: [NoteModel], open: [NoteModel], desk: ScreenPlacement.Desk) {
         let open = order.filter { !$0.isCollapsed }
-        let column = inColumn(order)
         let desk = ScreenPlacement.desk(
-            bubbleCount: column.count + 1, // The last slot is the "+".
+            bubbleCount: order.count + 1, // The last slot is the "+".
             cardSizes: open.map(\.frame.size),
             diameter: settings.slotHeight,
             slotWidth: settings.slotWidth,
@@ -308,7 +286,7 @@ final class NoteDock {
             bar: ScreenPlacement.groupBarSize,
             in: screen
         )
-        return (column, open, desk)
+        return (order, open, desk)
     }
 
     private func placements(order: [NoteModel]? = nil) -> [UUID: Placement] {
@@ -318,9 +296,6 @@ final class NoteDock {
             result[note.id] = Placement(bubble: frame, card: nil)
         }
         for (note, frame) in zip(open, desk.cards) {
-            if result[note.id] == nil {
-                result[note.id] = Placement(bubble: .zero, card: nil, showsBubble: false)
-            }
             result[note.id]?.card = frame
         }
         return result

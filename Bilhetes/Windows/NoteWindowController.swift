@@ -95,12 +95,8 @@ final class NoteWindowController: NSWindowController, NSWindowDelegate, NSMenuIt
         let placement = dock.placement(for: note)
         bubble.bubbleView.style = dock.settings.style
         bubble.bubbleView.cardsOnRight = dock.settings.corner.isLeft
-        if !placement.showsBubble {
-            bubble.hide(animated: false)
-        } else if !bubble.isVisible {
-            if !bubbleWaitsForGenie {
-                bubble.show(note: note, frame: placement.bubble, isOpen: !note.isCollapsed)
-            }
+        if !bubble.isVisible {
+            bubble.show(note: note, frame: placement.bubble, isOpen: !note.isCollapsed)
         } else if inFront {
             bubble.orderFrontRegardless()
         }
@@ -134,19 +130,8 @@ final class NoteWindowController: NSWindowController, NSWindowDelegate, NSMenuIt
         bubble.bubbleView.style = dock.settings.style
         bubble.bubbleView.cardsOnRight = dock.settings.corner.isLeft
         bubble.setOpen(!note.isCollapsed)
-        if !placement.showsBubble {
-            bubble.hide(animated: animated) // Its card is open: the mini card leaves the column.
-        } else if bubble.isVisible {
-            if placement.movesBubble {
-                bubble.move(to: placement.bubble, animated: animated)
-            }
-        } else if !bubbleWaitsForGenie, !dock.settings.isMinimized, dock.isVisible(note) {
-            // Back in the column (a mini card whose card closed, or bubbles chosen again).
-            if animated {
-                bubble.fadeIn(note: note, frame: placement.bubble, isOpen: !note.isCollapsed)
-            } else {
-                bubble.show(note: note, frame: placement.bubble, isOpen: !note.isCollapsed)
-            }
+        if placement.movesBubble, bubble.isVisible {
+            bubble.move(to: placement.bubble, animated: animated)
         }
         guard let window, let card = placement.card, window.isVisible, window.frame != card else { return }
         isPlacing = true
@@ -171,52 +156,38 @@ final class NoteWindowController: NSWindowController, NSWindowDelegate, NSMenuIt
         }
     }
 
-    /// Set while a closing card pours back into its place in the column: the mini card
-    /// shows there only when the effect ends.
-    private var bubbleWaitsForGenie = false
-
-    /// Closes the card. It goes back into its bubble (`GenieEffect`); with mini cards, into
-    /// the place where its mini card comes back.
+    /// Closes the card; the bubble stays. The card goes back into its bubble (`GenieEffect`).
     func collapse() {
         guard !note.isCollapsed, let window else { return }
-        let picture = window.isVisible && GenieEffect.isEnabled ? GenieEffect.snapshot(of: window) : nil
+        let picture = window.isVisible && bubble.isVisible && GenieEffect.isEnabled
+            ? GenieEffect.snapshot(of: window) : nil
         let cardFrame = window.frame
-        bubbleWaitsForGenie = picture != nil && !bubble.isVisible
         store.setCollapsed(true, of: note)
         window.orderOut(nil)
         window.alphaValue = 1 // In case it was still pouring out of the bubble.
         dock.relayout()
-        guard let picture else { return }
-        GenieEffect.run(
-            image: picture, card: cardFrame, bubble: dock.placement(for: note).bubble,
-            opening: false, over: window,
-            completion: { [weak self] in
-                guard let self, bubbleWaitsForGenie else { return }
-                bubbleWaitsForGenie = false
-                let placement = dock.placement(for: note)
-                guard note.isCollapsed, placement.showsBubble, !bubble.isVisible,
-                      !dock.settings.isMinimized, dock.isVisible(note) else { return }
-                bubble.fadeIn(note: note, frame: placement.bubble, isOpen: false)
-            }
-        )
+        if let picture {
+            GenieEffect.run(
+                image: picture, card: cardFrame, bubble: dock.placement(for: note).bubble,
+                opening: false, over: window, completion: {}
+            )
+        }
     }
 
     /// Opens the card where the dock puts it, pouring out of its bubble (`GenieEffect`).
     func expand(focus: Bool) {
         guard note.isCollapsed else { return }
-        let source = dock.placement(for: note).bubble // Before a mini card leaves the column.
-        bubbleWaitsForGenie = false
         store.setCollapsed(false, of: note)
         dock.relayout()
         if focus {
             NSApp.activate()
         }
-        showPouringOut(focus: focus, from: source)
+        showPouringOut(focus: focus)
     }
 
-    /// Shows the card (and bubble) like `show(focus:)`, the card pouring out of `source`: its
-    /// bubble, or for a new note with mini cards (which gets no mini card) the "+".
-    func showPouringOut(focus: Bool, from source: CGRect? = nil) {
+    /// Shows the card (and bubble) like `show(focus:)`, the card pouring out of its bubble.
+    /// Also for a new note, whose bubble appears first.
+    func showPouringOut(focus: Bool) {
         let animate = GenieEffect.isEnabled
         if animate { window?.alphaValue = 0 }
         show(focus: focus)
@@ -225,10 +196,8 @@ final class NoteWindowController: NSWindowController, NSWindowDelegate, NSMenuIt
             window.alphaValue = 1
             return
         }
-        let placement = dock.placement(for: note)
-        let origin = source ?? (placement.showsBubble ? placement.bubble : dock.addButton.frame)
         GenieEffect.run(
-            image: picture, card: window.frame, bubble: origin,
+            image: picture, card: window.frame, bubble: dock.placement(for: note).bubble,
             opening: true, over: window,
             completion: { [weak self, weak window] in
                 guard let self, let window, !note.isCollapsed else { return }
@@ -351,7 +320,7 @@ final class NoteWindowController: NSWindowController, NSWindowDelegate, NSMenuIt
 
     /// Bubble (and card) on screen: hidden while the group is minimized or the note's group
     /// is not the one shown.
-    var isOnScreen: Bool { bubble.isVisible || window?.isVisible == true }
+    var isOnScreen: Bool { bubble.isVisible }
 
     func hideFromScreen() {
         bubble.orderOut(nil)

@@ -67,36 +67,6 @@ final class BubblePanel: NSPanel {
         #endif
     }
 
-    /// Shows the bubble fading in (a mini card coming back to the column).
-    func fadeIn(note: NoteModel, frame: CGRect, isOpen: Bool) {
-        alphaValue = 0
-        show(note: note, frame: frame, isOpen: isOpen)
-        NSAnimationContext.runAnimationGroup { context in
-            context.duration = 0.15
-            animator().alphaValue = 1
-        }
-    }
-
-    /// Hides the bubble; `animated` fades it out quickly first (a mini card leaving the
-    /// column as its card opens).
-    func hide(animated: Bool) {
-        guard isVisible else { return }
-        guard animated else {
-            orderOut(nil)
-            return
-        }
-        NSAnimationContext.runAnimationGroup({ context in
-            context.duration = 0.1
-            animator().alphaValue = 0
-        }, completionHandler: { [weak self] in
-            Task { @MainActor in
-                guard let self, self.alphaValue < 0.01 else { return } // Shown again meanwhile.
-                self.orderOut(nil)
-                self.alphaValue = 1
-            }
-        })
-    }
-
     /// Grows the bubble a little around its center while it is lifted to be reordered.
     func lift() {
         setExpanded(false, animated: false)
