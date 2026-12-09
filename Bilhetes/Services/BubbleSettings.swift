@@ -111,6 +111,9 @@ final class BubbleSettings {
         didSet {
             guard keepOnTop != oldValue else { return }
             defaults.set(keepOnTop, forKey: Self.keepOnTopKey)
+            if keepOnTop {
+                isAutoRetracted = false // Pinned: always open.
+            }
             onChange()
         }
     }
@@ -182,6 +185,26 @@ final class BubbleSettings {
             defaults.set(isMinimized, forKey: Self.minimizedKey)
             onChange()
         }
+    }
+
+    /// The group folded into its bubble by itself because the pointer left it (pin off, see
+    /// `AutoRetractPolicy`). Not saved: the app always starts open.
+    var isAutoRetracted = false {
+        didSet {
+            guard isAutoRetracted != oldValue else { return }
+            onChange()
+        }
+    }
+
+    /// Only the single bubble is on screen: minimized by hand or folded by itself.
+    var showsSingleBubble: Bool {
+        isMinimized || isAutoRetracted
+    }
+
+    /// Brings the whole group back, however it was folded.
+    func showGroup() {
+        isAutoRetracted = false
+        isMinimized = false
     }
 
     /// Outer corner of the first bubble, in screen coordinates, after the group was dragged;

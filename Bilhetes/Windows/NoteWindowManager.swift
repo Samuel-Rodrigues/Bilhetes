@@ -26,12 +26,20 @@ final class NoteWindowManager {
         self?.openNote(id: id)
     }
 
+    /// Folds the group into its bubble when the pointer leaves (pin off).
+    let autoRetract: AutoRetract
+    private lazy var retractHint = RetractHintPanel()
+    /// Whether only the single bubble was on screen at the last `applyWindowState`.
+    private var showedSingleBubble: Bool
+
     /// Undo for deletions made when no note window is left to hold it (see `AppDelegate.undo(_:)`).
     let appUndoManager = UndoManager()
 
     init(store: NoteStore, settings: BubbleSettings = BubbleSettings()) {
         self.store = store
         dock = NoteDock(store: store, settings: settings)
+        autoRetract = AutoRetract(settings: settings)
+        showedSingleBubble = settings.showsSingleBubble
         dock.place = { [weak self] note, placement, animated in
             self?.controllers[note.id]?.place(placement, animated: animated)
         }
@@ -50,6 +58,14 @@ final class NoteWindowManager {
             dock.relayout()
         }
         dock.onSettingsChange = { [weak self] in self?.applyWindowState() }
+        dock.restoreGroup = { [weak self] in self?.showGroup() }
+        dock.singleBubbleHover = { [weak self] in self?.autoRetract.singleBubbleHover($0) }
+        autoRetract.isInteracting = { [weak self] in self?.dock.isInteracting ?? false }
+        autoRetract.singleBubbleFrame = { [weak self] in self?.dock.singleBubbleFrame ?? .zero }
+        autoRetract.didRetract = { [weak self] in
+            guard let self else { return }
+            retractHint.showOnce(beside: dock.singleBubbleFrame)
+        }
         dock.groupWindows = { [weak self] in
             self?.controllers.values.flatMap(\.groupWindows) ?? []
         }
@@ -70,6 +86,7 @@ final class NoteWindowManager {
         }
         dock.relayout(animated: false)
         applyGlobalShortcuts()
+        autoRetract.start()
         Log.windows.info("Opened \(self.store.notes.count) note window(s)")
     }
 
@@ -197,9 +214,11 @@ final class NoteWindowManager {
 
     // MARK: Whole app: minimized group, keep on top
 
-    /// Brings a minimized group back (a new or restored note must be seen).
+    /// Brings a minimized or folded group back (a new or restored note must be seen, or the
+    /// user asked for it): it stays open until the pointer has been over it.
     private func showGroup() {
-        dock.settings.isMinimized = false
+        autoRetract.openedByHand()
+        dock.settings.showGroup()
     }
 
     /// Whether ⌃⌥N / ⌃⌥B are registered right now.
@@ -220,12 +239,13 @@ final class NoteWindowManager {
         ])
     }
 
-    /// ⌃⌥B: minimizes the group, or brings it back (in front).
+    /// ⌃⌥B (and Janela › Minimizar/Mostrar): minimizes the group, or brings it back (in
+    /// front), also when it folded by itself.
     func toggleGroup() {
-        let settings = dock.settings
-        settings.isMinimized.toggle()
-        if !settings.isMinimized {
+        if dock.settings.showsSingleBubble {
             bringAllToFront()
+        } else {
+            dock.settings.isMinimized = true
         }
     }
 
@@ -234,17 +254,68 @@ final class NoteWindowManager {
     /// group shown.
     func applyWindowState() {
         applyGlobalShortcuts()
+        autoRetract.update()
         for controller in controllers.values {
             controller.applyLevel()
         }
-        let minimized = dock.settings.isMinimized
+        let single = dock.settings.showsSingleBubble
+        let animates = GatherEffect.isEnabled && !controllers.isEmpty
+        let folding = single && !showedSingleBubble
+        let unfolding = !single && showedSingleBubble
+        showedSingleBubble = single
+        if !single {
+            retractHint.dismiss()
+        }
+        // Folding: pictures of what leaves, taken before it is hidden, fly into the bubble.
+        var leaving: [GatherEffect.Piece] = []
+        if folding, animates, dock.addButton.isVisible, let piece = GatherEffect.piece(of: dock.addButton) {
+            leaving.append(piece)
+        }
+        var arriving: [NSWindow] = []
         for note in store.bubbleOrder {
             guard let controller = controllers[note.id] else { continue }
-            let belongs = !minimized && dock.isVisible(note)
+            let belongs = !single && dock.isVisible(note)
             if belongs, !controller.isOnScreen {
+                if unfolding, animates {
+                    controller.allWindows.forEach { $0.alphaValue = 0 }
+                }
                 controller.show(focus: false, inFront: true)
+                if unfolding, animates {
+                    arriving += controller.groupWindows
+                }
             } else if !belongs, controller.isOnScreen {
+                if folding, animates {
+                    leaving += controller.groupWindows.compactMap(GatherEffect.piece(of:))
+                }
                 controller.hideFromScreen()
+            }
+        }
+        if folding, !leaving.isEmpty {
+            GatherEffect.run(leaving, bubble: dock.singleBubbleFrame, gathering: true) {}
+        }
+        if unfolding {
+            dock.bar.orderFrontRegardless() // In front of other apps' windows, like the rest.
+            if animates {
+                spreadOut(arriving)
+            }
+        }
+    }
+
+    /// Opening the folded group: everything grows out of the bubble. Waits for the relayout
+    /// that follows (it places the "+"); the windows stay invisible until the effect ends.
+    private func spreadOut(_ windows: [NSWindow]) {
+        let add = dock.addButton
+        add.alphaValue = 0
+        let bubble = dock.singleBubbleFrame
+        Task { @MainActor [weak self] in
+            guard let self, !dock.settings.showsSingleBubble else {
+                (windows + [add]).forEach { $0.alphaValue = 1 }
+                return
+            }
+            let shown = windows + (add.isVisible ? [add] : [])
+            let pieces = shown.filter(\.isVisible).compactMap(GatherEffect.piece(of:))
+            GatherEffect.run(pieces, bubble: bubble, gathering: false) {
+                shown.forEach { $0.alphaValue = 1 }
             }
         }
     }

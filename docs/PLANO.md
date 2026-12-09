@@ -178,6 +178,13 @@ Etapas:
 3. **Aviso de versão nova** (feita em 08/12/2026). "Procurar Atualizações…" lê a última release pela API do GitHub e oferece abrir a página de download; checagem automática no máximo uma vez por dia, que dá para desligar nos Ajustes.
 4. **Publicar** (feita em 08/12/2026: github.com/Samuel-Rodrigues/Bilhetes, release v1.0). Criar o repositório (e-mail dos commits decidido antes), subir o código, `scripts/distribuir.sh` gerar também as notas da release, criar a release `v1.0` com o zip, imagens/GIF no README.
 
+## Recolher sozinho (decisões de 09/12/2026)
+
+- **Sem o alfinete**, o Bilhetes se recolhe na bolinha única (com o número de notas) cerca de 1 s depois que o mouse sai dele, e volta quando o mouse fica ~0,3 s sobre a bolinha (clicar também abre). **Com o alfinete**, fica sempre aberto e por cima.
+- Não recolhe enquanto o app está em uso: escrevendo numa nota (espera clicar em outro app), menu aberto, arraste, botão do mouse apertado, Ajustes/Busca/Lixeira na frente. Depois de abrir por clique, menu ou ⌃⌥B/⌃⌥N, só recolhe depois que o mouse passar pelo app (ou depois de ir para outro app).
+- **A bolinha única sempre flutua** por cima de todas as janelas, em todas as mesas e sobre apps em tela cheia, com ou sem alfinete (também a do botão amarelo).
+- Ao recolher, bolinhas, cards e "+" voam para dentro da bolinha; ao abrir, saem dela e vêm para a frente das outras janelas. Na primeira vez, um balão explica o que aconteceu. O botão amarelo continua: minimizado por ele, só abre com clique.
+
 ## Questões em aberto (com o padrão que vou usar se você não mudar)
 
 - **Nome:** Bilhetes.

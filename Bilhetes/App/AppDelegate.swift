@@ -213,8 +213,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
     }
 
     @objc func toggleMinimized(_ sender: Any?) {
-        guard let settings = manager?.dock.settings else { return }
-        settings.isMinimized.toggle()
+        manager?.toggleGroup()
     }
 
     /// A note picked in the Mac's Spotlight: show its card.
@@ -269,7 +268,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
         case #selector(toggleKeepOnTop(_:)):
             menuItem.state = manager?.dock.settings.keepOnTop == true ? .on : .off
         case #selector(toggleMinimized(_:)):
-            menuItem.title = manager?.dock.settings.isMinimized == true ? "Mostrar Bilhetes" : "Minimizar Bilhetes"
+            menuItem.title = manager?.dock.settings.showsSingleBubble == true ? "Mostrar Bilhetes" : "Minimizar Bilhetes"
         case #selector(undo(_:)):
             guard let undoManager = manager?.appUndoManager else { return false }
             menuItem.title = undoManager.undoMenuItemTitle

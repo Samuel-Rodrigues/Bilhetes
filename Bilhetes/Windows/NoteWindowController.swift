@@ -91,7 +91,7 @@ final class NoteWindowController: NSWindowController, NSWindowDelegate, NSMenuIt
     /// `inFront` puts them in front even while the app is in the background (notes arriving
     /// from another Mac), without taking focus from the app in use.
     func show(focus: Bool, inFront: Bool = false) {
-        guard let window, !dock.settings.isMinimized, dock.isVisible(note) else { return }
+        guard let window, !dock.settings.showsSingleBubble, dock.isVisible(note) else { return }
         let placement = dock.placement(for: note)
         bubble.bubbleView.style = dock.settings.style
         bubble.bubbleView.cardsOnRight = dock.settings.corner.isLeft
@@ -123,6 +123,11 @@ final class NoteWindowController: NSWindowController, NSWindowDelegate, NSMenuIt
     var groupWindows: [NSWindow] {
         guard let window, window.isVisible else { return [bubble] }
         return [bubble, window]
+    }
+
+    /// The bubble and the card, shown or not (to fade them in as the group opens).
+    var allWindows: [NSWindow] {
+        [bubble] + (window.map { [$0] } ?? [])
     }
 
     /// Moves the bubble and the card (when open) to where the dock puts them.

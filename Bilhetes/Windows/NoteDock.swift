@@ -29,6 +29,10 @@ final class NoteDock {
     var showSearch: () -> Void = {}
     /// Called before the relayout that follows a settings change (levels, minimizing).
     var onSettingsChange: () -> Void = {}
+    /// The single bubble was clicked (set by `NoteWindowManager`, which also tells `AutoRetract`).
+    var restoreGroup: () -> Void = {}
+    /// The pointer came onto (`true`) or left (`false`) the single bubble (set by `NoteWindowManager`).
+    var singleBubbleHover: (Bool) -> Void = { _ in }
     /// Every bubble and every open card (set by `NoteWindowManager`), moved together while dragging.
     var groupWindows: () -> [NSWindow] = { [] }
     private var dragStart: [(window: NSWindow, origin: CGPoint)] = []
@@ -51,7 +55,8 @@ final class NoteDock {
         let view = bar.barView
         view.onCloseAll = { [weak self] in self?.closeAllCards() }
         view.onMinimize = { [weak self] in self?.settings.isMinimized = true }
-        view.onRestore = { [weak self] in self?.settings.isMinimized = false }
+        view.onRestore = { [weak self] in self?.restoreGroup() }
+        view.onSingleBubbleHover = { [weak self] in self?.singleBubbleHover($0) }
         view.onToggleKeepOnTop = { [weak self] in self?.settings.keepOnTop.toggle() }
         view.onSearch = { [weak self] in self?.showSearch() }
         view.onGroupMenu = { [weak self] rect in
@@ -111,7 +116,7 @@ final class NoteDock {
     /// The bar at the anchor (or the single bubble of a minimized group), and the "+" after
     /// the last bubble (hidden while the group is minimized).
     private func placeBar(animated: Bool) {
-        if settings.isMinimized {
+        if settings.showsSingleBubble {
             addButton.orderOut(nil)
         } else {
             let desk = layout(order: visibleOrder).desk
@@ -125,7 +130,8 @@ final class NoteDock {
         }
         bar.place(
             at: barFrame,
-            minimized: settings.isMinimized,
+            minimized: settings.showsSingleBubble,
+            opensOnHover: settings.isAutoRetracted && !settings.isMinimized,
             noteCount: visibleOrder.count,
             keepOnTop: settings.keepOnTop,
             groupTitle: settings.visibleGroup ?? "Todos",
@@ -182,8 +188,18 @@ final class NoteDock {
         return existing ?? name
     }
 
+    /// Where the single bubble of a folded group goes (also while the group is open).
+    var singleBubbleFrame: CGRect {
+        ScreenPlacement.minimizedBubble(
+            diameter: settings.size.diameter,
+            corner: settings.corner,
+            anchor: settings.anchor,
+            in: screen
+        )
+    }
+
     private var barFrame: CGRect {
-        if settings.isMinimized {
+        if settings.showsSingleBubble {
             return ScreenPlacement.minimizedBubble(
                 diameter: settings.size.diameter,
                 corner: settings.corner,
@@ -243,10 +259,15 @@ final class NoteDock {
         return Screens.visibleFrames.first { $0.insetBy(dx: -1, dy: -1).contains(anchor) } ?? Screens.primary
     }
 
+    /// A drag or a reorder is under way (the group must not fold meanwhile).
+    var isInteracting: Bool {
+        !dragStart.isEmpty || reorder != nil
+    }
+
     // MARK: Dragging the group
 
     func beginGroupDrag() {
-        dragStart = ([bar] + (settings.isMinimized ? [] : [addButton] + groupWindows())).map { ($0, $0.frame.origin) }
+        dragStart = ([bar] + (settings.showsSingleBubble ? [] : [addButton] + groupWindows())).map { ($0, $0.frame.origin) }
     }
 
     /// Moves everything by how far the pointer went since the drag began.

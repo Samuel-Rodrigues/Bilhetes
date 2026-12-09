@@ -29,13 +29,18 @@ final class GroupBarPanel: NSPanel {
     override var canBecomeMain: Bool { false }
 
     /// Puts the bar (or the minimized bubble) at `frame` and shows it.
-    func place(at frame: CGRect, minimized: Bool, noteCount: Int, keepOnTop: Bool, groupTitle: String, animated: Bool) {
+    /// `opensOnHover`: the group folded by itself (pin off), so resting the pointer on the
+    /// bubble opens it. The single bubble always floats above every window, on every Space,
+    /// pinned or not (decision of 09/12/2026), so it can always be reached.
+    func place(at frame: CGRect, minimized: Bool, opensOnHover: Bool = false, noteCount: Int, keepOnTop: Bool, groupTitle: String, animated: Bool) {
         barView.groupTitle = groupTitle
         barView.isMinimized = minimized
+        barView.opensOnHover = opensOnHover
         barView.noteCount = noteCount
         barView.keepOnTop = keepOnTop
-        level = keepOnTop ? .floating : .normal
-        collectionBehavior = keepOnTop
+        let floats = keepOnTop || minimized
+        level = floats ? .floating : .normal
+        collectionBehavior = floats
             ? [.canJoinAllSpaces, .fullScreenAuxiliary, .ignoresCycle]
             : [.managed, .fullScreenNone, .ignoresCycle]
         if animated, isVisible, frame != self.frame {
@@ -75,6 +80,8 @@ final class GroupBarView: NSView, NSViewToolTipOwner {
     var onCloseAll: () -> Void = {}
     var onMinimize: () -> Void = {}
     var onRestore: () -> Void = {}
+    /// The pointer came onto (`true`) or left (`false`) the single bubble.
+    var onSingleBubbleHover: (Bool) -> Void = { _ in }
     var onToggleKeepOnTop: () -> Void = {}
     var onSearch: () -> Void = {}
     var onDragBegan: () -> Void = {}
@@ -87,6 +94,10 @@ final class GroupBarView: NSView, NSViewToolTipOwner {
     }
     var noteCount = 0 {
         didSet { if noteCount != oldValue { refresh() } }
+    }
+    /// Folded by itself: the pointer opens it (otherwise only a click does).
+    var opensOnHover = false {
+        didSet { if opensOnHover != oldValue { refresh() } }
     }
     var keepOnTop = false {
         didSet { if keepOnTop != oldValue { refresh() } }
@@ -121,8 +132,9 @@ final class GroupBarView: NSView, NSViewToolTipOwner {
     private func refresh() {
         face.needsDisplay = true
         needsLayout = true
+        let notes = "Bilhetes: \(noteCount) \(noteCount == 1 ? "nota" : "notas")."
         toolTip = isMinimized
-            ? "Bilhetes: \(noteCount) \(noteCount == 1 ? "nota" : "notas"). Clique para mostrar."
+            ? (opensOnHover ? "\(notes) Passe o mouse para abrir." : "\(notes) Clique para mostrar.")
             : nil
         setAccessibilityLabel(isMinimized ? "Bilhetes minimizado, \(noteCount) notas" : "Controles do Bilhetes")
     }
@@ -306,6 +318,7 @@ final class GroupBarView: NSView, NSViewToolTipOwner {
     override func mouseEntered(with event: NSEvent) {
         isHovering = true
         face.needsDisplay = true
+        if isMinimized { onSingleBubbleHover(true) }
     }
 
     override func mouseMoved(with event: NSEvent) {
@@ -319,6 +332,7 @@ final class GroupBarView: NSView, NSViewToolTipOwner {
         isHovering = false
         hoveredControl = nil
         face.needsDisplay = true
+        onSingleBubbleHover(false)
     }
 
     // MARK: Mouse
@@ -377,7 +391,9 @@ final class GroupBarView: NSView, NSViewToolTipOwner {
         case .minimize: "Minimizar o Bilhetes"
         case .title: "Grupo de notas exibido neste Mac"
         case .search: "Buscar notas (⌘F)"
-        case .pin: keepOnTop ? "Deixar de manter por cima" : "Manter o Bilhetes por cima de tudo"
+        case .pin: keepOnTop
+            ? "Desafixar: o Bilhetes se recolhe na bolinha quando o mouse sai"
+            : "Fixar: manter o Bilhetes sempre aberto e por cima de tudo"
         case nil: ""
         }
     }
