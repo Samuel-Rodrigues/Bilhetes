@@ -22,7 +22,7 @@ Requer **macOS 14 (Sonoma) ou mais novo**. Para sincronizar entre Macs, basta es
 - Formatação como no Notas: título, negrito, itálico, sublinhado, listas, checklist, cores, fontes e tamanhos.
 - Grupos de notas (Casa, Trabalho…), busca com ⌘F e notas no Spotlight do Mac.
 - Atalhos que funcionam em qualquer app: **⌃⌥N** cria uma nota, **⌃⌥B** mostra ou esconde o Bilhetes.
-- "Manter por cima" de todas as janelas, inclusive sobre apps em tela cheia.
+- Não atrapalha: sem o alfinete, se recolhe numa bolinha flutuante quando o mouse sai e abre de novo assim que o mouse encosta nela. Com o alfinete, fica sempre aberto por cima de todas as janelas, em todas as mesas e sobre apps em tela cheia.
 - Lixeira com recuperação e ⌘Z.
 - Avisa quando sai uma versão nova.
 - As notas saem da bolinha e voltam para ela com o efeito gênio, como janelas indo para a Dock.
@@ -46,7 +46,7 @@ Uma vez por dia o Bilhetes pergunta ao GitHub se saiu uma versão nova; o pedido
 - **Bolinhas ou mini cards:** no menu **Visualizar** (**⌘1** bolinhas, **⌘2** mini cards), em **Ajustes › Notas na coluna › Estilo** ou no botão direito da barra dá para trocar as bolinhas por mini cards: linhas na cor de cada nota, com o título e o começo do texto. A nota aberta ganha uma borda na cor dela; a setinha › abre o card e ‹ fecha.
 - **Canto e tamanho:** **Bilhetes › Ajustes…** (⌘,) ou botão direito numa bolinha. Escolher um canto leva o grupo de volta para ele. Valem só para o Mac em que você os escolheu.
 - **Controles:** passe o mouse sobre a nota para ver, no topo, a cor, o **+**, o **−** (fechar o card) e a lixeira.
-- **Barra do grupo:** em cima da coluna de bolinhas e, com cards abertos, da largura do grupo todo (bolinhas + cards), para ficar fácil de arrastar. O botão vermelho fecha todos os cards (ficam as bolinhas); o amarelo minimiza o Bilhetes numa bolinha só, com o número de notas (clique nela para trazer tudo de volta); o alfinete deixa o app inteiro por cima de todas as janelas, em todas as mesas e sobre apps em tela cheia (⌥⌘P, ou Janela › Manter Bilhetes por Cima). Arrastar a barra move o grupo. Ao criar uma nota com o grupo minimizado, ele volta.
+- **Barra do grupo:** em cima da coluna de bolinhas e, com cards abertos, da largura do grupo todo (bolinhas + cards), para ficar fácil de arrastar. O botão vermelho fecha todos os cards (ficam as bolinhas); o amarelo minimiza o Bilhetes numa bolinha só, com o número de notas (clique nela para trazer tudo de volta). Sem o alfinete, o Bilhetes também se recolhe nessa bolinha sozinho, cerca de 1 s depois que o mouse sai da área dele, e abre de novo assim que o mouse encosta na bolinha; a bolinha fica sempre por cima de todas as janelas. O alfinete mantém o app sempre aberto, em todas as mesas e sobre apps em tela cheia (⌥⌘P, ou Janela › Manter Bilhetes por Cima). Arrastar a barra move o grupo. Ao criar uma nota com o grupo minimizado, ele volta.
 - **Cores:** amarelo, laranja, rosa, roxo, azul, verde e cinza. O Bilhetes fica sempre no modo claro, mesmo com o Mac no escuro. Notas novas usam a última cor escolhida.
 - **Janela › Fechar Todas** (⌥⌘M) e **Abrir Todas** fazem isso com todos os cards.
 - **Título:** a primeira linha da nota aparece grande e em negrito, como no Notas (se ela for uma lista, não).

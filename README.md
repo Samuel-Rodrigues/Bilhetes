@@ -26,7 +26,7 @@ Requires **macOS 14 (Sonoma) or later**. To sync between Macs, just keep iCloud 
 - Notes-style formatting: title, bold, italic, underline, bullet lists, checklists, colors, fonts and sizes.
 - Note groups (Home, Work…), ⌘F search, and notes show up in Spotlight.
 - Shortcuts that work from any app: **⌃⌥N** creates a note, **⌃⌥B** shows or hides Bilhetes.
-- "Keep on top" of every window, including full-screen apps.
+- Stays out of the way: unpinned, it folds into one floating bubble when the pointer leaves and opens again as soon as the pointer touches it. Pinned, it stays open on top of every window, on every Space and over full-screen apps.
 - Trash with restore and ⌘Z.
 - Tells you when a new version is out.
 - Notes pour out of their bubble and back in, like windows going into the Dock.
