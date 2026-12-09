@@ -271,8 +271,13 @@ final class NoteWindowManager {
         if !single {
             retractHint.dismiss()
         }
-        // Folding: pictures of what leaves, taken before it is hidden, fly into the bubble.
+        if folding || unfolding {
+            GatherEffect.finishActive() // The pointer came back mid-way: start from the end of it.
+        }
+        // Folding: pictures of what leaves fly into the bubble. They are on screen before the
+        // real windows go, so nothing blinks.
         var leaving: [GatherEffect.Piece] = []
+        var hiding: [NoteWindowController] = []
         if folding, animates, dock.addButton.isVisible, let piece = GatherEffect.piece(of: dock.addButton) {
             leaving.append(piece)
         }
@@ -292,12 +297,13 @@ final class NoteWindowManager {
                 if folding, animates {
                     leaving += controller.groupWindows.compactMap(GatherEffect.piece(of:))
                 }
-                controller.hideFromScreen()
+                hiding.append(controller)
             }
         }
         if folding, !leaving.isEmpty {
             GatherEffect.run(leaving, bubble: dock.singleBubbleFrame, gathering: true) {}
         }
+        hiding.forEach { $0.hideFromScreen() }
         if unfolding {
             dock.bar.orderFrontRegardless() // In front of other apps' windows, like the rest.
             if animates {

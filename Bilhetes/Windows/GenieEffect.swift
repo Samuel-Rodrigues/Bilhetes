@@ -20,7 +20,13 @@ enum GenieEffect {
 
     /// Picture of the card as it is now, with the window's rounded corners.
     static func snapshot(of window: NSWindow, cornerRadius: CGFloat = 12) -> CGImage? {
-        guard let view = window.contentView, view.bounds.width > 1, view.bounds.height > 1 else { return nil }
+        guard let view = window.contentView else { return nil }
+        return snapshot(of: view, cornerRadius: cornerRadius)
+    }
+
+    /// Picture of `view` as it is now, clipped to `cornerRadius`.
+    static func snapshot(of view: NSView, cornerRadius: CGFloat) -> CGImage? {
+        guard view.bounds.width > 1, view.bounds.height > 1 else { return nil }
         view.layoutSubtreeIfNeeded()
         guard let rep = view.bitmapImageRepForCachingDisplay(in: view.bounds) else { return nil }
         view.cacheDisplay(in: view.bounds, to: rep)

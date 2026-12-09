@@ -44,6 +44,18 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
                 manager.debugShowGenie(progress: progress)
             }
         }
+        // `-debugFoldDemo YES` folds and opens the group a few times (pointer-free check of
+        // `GatherEffect`): folds at 2 s, opens at 4 s, and so on.
+        if UserDefaults.standard.bool(forKey: "debugFoldDemo") {
+            Task {
+                for _ in 0..<3 {
+                    try? await Task.sleep(for: .seconds(2))
+                    manager.dock.settings.isAutoRetracted = true
+                    try? await Task.sleep(for: .seconds(2))
+                    manager.dock.settings.isAutoRetracted = false
+                }
+            }
+        }
         // `-debugShowSearch YES` opens the search panel at launch.
         if UserDefaults.standard.bool(forKey: "debugShowSearch") {
             manager.showSearch()

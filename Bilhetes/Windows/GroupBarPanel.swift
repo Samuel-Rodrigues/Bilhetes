@@ -34,6 +34,8 @@ final class GroupBarPanel: NSPanel {
     /// pinned or not (decision of 09/12/2026), so it can always be reached.
     func place(at frame: CGRect, minimized: Bool, opensOnHover: Bool = false, noteCount: Int, keepOnTop: Bool, groupTitle: String, animated: Bool) {
         barView.groupTitle = groupTitle
+        // Turning into the single bubble (or back) goes with the pieces flying in or out.
+        let reshaping = minimized != barView.isMinimized && GatherEffect.isEnabled
         barView.isMinimized = minimized
         barView.opensOnHover = opensOnHover
         barView.noteCount = noteCount
@@ -45,8 +47,10 @@ final class GroupBarPanel: NSPanel {
             : [.managed, .fullScreenNone, .ignoresCycle]
         if animated, isVisible, frame != self.frame {
             NSAnimationContext.runAnimationGroup({ context in
-                context.duration = BubblePanel.moveDuration
-                context.timingFunction = CAMediaTimingFunction(name: .easeInEaseOut)
+                context.duration = reshaping ? GatherEffect.duration : BubblePanel.moveDuration
+                context.timingFunction = reshaping
+                    ? (minimized ? GatherEffect.gatherTiming : GatherEffect.spreadTiming)
+                    : CAMediaTimingFunction(name: .easeInEaseOut)
                 animator().setFrame(frame, display: true)
             }, completionHandler: { [weak self] in
                 Task { @MainActor in self?.invalidateShadow() }
@@ -169,6 +173,7 @@ final class GroupBarView: NSView, NSViewToolTipOwner {
     override func layout() {
         super.layout()
         glass.frame = bounds // Not autoresizing: the view starts out with a zero frame.
+        face.needsDisplay = true // Its drawing depends on the shape (see `drawContent`).
         Glass.setCornerRadius(bounds.height / 2, of: glass)
         removeAllToolTips()
         if !isMinimized {
@@ -181,9 +186,14 @@ final class GroupBarView: NSView, NSViewToolTipOwner {
     private func drawContent(in bounds: CGRect) {
         Glass.fillLightBase(NSBezierPath(roundedRect: bounds, xRadius: bounds.height / 2, yRadius: bounds.height / 2))
         if isMinimized {
-            drawCount(in: bounds)
+            // Only once it is round: on the way from the bar, just the glass.
+            if bounds.width <= bounds.height * 1.2 {
+                drawCount(in: bounds)
+            }
             return
         }
+        // Growing out of the bubble: the buttons appear once there is room for them.
+        guard bounds.width >= ScreenPlacement.groupBarSize.width - 1 else { return }
         drawDot(.close, color: Self.red, glyph: "xmark")
         drawDot(.minimize, color: Self.yellow, glyph: "minus")
         drawSearch()
